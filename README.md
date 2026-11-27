@@ -90,6 +90,15 @@ tendresse, amour, cool, émerveillement, joie, fou rire, sourire) × 3 familles 
 `planete-*` (planètes toutes uniques). Traits exagérés. Code : `moteur/logos-humeur.js`, page
 `moteur/humeur.html` (`?fam=etoile|nuage|planete`, `?export=1`), planches `planches/humeur-*.png`.
 
+## Humeur, émojis d'origine en pastel (`icones/humeur-fluent/`)
+Les 18 émojis de référence (Microsoft Fluent Emoji 3D, licence MIT : `LICENSE-fluentui-emoji.txt`),
+formes inchangées, recolorés en pastel doux avec joues roses : `peche/`, `lavande/`, `crepuscule/`.
+Script : `moteur/recolor-fluent.cjs` (node + sharp). Planche : `planches/humeur-fluent-couleurs.png`.
+
+## Moments de la journée
+`icones/ui/moment-aube`, `-journee`, `-crepuscule`, `-nuit` : médaillons de ciel (code `moteur/logos-ui.js`),
+planche `planches/moments.png`.
+
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `relief.js` : moteur de relief (albédo, hauteur, matière, lumières, ombres portées,
