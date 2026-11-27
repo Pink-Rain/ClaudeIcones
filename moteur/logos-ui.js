@@ -218,7 +218,7 @@
     filet(L, 216, 14);
   };
 
-  /* ---------- humeur : la météo du rêve ---------- */
+  /* ---------- météo du rêve ---------- */
   const cloudPath = (ox = 0, oy = 0, s = 1) => (ctx) => { ctx.beginPath(); for (const [x, y, r] of [[176, 300, 92], [282, 240, 116], [372, 304, 84]]) { ctx.moveTo(C + (x - C) * s + ox + r * s, C + (y - C) * s + oy); ctx.arc(C + (x - C) * s + ox, C + (y - C) * s + oy, r * s, 0, TAU); } ctx.roundRect(C + (96 - C) * s + ox, C + (300 - C) * s + oy, 340 * s, 96 * s, 48 * s); };
   const cloud = (L, stops, ox = 0, oy = 0, s = 1, z = 0.38) => enamel(L, cloudPath(ox, oy, s), z, stops, 130 + oy, 400 + oy, { radius: 40 * s, lift: 0.14 });
   const PEARL = [[214, 202, 236], [160, 140, 204]], STORM = [[134, 118, 176], [72, 58, 118]];
@@ -293,7 +293,7 @@
     goldTube(L, poly([[146, 436], [366, 436]], false), 32, 0.38, tone);
   }
   const back = (L) => { goldTube(L, poly([[136, C], [404, C]], false), 50, 0.42); goldTube(L, poly([[262, 126], [130, C], [262, 386]], false), 50, 0.44); };
-  // Échelle d'humeur : réglette orage → soleil, et son curseur.
+  // Barre (météo du rêve) : réglette orage → soleil, et son curseur.
   function moodTrack(L) {
     const f = getFields(); const track = rr(24, 222, 464, 68, 34);
     Pr.pillow(L, track, { base: 0.3, lift: 0.08, radius: 20, kind: 'glass', rough: 0.3, color: (x, y, t) => shade(ramp([[72, 58, 120], [138, 120, 186], [206, 194, 232], [226, 168, 140], [232, 160, 92]], (x - 24) / 464), (0.82 + 0.22 * t) * (0.96 + 0.06 * sample(f.mid, x * 0.95, y * 0.95))) });
@@ -352,9 +352,9 @@
     { g: 'neuf', id: 'retour', name: 'Retour', note: 'Flèche de l\u2019en-tête mobile.', draw: back },
     ...[0, 1, 2, 3, 4, 5].map((k) => ({ g: 'lucA', id: `lucidite-a-${k}`, name: `Lucidité A · ${k}`, note: k ? '' : 'Lune nue, pastel.', draw: phaseB(k, 'pastel') })),
     ...[0, 1, 2, 3, 4, 5].map((k) => ({ g: 'lucB', id: `lucidite-b-${k}`, name: `Lucidité B · ${k}`, note: k ? '' : 'Partie éclairée en or rose.', draw: phaseB(k, 'or') })),
-    { g: 'echelle', id: 'humeur-reglette', name: 'Réglette d\u2019humeur', note: 'D\u2019orage à soleil, cinq crans.', draw: moodTrack },
-    { g: 'echelle', id: 'humeur-curseur', name: 'Curseur', note: 'Bouton d\u2019or rose, cœur crépuscule.', draw: moodThumb },
-    ...['Orage', 'Pluie', 'Nuageux', 'Éclaircie', 'Soleil'].map((n, k) => ({ g: 'humeur', id: `humeur-${k + 1}`, name: `Humeur ${k + 1}`, note: n, draw: mood[k] })),
+    { g: 'barre', id: 'barre-reglette', name: 'Barre', note: 'D\u2019orage à soleil, cinq crans.', draw: moodTrack },
+    { g: 'barre', id: 'barre-curseur', name: 'Curseur', note: 'Bouton d\u2019or rose, cœur crépuscule.', draw: moodThumb },
+    ...['Orage', 'Pluie', 'Nuageux', 'Éclaircie', 'Soleil'].map((n, k) => ({ g: 'meteo', id: `meteo-${k + 1}`, name: `Météo ${k + 1}`, note: n, draw: mood[k] })),
   ];
 
   function renderItem(id) {
@@ -365,8 +365,8 @@
     return out;
   }
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
-  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', humeur: 'Humeur', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', echelle: 'Échelle d\u2019humeur' };
+  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
   // Validées par l'utilisateur : exportées prêtes à l'emploi.
-  const READY = ['lune-crepuscule', 'boussole', 'reglages', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'humeur-1', 'humeur-2', 'humeur-3', 'humeur-4', 'humeur-5'];
+  const READY = ['lune-crepuscule', 'boussole', 'reglages', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'meteo-1', 'meteo-2', 'meteo-3', 'meteo-4', 'meteo-5'];
   root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll };
 }(window));
