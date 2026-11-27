@@ -41,6 +41,9 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   Code : `moteur/logos.js`, aperçu `moteur/logos.html` (damier, fonds sombre / clair, 64 et 32 px ;
   `?only=astrolabe|constellations`, `?export=1`). La Terre y est lue pixel par pixel dans
   `moteur/world-mask.js` (masque équirectangulaire 2048 × 1024, généré par `moteur/gen-world-mask.mjs`).
+- `icones/logo/etoiles/` : série « continents en étoiles » (5 pistes centrées, sans lune ajoutée) :
+  `ciel-monde`, `phase`, `planisphere`, `orbite`, `oeil-des-reves`. Planche : `planches/logos-etoiles.png`.
+  Code : `moteur/logos-etoiles.js`, aperçu `moteur/logos.html?set=etoiles` (`&export=1` pour les PNG).
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.

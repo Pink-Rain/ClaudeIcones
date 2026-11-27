@@ -8,14 +8,15 @@ h1{font-size:24px;margin:0 0 4px}p.sub{margin:0 0 18px;color:#bba98a}
 .minis{display:flex;gap:8px;margin-top:8px;align-items:center}.minis div{padding:8px;border-radius:8px;display:flex;gap:6px;align-items:center}
 .d{background:#0c0b10}.l{background:#f3eee6}
 </style></head><body><h1 id="h">Logo — 5 pistes</h1><p class="sub">Journal de rêves et suivi du sommeil sur la carte du monde. PNG 512 × 512, fond transparent (damier), puis fond sombre / clair en 64 et 32 px.</p><div class="grid" id="root"></div>
-<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script>
-// ?only=astrolabe|constellations ; ?export=1 → JSON { id: dataURL } dans <pre id="out">.
-const q = new URLSearchParams(location.search); const only = q.get('only');
+<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script>
+// ?set=etoiles (série continents en étoiles) ; ?only=astrolabe|constellations ; ?export=1 → JSON { id: dataURL } dans <pre id="out">.
+const q = new URLSearchParams(location.search); const only = q.get('only'); const SET = q.get('set') === 'etoiles' ? LogosEtoiles : Logos;
+if (q.get('set') === 'etoiles') { document.getElementById('h').textContent = 'Logo — série « continents en étoiles »'; }
 Logos.World.ready(() => {
   const out = {}; const root = document.getElementById('root');
-  for (const c of Logos.CONCEPTS) {
+  for (const c of SET.CONCEPTS) {
     if (only && !only.split('|').includes(c.id)) continue;
-    let url; try { url = Logos.render(c.id).toDataURL('image/png'); } catch (e) { document.body.insertAdjacentHTML('beforeend', `<pre class="err">${c.id}: ${e.stack}</pre>`); continue; }
+    let url; try { url = SET.render(c.id).toDataURL('image/png'); } catch (e) { document.body.insertAdjacentHTML('beforeend', `<pre class="err">${c.id}: ${e.stack}</pre>`); continue; }
     out[c.id] = url;
     const card = document.createElement('div'); card.className = 'card';
     card.innerHTML = `<div class="chk"><img src="${url}"></div><h2>${c.name}</h2><p>${c.note}</p><div class="minis"><div class="d"><img src="${url}" width="64"><img src="${url}" width="32"></div><div class="l"><img src="${url}" width="64"><img src="${url}" width="32"></div></div>`;

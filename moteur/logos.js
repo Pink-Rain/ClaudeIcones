@@ -393,5 +393,5 @@
     const ctx = out.getContext('2d'); ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(L.A, 0, 0); ctx.restore();
     return out;
   }
-  root.Logos = { World, CONCEPTS, render: renderConcept };
+  root.Logos = { World, CONCEPTS, render: renderConcept, kit: { ortho, landMap, boxBlur, softStar, goldStar, sparkle, goldRing, crescentPath, goldCrescent, nightLacquer, scatterStars, globe, graticuleAmount, dayLook } };
 }(window));
