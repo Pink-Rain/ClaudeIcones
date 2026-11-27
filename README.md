@@ -101,8 +101,8 @@ Script : `moteur/recolor-fluent.cjs` (node + sharp). Planche : `planches/humeur-
 planche `planches/moments.png`.
 
 ## Icônes à valider (`icones/ui-a-valider/`)
-Propositions restantes, hors zip : qualité 1-5 (à refaire), énergie 1-5 (sans éclair, à valider), glisser
-(à refaire), voir sur la carte, tuile vidéo (à valider). Les 28 autres sont validées : `icones/ui/` et zip.
+Propositions restantes, hors zip : voir sur la carte, qualité en lune endormie (`qualite-lune-*`),
+glisser avec la main (`glisser-main`). Validées : qualité 1-5 (ciel de la nuit), glisser (épingle), énergie, vidéo. Les 28 autres sont validées : `icones/ui/` et zip.
 Page : `moteur/nouvelles.html`, planches `planches/nouvelles-icones*.png`.
 
 ## Le moteur (`moteur/`)
