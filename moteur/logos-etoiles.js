@@ -18,6 +18,12 @@
       if (o.clip && !o.clip(x, y)) { px.skip = true; return; }
       const dx = (x - cx) / r, dy = (y - cy) / r, d2 = dx * dx + dy * dy, dz = Math.sqrt(Math.max(0, 1 - d2));
       const lit = o.lit ? o.lit(dx, dy, dz) : 1;
+      if (o.color) {
+        px.rgb = o.color(x, y, { dx, dy, dz, d: Math.sqrt(d2), f, lit });
+        px.h = (o.base ?? 0.3) + (o.lift ?? 0.14) * dz + (o.bump ? o.bump(x, y, f) : 0); px.hMode = 'set';
+        px.kind = o.kind || 'glass'; px.metal = o.metal || 0; px.rough = o.rough ?? 0.3;
+        return;
+      }
       let c = mix(o.edge || [9, 10, 38], o.core || [30, 34, 104], Math.pow(dz, 0.8));
       c = mix(c, [70, 46, 116], smooth(0.5, 0.8, sample(f.low, x * 0.9 + 20, y * 0.9 + 20)) * 0.28);
       c = mix(c, o.rim || [78, 104, 186], smooth(0.8, 1, Math.sqrt(d2)) * 0.32);
@@ -58,6 +64,7 @@
       const size = (s.coast ? 0.95 : 0.7) + Math.pow(r(), 2.2) * 1.1;
       const a = clamp01(s.b * (s.coast ? 1 : 0.72) * (0.65 + 0.35 * r()));
       if (a < 0.03) continue;
+      if (o.dot) { o.dot(L, s, size * sc, a); continue; }
       const al = mix([40, 44, 104], [246, 232, 196], clamp01(s.b * 1.15)).map(Math.round);
       L.dome(s.x, s.y, size * 0.75 * sc, { albedo: `rgb(${al})`, base: o.z, peak: o.z + 0.02, kind: 'glass', rough: 0.2, emissive: `rgba(255,232,182,${a.toFixed(3)})` });
     }
@@ -76,10 +83,12 @@
     }
     for (const [i, j] of edges) {
       const a = big[i], b = big[j]; const k = Math.min(a.b, b.b);
+      if (o.line) { o.line(L, a, b, k); continue; }
       L.stroke(poly([[a.x, a.y], [b.x, b.y]], false), 1.1 * sc, { albedo: '#d8b468', height: o.z + 0.01, kind: 'glass', rough: 0.3, emissive: `rgba(230,192,112,${(0.18 + 0.3 * k).toFixed(3)})` });
     }
     for (const s of big) {
       const sz = (6 + r() * 4.5) * sc * (0.6 + 0.4 * s.b);
+      if (o.big) { o.big(L, s, sz); continue; }
       sparkle(L, s.x, s.y, sz, o.z + 0.03, '#fff4d0', `rgba(255,236,186,${(0.35 + 0.6 * s.b).toFixed(3)})`);
       glow(L, s.x, s.y, sz * 2.2, `rgba(255,220,150,${(0.12 + 0.18 * s.b).toFixed(3)})`);
     }
@@ -229,5 +238,5 @@
     const ctx = out.getContext('2d'); ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(L.A, 0, 0); ctx.restore();
     return out;
   }
-  root.LogosEtoiles = { CONCEPTS, render: renderConcept };
+  root.LogosEtoiles = { CONCEPTS, render: renderConcept, kit: { skyGlobe, starContinents, dotted, meridian, parallel } };
 }(window));

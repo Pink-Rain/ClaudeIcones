@@ -44,6 +44,10 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
 - `icones/logo/etoiles/` : série « continents en étoiles » (5 pistes centrées, sans lune ajoutée) :
   `ciel-monde`, `phase`, `planisphere`, `orbite`, `oeil-des-reves`. Planche : `planches/logos-etoiles.png`.
   Code : `moteur/logos-etoiles.js`, aperçu `moteur/logos.html?set=etoiles` (`&export=1` pour les PNG).
+- `icones/logo/ciel-monde/` : le logo retenu (Ciel-monde) décliné en 12 directions artistiques, mêmes étoiles :
+  `or`, `sans-bord`, `cuivre`, `argent`, `bronze-antique`, `parchemin`, `cyanotype`, `encre-or`, `aube`,
+  `bois-laiton`, `obsidienne-nacre`, `neon`. Planche : `planches/logos-ciel-monde-DA.png`.
+  Code : `moteur/logos-ciel.js`, aperçu `moteur/logos.html?set=ciel`.
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
