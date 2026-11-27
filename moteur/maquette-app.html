@@ -36,11 +36,12 @@ h1{font-weight:500;font-size:30px;margin:0 0 2px}h2{font-weight:500;font-size:21
 <h2>Écran d’accueil et onglet</h2><p class="s">Icône d’appli à 54 px parmi d’autres, favicon à 16 px sur onglet clair et sombre.</p><div class="phones" id="home"></div>
 <div style="margin-top:22px" id="tabs"></div>
 <h2>Tailles</h2><div class="sizes" id="sizes"></div>
-<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script src="logos-ciel.js"></script><script src="logos-app.js"></script><script src="logos-aube.js"></script><script>
-// ?set=aube : série Aube pastel (relief) ; ?export=1 : JSON { "fichier.svg|png": contenu } dans <pre id="out"> (caché).
+<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script src="logos-ciel.js"></script><script src="logos-app.js"></script><script src="logos-aube.js"></script><script src="logos-crepuscule.js"></script><script>
+// ?set=aube | crepuscule : séries relief ; ?export=1 : JSON { "fichier.svg|png": contenu } dans <pre id="out"> (caché).
 const q = new URLSearchParams(location.search);
 const svgUrl = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
-const SET = q.get('set') === 'aube' ? LogosAube : LogosApp;
+const SET = { aube: LogosAube, crepuscule: LogosCrepuscule }[q.get('set')] || LogosApp;
+if (SET.TITLE) { document.querySelector('h1').textContent = SET.TITLE; document.querySelector('p.s').textContent = SET.SUB; document.querySelectorAll('p.s')[1].textContent = 'À la place du croissant actuel, à taille réelle (30 px).'; }
 const PICK = SET.PICK || { splash: ['pastille-nuit', 'glyphe-creme', 'relief-app', 'pastille-ambre'], home: ['tuile', 'pastille-ambre', 'relief-app'], tabs: ['glyphe-ambre', 'pastille-nuit', 'pastille-ambre'] };
 if (SET === LogosAube) { document.querySelector('h1').textContent = 'Aube pastel — déclinaisons, dans Dream Map'; document.querySelector('p.s').textContent = 'Rendu relief du moteur, mêmes étoiles que le logo retenu. Chaque piste est testée dans l’en-tête, au lancement, sur l’écran d’accueil et en favicon.'; document.querySelectorAll('p.s')[1].textContent = 'À la place du croissant actuel, à taille réelle (30 px).'; }
 Logos.World.ready(() => SET.renderAll((R) => {

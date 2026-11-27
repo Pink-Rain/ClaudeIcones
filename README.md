@@ -58,6 +58,9 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   `aube`, `aube-sans-bord`, `aube-abricot`, `crepuscule`, `lever-de-soleil`, `aube-encree`, `aurore`,
   `aube-brumeuse`, `aube-fine`. Code : `moteur/logos-aube.js` ; maquettes dans l'appli :
   `moteur/maquette-app.html?set=aube`, planche `planches/logo-aube-maquettes.png`.
+- `icones/logo/crepuscule/` : « Crépuscule » (série Aube) avec 18 bordures, PNG 512 détourés. Code :
+  `moteur/logos-crepuscule.js` ; maquettes `moteur/maquette-app.html?set=crepuscule`,
+  planches `planches/logo-crepuscule-grille.png` et `planches/logo-crepuscule-bordures.png`.
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
