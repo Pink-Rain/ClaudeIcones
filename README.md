@@ -78,6 +78,12 @@ Icônes PNG 512 × 512 détourées, dans la DA du logo (or rose en relief, émai
 - Code : `moteur/logos-ui.js` (liste `READY` = validées) ; maquettes Carte, Journal, Note rapide, fiche du rêve :
   `moteur/maquette-ui.html` (`?export=1`), planche `planches/kit-interface.png`.
 
+## Humeur : explorations (`icones/humeur-propals/`)
+Une émotion (la joie, poussée à l'extrême) déclinée en 16 personnages pour choisir une famille avant de
+dessiner les 18 émotions : classique, lune, étoile, nuage, planète, mouton, grenouille, chat, hibou, fantôme,
+monstre, trait simple, bulle croquis, oreiller, méduse, champignon. Code : `moteur/logos-emoji.js`,
+page `moteur/propals.html` (`?export=1`), planches `planches/humeur-propals-joie*.png`.
+
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `relief.js` : moteur de relief (albédo, hauteur, matière, lumières, ombres portées,
