@@ -15,13 +15,26 @@ const WAYS = {
     for (const id of IDS) {
       const { data, info } = await sharp(`${src}/${id}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       const W = info.width, H = info.height; const cheeks = CHEEK[id] || CHEEK.default;
+      // Cœurs : grandes zones rouges connexes, un peu élargies, laissées intactes.
+      const keep = new Uint8Array(W * H);
+      if (id === 'amour' || id === 'emerveille') {
+        const core = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i += 1) { if (data[i * 4 + 3] < 128) continue; const [h, s, l] = rgb2hsl(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]); if ((h >= 330 || h < 14) && s > 0.6 && l > 0.3 && l < 0.62) core[i] = 1; }
+        const seen = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i += 1) {
+          if (!core[i] || seen[i]) continue; const comp = [i]; seen[i] = 1;
+          for (let k = 0; k < comp.length; k += 1) { const j = comp[k], x = j % W, y = (j / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (core[n] && !seen[n]) { seen[n] = 1; comp.push(n); } } }
+          if (comp.length < 300) continue;
+          const R2 = 7; for (const j of comp) { const x = j % W, y = (j / W) | 0; for (let dy = -R2; dy <= R2; dy += 1) for (let dx = -R2; dx <= R2; dx += 1) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H) keep[ny * W + nx] = 1; } }
+        }
+      }
       for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
         const q = (y * W + x) * 4; if (!data[q + 3]) continue;
         const [h, s, l] = rgb2hsl(data[q], data[q + 1], data[q + 2]);
         // Les rouges (cœurs, visage de la colère) gardent leur couleur d'origine.
         const red = (h >= 330 || h < 14) && s > 0.4;
         // Seuls les cœurs gardent leur rouge ; les larmes gardent leur bleu.
-        if (red && id !== 'colere' && l < 0.62 && s > 0.68 && l > 0.3) continue;
+        if (keep[y * W + x] && (h >= 300 || h < 8 || s < 0.2)) continue;
         if ((id === 'pleurs' || id === 'fou-rire') && h >= 185 && h <= 250) continue;
         const skin = ((h >= 14 && h <= 62 && s > 0.35) || red) && l > 0.25;
         if (!skin) {
