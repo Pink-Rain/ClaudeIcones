@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Humeur — DA ciel</title><style>
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-500-normal.woff2) format("woff2");font-weight:500}
+body{margin:0;padding:28px;background:#070612;color:#f1e4cc;font:16px "EB Garamond",Georgia,serif;width:1500px}h1{font-weight:500;font-size:30px;margin:0 0 4px}h2{font-weight:500;font-size:24px;margin:26px 0 10px}p.s{color:#988ea8;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(6,232px);gap:14px}.c{display:flex;flex-direction:column;gap:2px}.bg{height:220px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#1a1733}.bg img{width:206px;height:206px}.c b{font-weight:500;font-size:17px}.c span{color:#988ea8;font-size:13px;line-height:1.25}.m{display:flex;gap:6px;align-items:center}
+</style></head><body><h1>Humeur — DA ciel</h1><p class="s">18 émotions × étoiles, nuages, planètes. Traits exagérés au maximum ; chaque planète est unique.</p><div id="root"></div>
+<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script src="logos-ciel.js"></script><script src="logos-ui.js"></script><script src="logos-humeur.js"></script><script>
+// ?fam=etoile|nuage|planete ; ?export=1
+const q = new URLSearchParams(location.search); const only = q.get('fam'); const out = {}; const root = document.getElementById('root');
+for (const [fam, [title]] of Object.entries(LogosHumeur.FAMILIES)) { if (only && !only.split('|').includes(fam)) continue;
+  let h = `<h2>${title}</h2><div class="grid">`;
+  for (const it of LogosHumeur.ITEMS.filter((i) => i.fam === fam)) { const u = LogosHumeur.render(it.id).toDataURL('image/png'); out[it.id + '.png'] = u; h += `<div class="c"><div class="bg"><img src="${u}"></div><b>${it.name}</b><span>${it.note}</span><div class="m"><img src="${u}" width="48"><img src="${u}" width="32"><img src="${u}" width="24"></div></div>`; }
+  root.insertAdjacentHTML('beforeend', h + '</div>'); }
+if (q.get('export')) { const pre = document.createElement('pre'); pre.id = 'out'; pre.style.display = 'none'; pre.textContent = JSON.stringify(out); document.body.append(pre); }
+document.fonts.ready.then(() => setTimeout(() => { document.title = 'done'; }, 300));
+</script></body></html>

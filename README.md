@@ -84,6 +84,12 @@ dessiner les 18 émotions : classique, lune, étoile, nuage, planète, mouton, g
 monstre, trait simple, bulle croquis, oreiller, méduse, champignon. Code : `moteur/logos-emoji.js`,
 page `moteur/propals.html` (`?export=1`), planches `planches/humeur-propals-joie*.png`.
 
+## Humeur, DA ciel (`icones/humeur/`)
+18 émotions (colère, dégoût, pleurs, peur, soupir, tristesse, ennui, agacement, gêne, ironie, gloussement,
+tendresse, amour, cool, émerveillement, joie, fou rire, sourire) × 3 familles : `etoile-*`, `nuage-*`,
+`planete-*` (planètes toutes uniques). Traits exagérés. Code : `moteur/logos-humeur.js`, page
+`moteur/humeur.html` (`?fam=etoile|nuage|planete`, `?export=1`), planches `planches/humeur-*.png`.
+
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `relief.js` : moteur de relief (albédo, hauteur, matière, lumières, ombres portées,

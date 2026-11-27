@@ -434,14 +434,14 @@
   /* ---------- clarté du rêve : étoile cachée → étoile éclatante ---------- */
   const DIM = [[196, 186, 222], [150, 134, 196]];
   const clarity = (k) => (L) => {
-    if (k === 5) { for (let i = 0; i < 8; i += 1) { const a = (i / 8) * TAU + Math.PI / 8; goldTube(L, poly([[C + Math.cos(a) * 168, 240 + Math.sin(a) * 168], [C + Math.cos(a) * 212, 240 + Math.sin(a) * 212]], false), 12, 0.34); } }
-    const SR = k === 5 ? 142 : 172; const star = softStar(C, 240, SR, 0, 0.48);
+    if (k === 5) { for (let i = 0; i < 8; i += 1) { const a = (i / 8) * TAU + Math.PI / 8; goldTube(L, poly([[C + Math.cos(a) * 190, 240 + Math.sin(a) * 190], [C + Math.cos(a) * 236, 240 + Math.sin(a) * 236]], false), 12, 0.34); } }
+    const star = softStar(C, 240, 172, 0, 0.48);
     Pr.pillow(L, star, { base: 0.36, lift: 0.14, radius: 40, ...ROSE, color: (x, y, t) => shade(mix([170, 106, 90], [244, 196, 170], t), k === 1 ? 0.7 : 1), extra: (x, y, t, px) => { if (k === 5) px.e = [10 * t, 6 * t, 4 * t]; } });
     if (k === 5) glow(L, C, 240, 250, 'rgba(255,190,160,0.16)');
-    if (k === 5) for (const [x, y, r] of [[118, 112, 24], [404, 128, 20], [394, 372, 16], [116, 360, 15]]) sparkle(L, x, y, r, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)');
+    if (k === 5) for (const [x, y, r] of [[92, 96, 26], [430, 120, 22], [420, 400, 18], [86, 380, 16]]) sparkle(L, x, y, r, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)');
     if (k === 1) cloud(L, DIM, 0, 30, 1.08, 0.5);
     if (k === 2) cloud(L, PEARL, -30, 90, 0.95, 0.5);
-    if (k === 3) cloud(L, PEARL, -80, 150, 0.78, 0.5);
+    if (k === 3) cloud(L, PEARL, -64, 96, 0.6, 0.5);
   };
 
   const ITEMS = [
