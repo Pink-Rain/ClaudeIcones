@@ -67,6 +67,14 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   `apple-touch-icon.png` (180), `app-icon-192.png`, `app-icon-512.png`.
   Source : `moteur/logos-crepuscule.js`, variante `double-filet`.
 
+## Kit d'interface (`icones/ui/`)
+43 icônes PNG 512 × 512 détourées, dans la DA du logo (or rose en relief, émail crépuscule, double filet) :
+carte et barre d'outils (lunes, boussole, zoom + / −, recentrer, réglages, micro, téléphone, carte, journal,
+nouveau rêve), fiche du rêve (chevrons, fermer, supprimer, éclair, grand bouton micro, personne, imaginaire,
+lieu réel, véhicule), médias (image, musique, vidéo, fichier, lien), lucidité 0 à 5, humeur 1 à 5.
+Les `*-encre` vont sur les boutons abricot. Code : `moteur/logos-ui.js` ; maquettes (Carte, Journal,
+Note rapide, fiche du rêve) : `moteur/maquette-ui.html` (`?export=1`), planche `planches/kit-interface.png`.
+
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `relief.js` : moteur de relief (albédo, hauteur, matière, lumières, ombres portées,

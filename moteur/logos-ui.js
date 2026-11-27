@@ -1,0 +1,284 @@
+// Labo Eraser — kit d'interface de Dream Map dans la DA du logo retenu (Crépuscule · double filet) :
+// or rose en relief, émail crépuscule, double filet comme motif commun. Rendu relief, 512 × 512, détouré.
+(function (root) {
+  'use strict';
+  const { TAU, createLayers, render, clamp01, smooth, sample, getFields } = root.Relief;
+  const { circle, poly, smoothPath } = root.Helpers;
+  const Pr = root.Props;
+  const { metal, glow, mix, shade } = root.Armory.kit;
+  const { sparkle, crescentPath } = root.Logos.kit;
+  const C = 256;
+
+  const ROSE = { kind: 'gold', metal: 0.95, rough: 0.28 };
+  const CREP = [[24, 20, 56], [58, 46, 112], [140, 96, 150], [222, 150, 132]];
+  const NIGHT = [[22, 18, 52], [40, 32, 86], [74, 54, 120]];
+  // Deux tons : « rose » (sur fond sombre) et « encre » (sur les boutons abricot).
+  const TONE = {
+    rose: { col: '#d49a84', mat: ROSE, light: '#ecc0aa', dark: '#9a5e4e' },
+    encre: { col: '#2c2250', mat: { kind: 'glass', metal: 0, rough: 0.32 }, light: '#4a3a7e', dark: '#1a1434' },
+    abricot: { col: '#e39652', mat: ROSE, light: '#f4c088', dark: '#a8602e' },
+    danger: { col: '#e27482', mat: ROSE, light: '#f4a6ae', dark: '#a0404e' },
+  };
+  const ramp = (stops, t) => { t = clamp01(t); const n = stops.length - 1; const k = Math.min(n - 1, Math.floor(t * n)); return mix(stops[k], stops[k + 1], t * n - k); };
+
+  /* ---------- matières ---------- */
+  const gold = (L, path, z, tone = 'rose', o = {}) => metal(L, path, z, o.col || TONE[tone].col, TONE[tone].mat, { radius: o.radius ?? 10, lift: o.lift ?? 0.12, rule: o.rule });
+  const goldTube = (L, path, w, z, tone = 'rose') => L.tube(path, w, { albedo: TONE[tone].col, base: z, peak: z + 0.16, ...TONE[tone].mat });
+  function enamel(L, path, z, stops, y0, y1, o = {}) {
+    const f = getFields();
+    Pr.pillow(L, path, { base: z, lift: o.lift ?? 0.06, radius: o.radius ?? 16, kind: 'glass', rough: 0.28, rule: o.rule,
+      color: (x, y, t) => shade(ramp(stops, (y - y0) / (y1 - y0)), (0.84 + 0.2 * t) * (0.95 + 0.08 * sample(f.mid, x * 0.95, y * 0.95))) });
+  }
+  const filet = (L, r, w, z = 0.42, cx = C, cy = C) => L.torus(cx, cy, r, r, 0, w / r, { albedo: '#d49a84', base: z, peak: z + 0.14, ...ROSE });
+  const star4 = (x, y, r, inner = 0.3, rot = 0) => { const p = []; for (let k = 0; k < 8; k += 1) { const a = rot + (k / 8) * TAU - Math.PI / 2; const rr = k % 2 ? r * inner : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } return p; };
+  const rr = (x, y, w, h, r) => (ctx) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+
+  /* ---------- boutons ronds de la carte : émail de nuit dans un double filet ---------- */
+  function mapButton(glyph) {
+    return (L) => {
+      enamel(L, circle(214), 0.3, NIGHT, 40, 470, { radius: 30, lift: 0.08 });
+      filet(L, 214, 12); filet(L, 248, 16);
+      glyph(L);
+    };
+  }
+  const plusGlyph = (L, tone = 'rose', s = 1) => { goldTube(L, poly([[C - 92 * s, C], [C + 92 * s, C]], false), 50 * s, 0.46, tone); goldTube(L, poly([[C, C - 92 * s], [C, C + 92 * s]], false), 50 * s, 0.48, tone); };
+  const minusGlyph = (L) => goldTube(L, poly([[C - 92, C], [C + 92, C]], false), 50, 0.46);
+  const recenterGlyph = (L) => { gold(L, poly(star4(C, C, 124, 0.32)), 0.44, 'rose', { radius: 14, lift: 0.16 }); L.dome(C, C, 22, { albedo: '#fff0e4', base: 0.6, peak: 0.66, kind: 'glass', rough: 0.15, emissive: 'rgba(255,220,200,0.8)' }); };
+
+  /* ---------- boussole ---------- */
+  function compass(L) {
+    enamel(L, circle(196), 0.3, CREP, 60, 452, { radius: 20 });
+    for (let k = 0; k < 72; k += 1) { const a = (k / 72) * TAU; const long = k % 9 === 0; L.engrave(poly([[C + Math.cos(a) * (long ? 168 : 180), C + Math.sin(a) * (long ? 168 : 180)], [C + Math.cos(a) * 192, C + Math.sin(a) * 192]], false), long ? 3 : 1.8, 0.3, { albedo: '#f4d8cc' }); }
+    filet(L, 200, 8); filet(L, 232, 10);
+    const branch = (a, len, w, z) => {
+      const tip = [C + Math.cos(a) * len, C + Math.sin(a) * len], l = [C + Math.cos(a - Math.PI / 2) * w, C + Math.sin(a - Math.PI / 2) * w], r = [C + Math.cos(a + Math.PI / 2) * w, C + Math.sin(a + Math.PI / 2) * w];
+      metal(L, poly([[C, C], l, tip]), z, TONE.rose.light, ROSE, { radius: 4, lift: 0.06 });
+      metal(L, poly([[C, C], tip, r]), z, TONE.rose.dark, ROSE, { radius: 4, lift: 0.06 });
+    };
+    for (let k = 0; k < 4; k += 1) branch((k / 4) * TAU + Math.PI / 4, 128, 24, 0.44);
+    for (let k = 0; k < 4; k += 1) branch((k / 4) * TAU - Math.PI / 2, k === 0 ? 214 : 226, 34, 0.5);
+    L.dome(C, C, 26, { albedo: '#d49a84', base: 0.62, peak: 0.72, ...ROSE });
+    L.dome(C, C, 11, { albedo: '#ffe8dc', base: 0.72, peak: 0.76, kind: 'glass', rough: 0.15, emissive: 'rgba(255,214,196,0.7)' });
+    // Étoile polaire au bout du nord.
+    glow(L, C, 30, 40, 'rgba(255,220,200,0.4)'); sparkle(L, C, 30, 26, 0.7, '#fff4ec', 'rgba(255,226,210,0.95)');
+  }
+
+  /* ---------- lunes ---------- */
+  function moonGold(L) {
+    const f = getFields();
+    Pr.pillow(L, crescentPath(236, 262, 206, 318, 214, 178), { base: 0.36, lift: 0.18, radius: 34, ...ROSE, color: (x, y, t) => shade(mix([150, 96, 84], [238, 188, 166], t), 0.9 + 0.14 * sample(f.mid, x * 0.95, y * 0.95)) });
+    for (const [x, y, r] of [[118, 300, 18], [150, 384, 12], [100, 220, 10], [196, 430, 9]]) L.engrave(circle(r, x, y), 3, 0.2);
+    glow(L, 366, 150, 70, 'rgba(255,214,196,0.35)'); sparkle(L, 366, 150, 46, 0.5, '#fff2e8', 'rgba(255,224,206,0.95)');
+  }
+  function moonCrepuscule(L) {
+    const path = crescentPath(236, 262, 206, 318, 214, 178);
+    enamel(L, path, 0.36, CREP, 60, 470, { radius: 30, lift: 0.14 });
+    scatter(L, path, 22, 5);
+    // Liseré d'or rose sur tout le contour.
+    L.stroke(path, 10, { albedo: '#d49a84', height: 0.52, ...ROSE });
+    glow(L, 366, 150, 70, 'rgba(255,214,196,0.35)'); sparkle(L, 366, 150, 46, 0.5, '#fff2e8', 'rgba(255,224,206,0.95)');
+  }
+  function scatter(L, path, n, seed) {
+    const r = root.Relief.rng(seed); const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); path(x); let k = 0, t = 0;
+    while (k < n && t < 4000) { t += 1; const px = r() * 512, py = r() * 512; if (!x.isPointInPath(px, py)) continue; L.dome(px, py, 2 + r() * 2.5, { albedo: '#fff4ea', base: 0.5, peak: 0.52, kind: 'glass', rough: 0.2, emissive: 'rgba(255,240,226,0.8)' }); k += 1; }
+  }
+
+  /* ---------- barre d'outils ---------- */
+  function gear(L, tone = 'rose') {
+    const pts = []; const teeth = 8;
+    for (let i = 0; i < 720; i += 1) { const a = (i / 720) * TAU; const u = ((a / TAU) * teeth + 0.25) % 1; const k = smooth(0.06, 0.16, u) * (1 - smooth(0.44, 0.54, u)); const rad = 176 + 54 * k; pts.push([C + Math.cos(a) * rad, C + Math.sin(a) * rad]); }
+    gold(L, (ctx) => { poly(pts)(ctx); ctx.moveTo(C + 84, C); ctx.arc(C, C, 84, 0, TAU, true); }, 0.34, tone, { radius: 18, lift: 0.16, rule: 'evenodd' });
+    if (tone === 'rose') { enamel(L, circle(84), 0.3, CREP, C - 84, C + 84, { radius: 14 }); sparkle(L, C, C, 30, 0.42, '#fff2e8', 'rgba(255,224,206,0.8)'); }
+    L.torus(C, C, 140, 140, 0, 6 / 140, { albedo: TONE[tone].dark, base: 0.47, peak: 0.5, ...TONE[tone].mat });
+  }
+  function micro(L, tone = 'rose', k = 1) {
+    const T = (x, y) => [C + (x - C) * k, C + (y - C) * k];
+    const body = (ctx) => { const [x, y] = T(C - 74, 46); ctx.beginPath(); ctx.roundRect(x, y, 148 * k, 262 * k, 74 * k); };
+    if (tone === 'rose') { enamel(L, body, 0.34, NIGHT, T(0, 46)[1], T(0, 308)[1], { radius: 40 * k, lift: 0.14 }); L.stroke(body, 14 * k, { albedo: TONE.rose.col, height: 0.5, ...ROSE }); for (let y = 120; y <= 250; y += 26) goldTube(L, poly([T(C - 50, y), T(C + 50, y)], false), 9 * k, 0.48); }
+    else gold(L, body, 0.34, tone, { radius: 40 * k, lift: 0.16 });
+    const [ax, ay] = T(C, 230);
+    goldTube(L, (ctx) => { ctx.beginPath(); ctx.arc(ax, ay, 118 * k, 0.08, Math.PI - 0.08); }, 30 * k, 0.4, tone);
+    goldTube(L, poly([T(C, 350), T(C, 440)], false), 30 * k, 0.4, tone);
+    goldTube(L, poly([T(C - 86, 452), T(C + 86, 452)], false), 32 * k, 0.42, tone);
+  }
+  function phone(L, tone = 'rose') {
+    gold(L, (ctx) => { ctx.beginPath(); ctx.roundRect(C - 124, 34, 248, 444, 46); ctx.roundRect(C - 98, 72, 196, 368, 24); }, 0.36, tone, { radius: 12, lift: 0.14, rule: 'evenodd' });
+    if (tone === 'rose') { enamel(L, rr(C - 98, 72, 196, 368, 24), 0.32, CREP, 72, 440, { radius: 10 }); for (const [x, y, s] of [[C - 30, 170, 16], [C + 40, 240, 11], [C - 10, 320, 9]]) sparkle(L, x, y, s, 0.4, '#fff2e8', 'rgba(255,224,206,0.85)'); L.stroke(poly([[C - 30, 170], [C + 40, 240], [C - 10, 320]], false), 2.4, { albedo: '#ffe0cc', height: 0.36, kind: 'glass', emissive: 'rgba(255,214,190,0.5)' }); }
+    goldTube(L, poly([[C - 26, 54], [C + 26, 54]], false), 10, 0.5, tone);
+  }
+  function mapIcon(L, tone = 'rose') {
+    const xs = [70, 194, 318, 442], top = [124, 92, 124, 92], bot = [420, 388, 420, 388];
+    for (let k = 0; k < 3; k += 1) {
+      const path = poly([[xs[k], top[k]], [xs[k + 1], top[k + 1]], [xs[k + 1], bot[k + 1]], [xs[k], bot[k]]]);
+      metal(L, path, 0.36, k % 2 ? TONE[tone].dark : TONE[tone].light, TONE[tone].mat, { radius: 8, lift: 0.08 });
+    }
+    // Itinéraire en pointillés et étoile d'arrivée.
+    L.engrave(smoothPath([[110, 360], [170, 300], [240, 320], [300, 230], [380, 200]], false), 8, 0.4, { dash: [14, 14], albedo: tone === 'rose' ? '#6a3a30' : '#100c20' });
+    gold(L, poly(star4(388, 192, 44, 0.34)), 0.5, tone, { radius: 6, lift: 0.08, col: tone === 'rose' ? '#f4d0be' : '#4a3a7e' });
+  }
+  function bookIcon(L, tone = 'rose') {
+    const page = (s) => (ctx) => { ctx.beginPath(); ctx.moveTo(C, 140); ctx.quadraticCurveTo(C + s * 90, 96, C + s * 214, 116); ctx.lineTo(C + s * 214, 384); ctx.quadraticCurveTo(C + s * 90, 364, C, 410); ctx.closePath(); };
+    const cover = (ctx) => { ctx.beginPath(); ctx.moveTo(C, 162); ctx.quadraticCurveTo(C - 110, 126, C - 236, 144); ctx.lineTo(C - 236, 414); ctx.quadraticCurveTo(C - 110, 396, C, 440); ctx.quadraticCurveTo(C + 110, 396, C + 236, 414); ctx.lineTo(C + 236, 144); ctx.quadraticCurveTo(C + 110, 126, C, 162); ctx.closePath(); };
+    gold(L, cover, 0.32, tone, { radius: 10, lift: 0.1 });
+    for (const s of [-1, 1]) {
+      if (tone === 'rose') enamel(L, page(s), 0.4, [[250, 226, 214], [236, 196, 190]], 100, 410, { radius: 22, lift: 0.08 });
+      else gold(L, page(s), 0.4, tone, { col: TONE.encre.light, radius: 18, lift: 0.08 });
+      for (let k = 0; k < 4; k += 1) { const y = 180 + k * 46; L.engrave(poly([[C + s * 40, y + 6], [C + s * 176, y - 6]], false), 7, 0.26, { albedo: tone === 'rose' ? '#c08c86' : '#120e24' }); }
+    }
+    L.engrave(poly([[C, 140], [C, 410]], false), 6, 0.4);
+  }
+  function plusNew(L, tone = 'rose') {
+    plusGlyph(L, tone, 1.5);
+    gold(L, poly(star4(420, 96, 64, 0.3)), 0.5, tone, { radius: 6, lift: 0.08, col: tone === 'rose' ? '#f4d0be' : '#4a3a7e' });
+  }
+
+
+  /* ---------- actions ---------- */
+  const chevron = (d) => (L) => goldTube(L, poly([[C + 56 * d, 112], [C - 64 * d, C], [C + 56 * d, 400]], false), 66, 0.42);
+  const closeX = (L) => { goldTube(L, poly([[140, 140], [372, 372]], false), 62, 0.42); goldTube(L, poly([[372, 140], [140, 372]], false), 62, 0.46); };
+  function trash(L, tone = 'danger') {
+    gold(L, rr(206, 58, 100, 56, 22), 0.32, tone, { radius: 10 });
+    gold(L, rr(104, 104, 304, 50, 20), 0.38, tone, { radius: 12 });
+    gold(L, poly([[140, 176], [372, 176], [346, 462], [166, 462]]), 0.36, tone, { radius: 16, lift: 0.14 });
+    for (const x of [-56, 0, 56]) L.engrave(poly([[C + x, 220], [C + x * 0.92, 418]], false), 14, 0.4);
+  }
+  const boltPts = [[300, 34], [136, 290], [246, 290], [206, 478], [384, 206], [272, 206], [334, 34]];
+  const bolt = (tone) => (L) => gold(L, poly(boltPts), 0.38, tone, { radius: 14, lift: 0.14 });
+  function bigMic(L) {
+    const f = getFields();
+    Pr.pillow(L, circle(214), { base: 0.3, lift: 0.12, radius: 40, kind: 'glass', rough: 0.3, color: (x, y, t) => shade(ramp([[244, 182, 120], [222, 142, 80], [190, 110, 60]], (y - 40) / 430), (0.86 + 0.18 * t) * (0.96 + 0.06 * sample(f.mid, x * 0.95, y * 0.95))) });
+    filet(L, 214, 12); filet(L, 248, 16);
+    micro(L, 'encre', 0.62);
+  }
+
+  /* ---------- personnes, lieux ---------- */
+  function person(L, tone = 'rose') {
+    gold(L, circle(84, C, 160), 0.36, tone, { radius: 40, lift: 0.18 });
+    gold(L, (ctx) => { ctx.beginPath(); ctx.ellipse(C, 470, 178, 196, 0, Math.PI, TAU); ctx.closePath(); }, 0.34, tone, { radius: 40, lift: 0.16 });
+  }
+  function imaginary(L, tone = 'rose') {
+    for (const [x, y, r] of [[226, 290, 168], [394, 122, 78], [400, 392, 52]]) { glow(L, x, y, r * 0.9, 'rgba(255,214,200,0.25)'); gold(L, poly(star4(x, y, r, 0.3)), 0.38, tone, { radius: Math.max(6, r * 0.12), lift: 0.12 }); }
+    L.dome(226, 290, 16, { albedo: '#fff0e6', base: 0.54, peak: 0.58, kind: 'glass', rough: 0.15, emissive: 'rgba(255,226,210,0.8)' });
+  }
+  function realPlace(L) {
+    enamel(L, circle(206), 0.32, CREP, 50, 462, { radius: 30, lift: 0.16 });
+    const inside = (ctx) => { ctx.beginPath(); ctx.arc(C, C, 200, 0, TAU); };
+    const t = (path) => L.tube(path, 11, { albedo: '#d49a84', base: 0.5, peak: 0.6, ...ROSE, clip: inside });
+    t((ctx) => { ctx.beginPath(); ctx.ellipse(C, C, 96, 206, 0, 0, TAU); }); t(poly([[C, 40], [C, 472]], false)); t(poly([[40, C], [472, C]], false));
+    for (const y of [140, 372]) t(poly([[40, y], [472, y]], false));
+    filet(L, 214, 16);
+  }
+  function boat(L) {
+    goldTube(L, poly([[C, 62], [C, 330]], false), 18, 0.42);
+    enamel(L, poly([[274, 76], [274, 306], [430, 306]]), 0.38, [[236, 206, 226], [222, 150, 132]], 76, 306, { radius: 12, lift: 0.08 });
+    enamel(L, poly([[238, 112], [238, 306], [104, 306]]), 0.36, [[214, 190, 230], [176, 132, 170]], 112, 306, { radius: 12, lift: 0.08 });
+    gold(L, poly([[70, 332], [442, 332], [372, 424], [140, 424]]), 0.4, 'rose', { radius: 18, lift: 0.14 });
+    goldTube(L, (ctx) => { ctx.beginPath(); for (let x = 60; x <= 452; x += 4) { const y = 462 + 12 * Math.sin((x - 60) / 32); x === 60 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } }, 16, 0.34);
+  }
+
+  /* ---------- médias ---------- */
+  function imageIcon(L) {
+    gold(L, (ctx) => { ctx.beginPath(); ctx.roundRect(52, 84, 408, 344, 42); ctx.roundRect(88, 120, 336, 272, 18); }, 0.36, 'rose', { radius: 12, lift: 0.12, rule: 'evenodd' });
+    enamel(L, rr(88, 120, 336, 272, 18), 0.3, CREP, 120, 392, { radius: 8 });
+    gold(L, poly([[88, 392], [196, 250], [260, 318], [330, 222], [424, 344], [424, 392]]), 0.38, 'rose', { radius: 10, lift: 0.08, col: '#c08672' });
+    sparkle(L, 352, 172, 26, 0.42, '#fff2e8', 'rgba(255,224,206,0.85)');
+  }
+  function musicIcon(L) {
+    gold(L, poly([[188, 96], [434, 52], [434, 128], [188, 172]]), 0.4, 'rose', { radius: 10, lift: 0.1 });
+    goldTube(L, poly([[204, 120], [204, 380]], false), 32, 0.38); goldTube(L, poly([[418, 80], [418, 340]], false), 32, 0.38);
+    for (const [x, y] of [[148, 392], [362, 352]]) gold(L, (ctx) => { ctx.beginPath(); ctx.ellipse(x, y, 74, 54, -0.4, 0, TAU); }, 0.38, 'rose', { radius: 26, lift: 0.16 });
+  }
+  function filmIcon(L) {
+    gold(L, (ctx) => { ctx.beginPath(); ctx.roundRect(70, 50, 372, 412, 36); ctx.roundRect(148, 92, 216, 328, 12); }, 0.36, 'rose', { radius: 12, lift: 0.12, rule: 'evenodd' });
+    enamel(L, rr(148, 92, 216, 328, 12), 0.3, CREP, 92, 420, { radius: 8 });
+    L.stroke(poly([[148, C], [364, C]], false), 12, { albedo: '#d49a84', height: 0.44, ...ROSE });
+    for (let k = 0; k < 5; k += 1) for (const x of [90, 384]) L.engraveFill(rr(x, 84 + k * 72, 38, 40, 8), 0.45, { albedo: '#2a2040' });
+  }
+  function fileIcon(L) {
+    gold(L, poly([[112, 40], [300, 40], [400, 140], [400, 472], [112, 472]]), 0.34, 'rose', { radius: 14, lift: 0.12 });
+    gold(L, poly([[300, 40], [300, 140], [400, 140]]), 0.44, 'rose', { radius: 6, lift: 0.06, col: TONE.rose.light });
+    for (let k = 0; k < 4; k += 1) L.engrave(poly([[160, 220 + k * 56], [k === 3 ? 280 : 352, 220 + k * 56]], false), 14, 0.36);
+  }
+  function linkIcon(L) {
+    L.torus(196, 316, 136, 76, -Math.PI / 4, 0.42, { albedo: '#d49a84', base: 0.34, peak: 0.5, ...ROSE });
+    L.torus(316, 196, 136, 76, -Math.PI / 4, 0.42, { albedo: '#d49a84', base: 0.42, peak: 0.58, ...ROSE });
+  }
+
+  /* ---------- lucidité : phases de lune ---------- */
+  const phase = (k) => (L) => {
+    const p = k / 5, th = Math.PI * p, R = 206;
+    L.paint(circle(R), (x, y, px) => {
+      const dx = (x - C) / R, dy = (y - C) / R, d2 = dx * dx + dy * dy, dz = Math.sqrt(Math.max(0, 1 - d2));
+      const lit = smooth(-0.04, 0.04, dx * Math.sin(th) - dz * Math.cos(th));
+      const light = ramp([[188, 160, 204], [204, 146, 140]], (y - 50) / 410), dark = ramp([[38, 30, 82], [56, 42, 102]], (y - 50) / 410);
+      px.rgb = mix(dark, light, lit); px.h = 0.3 + 0.16 * dz; px.hMode = 'set'; px.kind = 'glass'; px.rough = 0.3; px.metal = 0;
+    });
+    for (const [x, y, r] of [[200, 190, 30], [300, 300, 22], [220, 340, 16]]) L.engrave(circle(r, x, y), 3, 0.08);
+    filet(L, 216, 14);
+  };
+
+  /* ---------- humeur : la météo du rêve ---------- */
+  const cloudPath = (ox = 0, oy = 0, s = 1) => (ctx) => { ctx.beginPath(); for (const [x, y, r] of [[176, 300, 92], [282, 240, 116], [372, 304, 84]]) { ctx.moveTo(C + (x - C) * s + ox + r * s, C + (y - C) * s + oy); ctx.arc(C + (x - C) * s + ox, C + (y - C) * s + oy, r * s, 0, TAU); } ctx.roundRect(C + (96 - C) * s + ox, C + (300 - C) * s + oy, 340 * s, 96 * s, 48 * s); };
+  const cloud = (L, stops, ox = 0, oy = 0, s = 1, z = 0.38) => enamel(L, cloudPath(ox, oy, s), z, stops, 130 + oy, 400 + oy, { radius: 40 * s, lift: 0.14 });
+  const PEARL = [[214, 202, 236], [160, 140, 204]], STORM = [[134, 118, 176], [72, 58, 118]];
+  function sun(L, x, y, r, z) {
+    for (let k = 0; k < 8; k += 1) { const a = (k / 8) * TAU; goldTube(L, poly([[x + Math.cos(a) * r * 1.38, y + Math.sin(a) * r * 1.38], [x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r * 1.9]], false), r * 0.3, z - 0.02); }
+    glow(L, x, y, r * 1.5, 'rgba(255,170,120,0.1)');
+    Pr.pillow(L, circle(r, x, y), { base: z, lift: 0.14, radius: r * 0.5, kind: 'glass', metal: 0, rough: 0.45, color: (gx, gy, t) => shade(mix([190, 104, 60], [228, 146, 92], t), 1) });
+  }
+  const mood = [
+    (L) => { cloud(L, STORM, 0, -40); gold(L, poly(boltPts.map(([x, y]) => [C + (x - C) * 0.5 + 10, 330 + (y - C) * 0.5 + 40])), 0.5, 'abricot', { radius: 8, lift: 0.1 }); },
+    (L) => { cloud(L, [[200, 186, 230], [130, 112, 180]], 0, -40); for (const x of [180, 256, 332]) L.tube(poly([[x + 16, 380], [x - 14, 456]], false), 22, { albedo: '#c4ccf4', base: 0.4, peak: 0.5, kind: 'glass', rough: 0.15 }); },
+    (L) => cloud(L, PEARL, 0, 10),
+    (L) => { sun(L, 340, 168, 78, 0.34); cloud(L, PEARL, -40, 70, 0.86, 0.44); },
+    (L) => sun(L, C, C, 108, 0.36),
+  ];
+
+  const ITEMS = [
+    { g: 'carte', id: 'lune-or-rose', name: 'Lune · or rose', note: 'Pour l’en-tête, à la place du ☾.', draw: moonGold },
+    { g: 'carte', id: 'lune-crepuscule', name: 'Lune · crépuscule', note: 'La même, en émail crépuscule étoilé.', draw: moonCrepuscule },
+    { g: 'carte', id: 'boussole', name: 'Boussole', note: 'Rose des vents à facettes, cadran crépuscule, étoile polaire.', draw: compass },
+    { g: 'carte', id: 'zoom-plus', name: 'Zoom +', note: 'Bouton rond de la carte : émail de nuit, double filet.', draw: mapButton(plusGlyph) },
+    { g: 'carte', id: 'zoom-moins', name: 'Zoom −', note: 'Même famille.', draw: mapButton(minusGlyph) },
+    { g: 'carte', id: 'recentrer', name: 'Recentrer', note: 'L’étoile du bouton ✧.', draw: mapButton(recenterGlyph) },
+    { g: 'carte', id: 'reglages', name: 'Réglages', note: 'Roue dentée, cœur crépuscule.', draw: (L) => gear(L) },
+    { g: 'carte', id: 'micro', name: 'Note rapide', note: 'Micro.', draw: (L) => micro(L) },
+    { g: 'carte', id: 'telephone', name: 'Vue mobile', note: 'Téléphone, écran crépuscule.', draw: (L) => phone(L) },
+    { g: 'carte', id: 'carte', name: 'Carte', note: 'Carte pliée, itinéraire, étoile.', draw: (L) => mapIcon(L) },
+    { g: 'carte', id: 'journal', name: 'Journal', note: 'Livre ouvert.', draw: (L) => bookIcon(L) },
+    { g: 'carte', id: 'nouveau-reve', name: 'Nouveau rêve', note: 'Plus et étoile.', draw: (L) => plusNew(L) },
+    { g: 'carte', id: 'carte-encre', name: 'Carte · encre', note: 'Version sur bouton abricot (onglet actif).', draw: (L) => mapIcon(L, 'encre'), onAccent: true },
+    { g: 'carte', id: 'journal-encre', name: 'Journal · encre', note: 'Sur bouton abricot.', draw: (L) => bookIcon(L, 'encre'), onAccent: true },
+    { g: 'carte', id: 'nouveau-reve-encre', name: 'Nouveau rêve · encre', note: 'Pour le bouton abricot « Nouveau rêve ».', draw: (L) => plusNew(L, 'encre'), onAccent: true },
+    { g: 'carte', id: 'micro-encre', name: 'Note rapide · encre', note: 'Sur fond clair ou abricot.', draw: (L) => micro(L, 'encre'), onAccent: true },
+    { g: 'reve', id: 'chevron-gauche', name: 'Jour précédent', note: '‹', draw: chevron(1) },
+    { g: 'reve', id: 'chevron-droit', name: 'Jour suivant', note: '›', draw: chevron(-1) },
+    { g: 'reve', id: 'fermer', name: 'Fermer', note: '×', draw: closeX },
+    { g: 'reve', id: 'supprimer', name: 'Supprimer', note: 'Corbeille, or rose corail.', draw: (L) => trash(L) },
+    { g: 'reve', id: 'eclair-encre', name: 'Note rapide (badge)', note: 'Éclair, sur la pastille abricot.', draw: bolt('encre'), onAccent: true },
+    { g: 'reve', id: 'eclair', name: 'Éclair', note: 'Version or rose.', draw: bolt('rose') },
+    { g: 'reve', id: 'micro-bouton', name: 'Note vocale', note: 'Le grand bouton rond : abricot, double filet.', draw: bigMic },
+    { g: 'reve', id: 'personne', name: 'Personne réelle', note: 'Buste.', draw: (L) => person(L) },
+    { g: 'reve', id: 'imaginaire', name: 'Imaginaire', note: 'Personnage ou lieu imaginaire : trois étoiles.', draw: (L) => imaginary(L) },
+    { g: 'reve', id: 'lieu-reel', name: 'Lieu réel', note: 'Globe crépuscule et méridiens.', draw: realPlace },
+    { g: 'reve', id: 'vehicule', name: 'Véhicule', note: 'Voilier, voiles pastel.', draw: boat },
+    { g: 'medias', id: 'image', name: 'Image', note: 'Cadre, montagnes, étoile.', draw: imageIcon },
+    { g: 'medias', id: 'musique', name: 'Musique', note: 'Deux croches.', draw: musicIcon },
+    { g: 'medias', id: 'video', name: 'Vidéo', note: 'Pellicule.', draw: filmIcon },
+    { g: 'medias', id: 'fichier', name: 'Fichier', note: 'Page cornée.', draw: fileIcon },
+    { g: 'medias', id: 'lien', name: 'Lien', note: 'Deux maillons.', draw: linkIcon },
+    ...[0, 1, 2, 3, 4, 5].map((k) => ({ g: 'lucidite', id: `lucidite-${k}`, name: `Lucidité ${k}`, note: k ? `${k}/5 de la lune éclairée.` : 'Nouvelle lune.', draw: phase(k) })),
+    ...['Orage', 'Pluie', 'Nuageux', 'Éclaircie', 'Soleil'].map((n, k) => ({ g: 'humeur', id: `humeur-${k + 1}`, name: `Humeur ${k + 1}`, note: n, draw: mood[k] })),
+  ];
+
+  function renderItem(id) {
+    const it = ITEMS.find((k) => k.id === id); const L = createLayers(); it.draw(L);
+    const lights = [{ dir: [-0.45, -0.62, 0.64], color: [1.3, 1.24, 1.12] }, { dir: [0.7, 0.45, 0.5], color: [0.2, 0.22, 0.38], shadow: false }];
+    const out = render(L, { seed: 7, lights, room: [0.26, 0.24, 0.28], inside: () => false, sheen: 0.5, lichen: 0, wear: 0.05, grain: 0.01, saturation: 1, dropShadow: 0, glint: 0.25, shadowHeight: 0.3 });
+    const ctx = out.getContext('2d'); ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(L.A, 0, 0); ctx.restore();
+    return out;
+  }
+  function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
+  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', lucidite: 'Lucidité', humeur: 'Humeur' };
+  root.LogosUI = { ITEMS, GROUPS, render: renderItem, renderAll };
+}(window));

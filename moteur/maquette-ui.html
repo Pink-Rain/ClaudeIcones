@@ -1,0 +1,74 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Kit d'interface — Dream Map</title><style>
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"EB Garamond";src:url(fonts/eb-garamond-latin-600-normal.woff2) format("woff2");font-weight:600}
+:root{--ink:#090917;--panel:#100e22;--card:#1a1733;--line:#39335c;--amber:#dc8d4a;--cream:#f1e4cc;--muted:#988ea8;--soft:#b8aed0}
+*{box-sizing:border-box}body{margin:0;padding:28px;background:#070612;color:var(--cream);font:16px "EB Garamond",Georgia,serif;width:1500px}
+h1{font-weight:500;font-size:30px;margin:0 0 2px}h2{font-weight:500;font-size:22px;margin:30px 0 8px}h3{font-weight:500;font-size:17px;margin:20px 0 8px;color:var(--soft)}p.s{margin:0 0 14px;color:var(--muted);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(8,168px);gap:14px}.it{display:flex;flex-direction:column;gap:3px}.it .bg{width:168px;height:168px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:conic-gradient(#221f36 25%,#1a1730 0 50%,#221f36 0 75%,#1a1730 0) 0 0/20px 20px}
+.it .bg.acc{background:var(--amber)}.it .bg img{width:140px;height:140px}.it b{font-weight:500;font-size:15px}.it span{color:var(--muted);font-size:12.5px;line-height:1.25}
+.minis{display:flex;gap:6px;align-items:center;margin-top:2px}
+.screen{width:1440px;border-radius:12px;overflow:hidden;border:1px solid #1e1a38;position:relative;background:var(--ink)}
+.top{height:64px;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:2px solid #1b1830}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:40px;height:40px}.brand small{display:block;font-size:10px;letter-spacing:.34em;color:var(--muted);line-height:1}.brand b{display:block;font-weight:500;font-size:24px;line-height:1.1}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-left:12px}.seg span{display:flex;align-items:center;gap:8px;padding:8px 22px;border-radius:9px;font-size:17px}.seg .on{background:var(--amber);color:#1a1020}.seg img{width:22px;height:22px}
+.sp{flex:1}.btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:9px 15px;font-size:17px;font-weight:500}.btn img{width:22px;height:22px}.btn.d{background:#19172f;border:1px solid var(--line)}.btn.a{background:var(--amber);color:#1a1020}.btn.o{border:1px solid var(--line);background:transparent}.ico{width:34px;height:34px}
+.map{position:relative;height:720px;background:radial-gradient(ellipse at 50% 48%,#221e45 0,#1f1c3f 30%,#181432 70%,#120f26 100%)}
+.map:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:142px 142px}
+.empty{position:absolute;left:0;right:0;top:42%;text-align:center}.empty b{display:block;font-weight:500;font-size:28px;color:#d8cde0}.empty i{color:var(--muted);font-size:19px}
+.zoom{position:absolute;right:18px;top:18px;display:flex;flex-direction:column;gap:10px}.zoom img{width:58px;height:58px}.compass{position:absolute;left:14px;bottom:12px;width:112px;height:112px}
+.jr{display:flex;height:640px;background:var(--panel)}.jl{width:450px;border-right:1px solid #24203f;text-align:center;padding:70px 40px}.jl img{width:64px;height:64px}.jl b{display:block;font-weight:500;font-size:28px;margin:10px 0}.jl p{color:var(--soft);font-size:19px;line-height:1.5;margin:0}
+.jc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.jc img.m{width:84px;height:84px}.jc small{font-size:13px;letter-spacing:.4em;color:var(--muted);margin-top:18px}.jc b{font-weight:500;font-size:40px}.jc p{color:var(--soft);font-size:19px}.jc .row{display:flex;gap:12px}
+.cols{display:flex;gap:28px;align-items:flex-start}
+.pane{width:620px;background:var(--panel);border-radius:14px;border:1px solid #1e1a38;padding:0 0 20px}.ph{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #24203f}.ph b{font-weight:500;font-size:21px}.ph span{display:flex;align-items:center;gap:6px;color:var(--amber);font-size:18px}.ph img{width:18px;height:18px}
+.pb{padding:16px 20px}.bar{display:flex;align-items:center;justify-content:space-between}.badge{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 14px;font-size:16px;font-weight:600}.badge img{width:20px;height:20px}.badge.a{background:var(--amber);color:#1a1020}.badge.o{border:1px solid #c79a52;color:#e2b86a}
+.date{display:flex;align-items:center;gap:14px;color:var(--soft);font-size:16px}.date img{width:22px;height:22px}
+.title{font-size:34px;color:#8a80b0;padding:14px 4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px 18px;color:#8a80b0;font-size:18px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid #2a2550;border-radius:16px;padding:18px 20px;margin-bottom:16px}.card>b{display:block;font-weight:500;font-size:22px;margin-bottom:8px}.card p{color:var(--soft);margin:0 0 12px;font-size:16px}
+.voice{display:flex;align-items:center;gap:18px;border:1px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--panel);margin-bottom:12px}.voice img{width:84px;height:84px}.voice b{display:block;font-size:19px;font-weight:600}.voice span{color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}.chip{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;font-size:17px}.chip img{width:24px;height:24px}
+.legend{display:flex;gap:16px;color:var(--soft);font-size:15px;margin-top:8px}.legend span{display:flex;align-items:center;gap:5px}.legend img{width:18px;height:18px}
+.scale{display:flex;justify-content:space-around;text-align:center;color:var(--soft);font-size:15px;font-weight:600}.scale img{width:52px;height:52px;display:block;margin:0 auto 4px}.scale .sel img{filter:drop-shadow(0 0 8px rgba(255,200,170,.6))}.hint{text-align:center;font-style:italic;color:var(--soft);margin-top:12px}
+.wide{display:flex;justify-content:center;gap:10px;background:var(--amber);color:#1a1020;border-radius:12px;padding:13px;font-size:20px;font-weight:600}.wide img{width:26px;height:26px}
+.del{display:inline-flex;align-items:center;gap:8px;border:1px solid #3a2f55;border-radius:12px;padding:10px 16px;color:#ec6f80;font-weight:600;font-size:18px}.del img{width:24px;height:24px}
+</style></head><body>
+<h1>Kit d’interface — DA du logo</h1><p class="s">Or rose en relief, émail crépuscule, double filet. PNG 512 × 512 détourés ; versions « encre » pour les boutons abricot.</p>
+<div id="kit"></div>
+<h2>Carte</h2><div class="screen" id="sMap"></div>
+<h2>Journal</h2><div class="screen" id="sJournal"></div>
+<h2>Note rapide et fiche du rêve</h2><div class="cols"><div class="pane" id="sNote"></div><div class="pane" id="sDream"></div></div>
+<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script src="logos-ciel.js"></script><script src="logos-ui.js"></script><script>
+// ?export=1 : JSON { "id.png": dataURL } dans <pre id="out"> (caché).
+const q = new URLSearchParams(location.search);
+Logos.World.ready(() => LogosUI.renderAll((R) => {
+  const I = (id, cls = '') => `<img ${cls ? `class="${cls}" ` : ''}src="${R[id].png}">`;
+  const kit = document.getElementById('kit');
+  for (const [g, title] of Object.entries(LogosUI.GROUPS)) {
+    let h = `<h3>${title}</h3><div class="grid">`;
+    for (const it of LogosUI.ITEMS.filter((k) => k.g === g)) h += `<div class="it"><div class="bg${it.onAccent ? ' acc' : ''}">${I(it.id)}</div><b>${it.name}</b><span>${it.note}</span><div class="minis"><img src="${R[it.id].png}" style="width:48px;height:48px"><img src="${R[it.id].png}" style="width:32px;height:32px"><img src="${R[it.id].png}" style="width:22px;height:22px"></div></div>`;
+    kit.insertAdjacentHTML('beforeend', h + '</div>');
+  }
+  const top = (tab) => `<div class="top"><div class="brand">${I('lune-or-rose')}<div><small>GRIMOIRE</small><b>Dream Map</b></div></div>
+    <div class="seg"><span class="${tab === 'carte' ? 'on' : ''}">${I(tab === 'carte' ? 'carte-encre' : 'carte')}Carte</span><span class="${tab === 'journal' ? 'on' : ''}">${I(tab === 'journal' ? 'journal-encre' : 'journal')}Journal</span></div><div class="sp"></div>
+    <span class="btn d">${I('micro')}Note rapide</span><span class="btn a">${I('nouveau-reve-encre')}Nouveau rêve</span>${I('telephone', 'ico')}${I('reglages', 'ico')}</div>`;
+  document.getElementById('sMap').innerHTML = top('carte') + `<div class="map"><div class="empty"><b>Ta carte est encore vierge.</b><i>Elle se dessinera au fil de tes rêves.</i></div><div class="zoom">${I('zoom-plus')}${I('zoom-moins')}${I('recentrer')}</div>${I('boussole', 'compass')}</div>`;
+  document.getElementById('sJournal').innerHTML = top('journal') + `<div class="jr"><div class="jl">${I('lune-crepuscule')}<b>Ton journal est vide</b><p>Au réveil, touche le micro pour une note rapide, ou « Nouveau rêve » pour tout raconter.</p></div>
+    <div class="jc">${I('lune-or-rose', 'm')}<small>GRIMOIRE</small><b>Dream Map</b><p>Choisis un rêve dans la liste, ou note-en un nouveau.</p><div class="row"><span class="btn d">${I('micro')}Note rapide</span><span class="btn a">${I('nouveau-reve-encre')}Nouveau rêve</span></div></div></div>`;
+  const date = `<div class="date">${I('chevron-gauche')}vendredi 27 novembre 2026${I('chevron-droit')}</div>`;
+  const voice = `<div class="voice">${I('micro-bouton')}<div><b>Note vocale</b><span>Touche le micro et raconte ton rêve</span></div></div>`;
+  document.getElementById('sNote').innerHTML = `<div class="pb"><div class="bar"><span class="badge a">${I('eclair-encre')}Note rapide</span>${date}</div><div class="title">Titre du rêve</div>${voice}
+    <div class="box" style="height:130px">Quelques détails : un lieu, une personne, une sensation…</div><div class="wide">${I('journal-encre')}Compléter ce rêve</div>
+    <div class="bar" style="margin-top:22px"><span style="color:var(--muted)">Parle ou écris pour créer la note</span><span class="del">${I('supprimer')}Supprimer</span></div></div>`;
+  const chip = (id, t) => `<span class="chip">${I(id)}${t}</span>`;
+  document.getElementById('sDream').innerHTML = `<div class="ph"><b>Rêve</b><span>${I('fermer')}Fermer</span></div><div class="pb"><div class="bar"><span class="badge o">${I('journal')}Rêve complet</span>${date}</div><div class="title">Titre du rêve</div>
+    <div class="card"><b>Notes vocales et médias</b><p>Enregistre ta voix, ajoute des images, des musiques, des vidéos, des fichiers ou des liens.</p>${voice}<div class="chips">${chip('image', 'Image')}${chip('musique', 'Musique')}${chip('video', 'Vidéo')}${chip('fichier', 'Fichier')}${chip('lien', 'Lien / YouTube')}</div></div>
+    <div class="card"><b>Lieux</b><p>Les lieux réels gardent leurs vraies coordonnées ; les lieux imaginaires se posent où tu veux sur la carte.</p><div class="chips">${chip('lieu-reel', 'Lieu réel')}${chip('imaginaire', 'Lieu imaginaire')}${chip('vehicule', 'Véhicule')}</div></div>
+    <div class="card"><b>Personnes</b><div class="box" style="margin:0">Ajouter une personne : Maman, un inconnu, la sorcière…</div><div class="legend"><span>${I('personne')}personne réelle</span><span>${I('imaginaire')}personnage imaginaire</span></div></div>
+    <div class="card"><b>Lucidité</b><div class="scale">${[0, 1, 2, 3, 4, 5].map((k) => `<div class="${k === 3 ? 'sel' : ''}">${I('lucidite-' + k)}${k}</div>`).join('')}</div><div class="hint">Touche une lune pour noter ta lucidité</div></div>
+    <div class="card"><b>Humeur</b><div class="scale">${[1, 2, 3, 4, 5].map((k) => `<div>${I('humeur-' + k)}${k}</div>`).join('')}</div><div class="hint">Comment était l’humeur du rêve ?</div></div>
+    <div style="text-align:right"><span class="del">${I('supprimer')}Supprimer</span></div></div>`;
+  if (q.get('export')) { const o = {}; for (const it of LogosUI.ITEMS) o[it.id + '.png'] = R[it.id].png; const pre = document.createElement('pre'); pre.id = 'out'; pre.style.display = 'none'; pre.textContent = JSON.stringify(o); document.body.append(pre); }
+  document.fonts.ready.then(() => setTimeout(() => { document.title = 'done'; }, 400));
+}));
+</script></body></html>
