@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;padding:24px;background:#121014;font:600 14px Georgia,serif;color:#e6d8bd}
+.row{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap}img{display:block}.light{background:#efe7d8;padding:12px;border-radius:8px}
+</style></head><body><h1 id="h" style="font-size:22px;margin:0 0 12px">Logo — Terre, lune et étoiles</h1><div class="row" id="root"></div>
+<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="logo-geo.js"></script><script src="logo.js"></script><script>
+// ?size=512 (taille d'affichage) ; ?export=1 : écrit le PNG en data URL dans <pre id="out">.
+const q = new URLSearchParams(location.search); const size = +(q.get('size') || 512);
+const cv = Logo.render();
+if (q.get('export')) { document.body.insertAdjacentHTML('beforeend', '<pre id="out"></pre>'); document.getElementById('out').textContent = cv.toDataURL('image/png'); }
+const root = document.getElementById('root');
+for (const cls of ['', 'light']) { const d = document.createElement('div'); d.className = cls; const im = new Image(); im.src = cv.toDataURL(); im.width = im.height = size; d.append(im); root.append(d); }
+const sm = document.createElement('div'); sm.className = 'row'; for (const s of [128, 64, 32]) { const im = new Image(); im.src = cv.toDataURL(); im.width = im.height = s; sm.append(im); } root.append(sm);
+document.title = 'done';
+</script></body></html>

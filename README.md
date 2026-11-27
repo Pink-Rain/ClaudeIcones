@@ -27,6 +27,15 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   Libellés en double dans la liste d'origine, dessinés en deux variantes : Autre (équipement /
   ingrédients), Nourriture (ingrédients / alchimie), Survit / Survie, Outil / Outils, Décoratif / Décoration.
 
+## Logo (`icones/logo/`)
+- `icones/logo/logo.png` : PNG 512 × 512 fond transparent. La Terre (Atlantique) dans un croissant de lune
+  en laque indigo, cerclage d'or, cinq étoiles d'or suspendues qui éclairent le globe.
+  Code : `moteur/logo.js`, aperçu `moteur/logo.html` (fond sombre, fond clair, 128/64/32 px),
+  export PNG : `moteur/logo.html?export=1` (data URL dans `<pre id="out">`).
+- Continents : `moteur/logo-geo.js`, chemins SVG précalculés (Natural Earth 50m, projection orthographique)
+  par `moteur/gen-logo-geo.mjs` (node + `world-atlas`, `d3-geo`, `topojson-client`) ; changer le cadrage :
+  `node gen-logo-geo.mjs logo-geo.js <lon> <lat> <zoom>`.
+
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `relief.js` : moteur de relief (albédo, hauteur, matière, lumières, ombres portées,
