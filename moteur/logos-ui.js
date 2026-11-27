@@ -6,7 +6,7 @@
   const { circle, poly, smoothPath } = root.Helpers;
   const Pr = root.Props;
   const { metal, glow, mix, shade } = root.Armory.kit;
-  const { sparkle, crescentPath } = root.Logos.kit;
+  const { sparkle, crescentPath, softStar } = root.Logos.kit;
   const C = 256;
 
   const ROSE = { kind: 'gold', metal: 0.95, rough: 0.28 };
@@ -346,6 +346,101 @@
     goldTube(L, poly([[142, 418], [370, 418]], false), 20, 0.38); goldTube(L, poly([[206, 464], [306, 464]], false), 20, 0.38);
   }
 
+  /* ---------- météo complète ---------- */
+  const rain = (L, xs, y0 = 380, y1 = 456) => { for (const x of xs) L.tube(poly([[x + 16, y0], [x - 14, y1]], false), 22, { albedo: '#c4ccf4', base: 0.4, peak: 0.5, kind: 'glass', rough: 0.15 }); };
+  const smallBolt = (L, dx = 10, dy = 40) => gold(L, poly(boltPts.map(([x, y]) => [C + (x - C) * 0.5 + dx, 330 + (y - C) * 0.5 + dy])), 0.5, 'abricot', { radius: 8, lift: 0.1 });
+  const RAINY = [[200, 186, 230], [130, 112, 180]];
+  const weather = {
+    soleil: (L) => sun(L, C, C, 108, 0.36),
+    'soleil-voile': (L) => { sun(L, 222, 218, 100, 0.34); cloud(L, PEARL, 120, 150, 0.56, 0.46); },
+    eclaircie: (L) => { sun(L, 340, 168, 78, 0.34); cloud(L, PEARL, -40, 70, 0.86, 0.44); },
+    nuage: (L) => cloud(L, PEARL, 0, 10),
+    averse: (L) => { sun(L, 150, 140, 70, 0.34); cloud(L, PEARL, 20, -20, 0.9, 0.44); rain(L, [196, 270, 344], 386, 456); },
+    pluie: (L) => { cloud(L, RAINY, 0, -40); rain(L, [180, 256, 332]); },
+    neige: (L) => { cloud(L, PEARL, 0, -50); for (const [x, y, r] of [[176, 404, 16], [262, 440, 20], [346, 400, 14], [214, 470, 11], [312, 476, 12]]) { L.dome(x, y, r, { albedo: '#f6f2ff', base: 0.42, peak: 0.52, kind: 'glass', rough: 0.2 }); } },
+    orage: (L) => { cloud(L, STORM, 0, -40); smallBolt(L); },
+    'orage-pluie': (L) => { cloud(L, STORM, 0, -50); smallBolt(L, 10, 30); rain(L, [150, 360], 372, 446); },
+    tornade: (L) => {
+      const f = getFields();
+      for (let k = 0; k < 7; k += 1) { const y = 80 + k * 56, w = 360 - k * 46, x = C + Math.sin(k * 0.9) * 14 * k; Pr.pillow(L, (ctx) => { ctx.beginPath(); ctx.ellipse(x, y, w / 2, 26, 0, 0, TAU); }, { base: 0.34 + k * 0.02, lift: 0.1, radius: 16, kind: 'glass', rough: 0.3, color: (gx, gy, t) => shade(mix([112, 102, 150], [184, 172, 214], t), 0.95 + 0.08 * sample(f.mid, gx * 0.95, gy * 0.95)) }); }
+    },
+    'arc-en-ciel': (L) => {
+      const cols = ['#e6a0b4', '#f0b88e', '#f2d898', '#a8dcc4', '#a8b4e8'];
+      cols.forEach((c, k) => L.tube((ctx) => { ctx.beginPath(); ctx.arc(C, 380, 200 - k * 30, Math.PI, TAU); }, 30, { albedo: c, base: 0.36, peak: 0.46, kind: 'glass', rough: 0.25 }));
+      cloud(L, PEARL, -168, 130, 0.42, 0.48); cloud(L, PEARL, 168, 130, 0.42, 0.48);
+    },
+  };
+  const WEATHER_NAMES = { soleil: 'Soleil', 'soleil-voile': 'Soleil voilé', eclaircie: 'Éclaircie', nuage: 'Nuageux', averse: 'Averse', pluie: 'Pluie', neige: 'Neige', orage: 'Orage', 'orage-pluie': 'Orage et pluie', tornade: 'Tornade', 'arc-en-ciel': 'Arc-en-ciel' };
+
+  /* ---------- humeur : visages ---------- */
+  const INK = '#3a2550';
+  const FACE = [[236, 184, 150], [214, 136, 124]];
+  function faceKit(L, rot = 0) {
+    const cx = C, cy = 262, cs = Math.cos(rot), sn = Math.sin(rot);
+    const M = ([x, y]) => [cx + x * cs - y * sn, cy + x * sn + y * cs];
+    const arcP = (x, y, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return M([x + Math.cos(a) * r, y + Math.sin(a) * r]); });
+    const ellP = (x, y, rx, ry, n = 40) => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return M([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); });
+    const K = {
+      M,
+      disc: (stops = FACE) => { enamel(L, circle(200, cx, cy), 0.3, stops, 62, 462, { radius: 40, lift: 0.16 }); L.torus(cx, cy, 204, 204, 0, 7 / 204, { albedo: '#d49a84', base: 0.4, peak: 0.48, ...ROSE }); },
+      line: (pts, w = 14) => L.engrave(smoothPath(pts.map(M), false), w, 0.3, { albedo: INK }),
+      arc: (x, y, r, a0, a1, w = 14) => L.engrave(poly(arcP(x, y, r, a0, a1), false), w, 0.3, { albedo: INK }),
+      fill: (pts, col = INK) => L.engraveFill(poly(pts), 0.25, { albedo: col }),
+      dot: (x, y, rx, ry = rx) => L.engraveFill(poly(ellP(x, y, rx, ry)), 0.25, { albedo: INK }),
+      white: (x, y, rx, ry = rx) => L.fill(poly(ellP(x, y, rx, ry)), { albedo: '#fbf6f4', height: 0.47, kind: 'glass', rough: 0.2 }),
+      happyEyes: () => { K.arc(-72, -14, 28, Math.PI * 1.1, Math.PI * 1.9); K.arc(72, -14, 28, Math.PI * 1.1, Math.PI * 1.9); },
+      sadEyes: () => { K.arc(-72, -40, 28, Math.PI * 0.15, Math.PI * 0.85); K.arc(72, -40, 28, Math.PI * 0.15, Math.PI * 0.85); },
+      dotEyes: () => { K.dot(-70, -24, 17, 23); K.dot(70, -24, 17, 23); },
+      squeeze: () => { K.line([[-104, -52], [-56, -26], [-104, 0]], 14); K.line([[104, -52], [56, -26], [104, 0]], 14); },
+      smile: (r = 72, y = 40) => K.arc(0, y, r, Math.PI * 0.18, Math.PI * 0.82, 15),
+      frown: (r = 62, y = 140) => K.arc(0, y, r, Math.PI * 1.22, Math.PI * 1.78, 15),
+      blush: () => { for (const s of [-1, 1]) L.fill(poly(ellP(s * 118, 52, 36, 22)), { albedo: '#f2909e', alpha: 0.55, keepMaterial: true }); },
+      grin: (teeth = true) => { const pts = arcP(0, 40, 92, 0.05 * Math.PI, 0.95 * Math.PI, 30); K.fill(pts); if (teeth) L.fill(poly([M([-78, 52]), M([78, 52]), M([70, 76]), M([-70, 76])]), { albedo: '#fbf6f4', height: 0.46, kind: 'glass', rough: 0.2 }); L.fill(poly(arcP(0, 118, 40, 1.15 * Math.PI, 1.85 * Math.PI, 16)), { albedo: '#e06a82', height: 0.45, kind: 'glass', rough: 0.3 }); },
+      tear: (x, y, len = 150) => L.taper([M([x, y]), M([x + (x > 0 ? 18 : -18), y + len * 0.5]), M([x + (x > 0 ? 30 : -30), y + len])], [18, 26], { albedo: '#5f86d4', base: 0.48, peak: 0.56, kind: 'glass', rough: 0.25 }),
+      hand: (x, y, rot2 = 0, s = 1) => { const [hx, hy] = M([x, y]); gold(L, (ctx) => { ctx.beginPath(); ctx.ellipse(hx, hy, 52 * s, 70 * s, rot + rot2, 0, TAU); }, 0.5, 'rose', { radius: 20, lift: 0.14 }); for (let k = -1; k <= 1; k += 1) L.engrave(poly([M([x + k * 18 * s - 4, y - 50 * s]), M([x + k * 18 * s, y - 6 * s])], false), 4, 0.25); },
+      heart: (x, y, r, col = '#e8768e') => { const [hx, hy] = M([x, y]); Pr.pillow(L, (ctx) => { ctx.beginPath(); ctx.moveTo(hx, hy + r * 0.9); ctx.bezierCurveTo(hx - r * 1.4, hy - r * 0.1, hx - r * 0.7, hy - r * 1.2, hx, hy - r * 0.45); ctx.bezierCurveTo(hx + r * 0.7, hy - r * 1.2, hx + r * 1.4, hy - r * 0.1, hx, hy + r * 0.9); ctx.closePath(); }, { base: 0.5, lift: 0.12, radius: r * 0.45, ...ROSE, color: (gx, gy, t) => shade(hexArr(col), 0.75 + 0.35 * t) }); },
+    };
+    return K;
+  }
+  const hexArr = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  const faces = {
+    colere: ['Colère', (L) => { const K = faceKit(L); K.disc([[230, 120, 112], [186, 66, 84]]); K.line([[-118, -84], [-42, -52]], 16); K.line([[118, -84], [42, -52]], 16); K.dot(-66, -18, 16, 20); K.dot(66, -18, 16, 20); K.frown(66, 150); }],
+    degout: ['Dégoût', (L) => { const K = faceKit(L); K.disc([[232, 186, 152], [150, 186, 128]]); K.squeeze(); K.line([[-70, 70], [-35, 56], [0, 74], [35, 56], [70, 70]], 14); L.taper([K.M([0, 82]), K.M([-6, 130]), K.M([4, 180])], [34, 24], { albedo: '#9ed08e', base: 0.48, peak: 0.56, kind: 'glass', rough: 0.2 }); }],
+    pleurs: ['Pleurs', (L) => { const K = faceKit(L); K.disc(); K.sadEyes(); K.dot(0, 92, 46, 58); K.tear(-84, -20, 170); K.tear(84, -20, 170); }],
+    peur: ['Peur', (L) => { const K = faceKit(L); K.disc([[140, 160, 220], [228, 168, 146]]); for (const s of [-1, 1]) { K.white(s * 70, -26, 40, 44); K.dot(s * 70, -26, 10); } K.dot(0, 92, 30, 46); K.hand(-176, 84, 0.3); K.hand(176, 84, -0.3); }],
+    soupir: ['Soupir', (L) => { const K = faceKit(L); K.disc(); K.sadEyes(); K.dot(18, 92, 16, 14); cloud(L, PEARL, -150, 210, 0.36, 0.52); cloud(L, PEARL, 150, 214, 0.32, 0.52); }],
+    tristesse: ['Tristesse', (L) => { const K = faceKit(L); K.disc([[196, 172, 204], [176, 136, 160]]); K.line([[-112, -66], [-44, -82]], 12); K.line([[112, -66], [44, -82]], 12); K.sadEyes(); K.frown(46, 136); }],
+    ennui: ['Ennui', (L) => { const K = faceKit(L); K.disc(); for (const s of [-1, 1]) { K.white(s * 70, -18, 36, 26); K.dot(s * 70, -10, 14, 14); K.line([[s * 70 - 40, -26], [s * 70 + 40, -26]], 12); } K.line([[-46, 92], [-16, 84], [16, 94], [46, 86]], 13); }],
+    agacement: ['Agacement', (L) => { const K = faceKit(L); K.disc(); for (const s of [-1, 1]) { K.white(s * 70, -26, 40, 40); K.dot(s * 70, -50, 16, 14); } K.line([[-50, 96], [50, 92]], 14); }],
+    gene: ['Gêne', (L) => {
+      const f = getFields();
+      Pr.pillow(L, (ctx) => { ctx.beginPath(); ctx.arc(C, 250, 190, Math.PI * 0.95, Math.PI * 2.05); ctx.bezierCurveTo(450, 330, 470, 380, 470, 420); ctx.quadraticCurveTo(470, 452, 430, 452); ctx.lineTo(90, 452); ctx.quadraticCurveTo(44, 452, 46, 420); ctx.bezierCurveTo(48, 380, 62, 330, 66, 290); ctx.closePath(); }, { base: 0.3, lift: 0.16, radius: 40, kind: 'glass', rough: 0.28, color: (x, y, t) => shade(ramp(FACE, (y - 60) / 400), (0.84 + 0.2 * t) * (0.95 + 0.08 * sample(f.mid, x * 0.95, y * 0.95))) });
+      const K = faceKit(L); K.dot(-64, -40, 16, 20); K.dot(64, -40, 16, 20); K.arc(0, 4, 60, Math.PI * 0.2, Math.PI * 0.8, 14); K.blush();
+    }],
+    ironie: ['Ironie', (L) => { const K = faceKit(L, Math.PI); K.disc(); K.dotEyes(); K.smile(); }],
+    gloussement: ['Gloussement', (L) => { const K = faceKit(L); K.disc(); K.happyEyes(); K.blush(); K.hand(30, 104, 0.9, 1.05); }],
+    tendresse: ['Tendresse', (L) => { const K = faceKit(L); K.disc(); K.happyEyes(); K.blush(); K.smile(64, 46); K.hand(-150, 150, -0.5, 0.9); K.hand(150, 150, 0.5, 0.9); }],
+    amour: ['Amour', (L) => { const K = faceKit(L); K.disc(); K.happyEyes(); K.blush(); K.smile(64, 46); K.heart(-170, -150, 34); K.heart(176, 60, 38); K.heart(-150, 150, 26); }],
+    cool: ['Cool', (L) => { const K = faceKit(L); K.disc(); for (const s of [-1, 1]) { const [x, y] = K.M([s * 74, -28]); L.fill((ctx) => { ctx.beginPath(); ctx.roundRect(x - 62, y - 40, 124, 80, 30); }, { albedo: '#2a2050', height: 0.52, kind: 'glass', rough: 0.08 }); } L.tube(poly([K.M([-14, -36]), K.M([14, -36])], false), 14, { albedo: '#2a2050', base: 0.5, peak: 0.54, kind: 'glass', rough: 0.1 }); K.arc(20, 40, 70, Math.PI * 0.22, Math.PI * 0.75, 15); }],
+    emerveille: ['Émerveillement', (L) => { const K = faceKit(L); K.disc(); K.heart(-72, -26, 44); K.heart(72, -26, 44); K.grin(false); }],
+    joie: ['Joie', (L) => { const K = faceKit(L); K.disc(); K.happyEyes(); K.grin(true); }],
+    'fou-rire': ['Fou rire', (L) => { const K = faceKit(L, -0.5); K.disc(); K.squeeze(); K.grin(true); K.tear(-104, -10, 110); K.tear(104, -10, 110); }],
+  };
+
+  /* ---------- clarté du rêve : étoile cachée → étoile éclatante ---------- */
+  const DIM = [[196, 186, 222], [150, 134, 196]];
+  const clarity = (k) => (L) => {
+    if (k === 5) { for (let i = 0; i < 8; i += 1) { const a = (i / 8) * TAU + Math.PI / 8; goldTube(L, poly([[C + Math.cos(a) * 190, 240 + Math.sin(a) * 190], [C + Math.cos(a) * 236, 240 + Math.sin(a) * 236]], false), 12, 0.34); } }
+    const star = softStar(C, 240, 172, 0, 0.48);
+    Pr.pillow(L, star, { base: 0.36, lift: 0.14, radius: 40, ...ROSE, color: (x, y, t) => shade(mix([170, 106, 90], [244, 196, 170], t), k === 1 ? 0.7 : 1), extra: (x, y, t, px) => { if (k === 5) px.e = [10 * t, 6 * t, 4 * t]; } });
+    if (k === 5) glow(L, C, 240, 250, 'rgba(255,190,160,0.16)');
+    if (k === 5) for (const [x, y, r] of [[92, 96, 26], [430, 120, 22], [420, 400, 18], [86, 380, 16]]) sparkle(L, x, y, r, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)');
+    if (k === 1) cloud(L, DIM, 0, 30, 1.08, 0.5);
+    if (k === 2) cloud(L, PEARL, -30, 90, 0.95, 0.5);
+    if (k === 3) cloud(L, PEARL, -80, 150, 0.78, 0.5);
+    if (k === 4) cloud(L, PEARL, -150, 200, 0.5, 0.5);
+  };
+
   const ITEMS = [
     { g: 'carte', id: 'lune-crepuscule', name: 'Lune · crépuscule', note: 'La même, en émail crépuscule étoilé.', draw: moonCrepuscule },
     { g: 'carte', id: 'boussole', name: 'Boussole', note: 'Rose des vents à facettes, cadran crépuscule, étoile polaire.', draw: compass },
@@ -399,7 +494,9 @@
     { g: 'sommeil', id: 'endormissement', name: 'Endormissement', note: 'Lune endormie, œil clos, trois « z ».', draw: sleepyMoon },
     { g: 'sommeil', id: 'reveil', name: 'Réveil', note: 'Réveille-matin, cadran crépuscule.', draw: alarm },
     { g: 'sommeil', id: 'lever', name: 'Lever', note: 'Le soleil qui se lève sur l\u2019horizon.', draw: risingSun },
-    ...['Orage', 'Pluie', 'Nuageux', 'Éclaircie', 'Soleil'].map((n, k) => ({ g: 'meteo', id: `meteo-${k + 1}`, name: `Météo ${k + 1}`, note: n, draw: mood[k] })),
+    ...Object.keys(weather).map((w) => ({ g: 'meteo', id: `meteo-${w}`, name: WEATHER_NAMES[w], note: '', draw: weather[w] })),
+    ...Object.entries(faces).map(([id, [n, d]]) => ({ g: 'humeur', id: `humeur-${id}`, name: n, note: '', draw: d })),
+    ...[1, 2, 3, 4, 5].map((k) => ({ g: 'clarte', id: `clarte-${k}`, name: `Clarté ${k}`, note: ['Étoile cachée par un nuage.', 'Elle perce.', 'À moitié dégagée.', 'Presque nette.', 'Étoile éclatante.'][k - 1], draw: clarity(k) })),
   ];
 
   function renderItem(id) {
@@ -410,8 +507,8 @@
     return out;
   }
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
-  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
+  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
   // Validées par l'utilisateur : exportées prêtes à l'emploi.
-  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'meteo-1', 'meteo-2', 'meteo-3', 'meteo-4', 'meteo-5', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5'];
+  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5'];
   root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll };
 }(window));
