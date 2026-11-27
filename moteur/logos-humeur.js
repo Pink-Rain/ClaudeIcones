@@ -88,8 +88,8 @@
         blush(36, 150, 1.3); sweat(170, -110, 36);
         break;
       case 'ironie': dot(-80, -40, 30, 40); dot(80, -40, 30, 40); smile(70, 130, 32); break;
-      case 'gloussement': happy(); blush(40, 160, 1.2); hand(40, 116, 0.9, 1.2); break;
-      case 'tendresse': happy(); blush(40, 160, 1.2); smile(56, 104, 30); hand(-170, 170, -0.5, 1.1); hand(170, 170, 0.5, 1.1); break;
+      case 'gloussement': happy(); blush(40, 160, 1.4); fill(arcP(30, 70, 64, 0, Math.PI, 24)); solid(arcP(30, 70 + 64 * 1.04, 36, Math.PI * 1.14, Math.PI * 1.86, 16), '#ec6c8a', 0.59); break;
+      case 'tendresse': closedDown(-36, 84, 50, 30); blush(40, 160, 1.5); smile(70, 70, 28); break;
       case 'amour': happy(); blush(40, 160, 1.2); smile(56, 104, 30); heart(-200, -190, 54); heart(210, 40, 62); heart(-190, 170, 42); break;
       case 'cool':
         for (const sx of [-1, 1]) { const pts = [M(sx * 20, -90), M(sx * 196, -90), M(sx * 186, -10), M(sx * 140, 20), M(sx * 60, 20), M(sx * 24, -10)]; solid(pts, '#241a44', 0.62); solid([M(sx * 150, -76), M(sx * 176, -76), M(sx * 120, -10), M(sx * 100, -10)], '#6a5aa8', 0.63); }
@@ -186,33 +186,57 @@
   const ring = (L, cx, cy, rx, ry, rot, w, col, front, mat = ROSE) => L.tube((ctx) => { ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rot, front ? 0 : Math.PI, front ? Math.PI : TAU); }, w, { albedo: col, base: front ? 0.62 : 0.28, peak: front ? 0.72 : 0.36, ...mat });
   const moon = (L, x, y, r, c1, c2) => { sphere(L, x, y, r, (u, v, dz, n) => mix(c1, c2, n)); };
   const bands = (v, n, k, warp = 2) => 0.5 + 0.5 * Math.sin(v * k + n * warp * 6);
-  const PL = {
-    colere: { d: 'Lave : fissures incandescentes.', draw: (L) => sphere(L, C, CY, 196, (u, v, dz, n, lo) => { const crack = 1 - smooth(0.0, 0.035, Math.abs(n - 0.5)); return { rgb: mix(mix([84, 20, 34], [160, 44, 40], lo), [255, 150, 70], crack), e: crack > 0.3 ? [180 * crack, 70 * crack, 20 * crack] : null, h: -0.02 * crack }; }) },
-    degout: { d: 'Gaz toxique en volutes vertes.', draw: (L) => sphere(L, C, CY, 196, (u, v, dz, n) => mix([110, 160, 70], [214, 228, 120], bands(v, n, 9, 3))) },
-    pleurs: { d: 'Planète-océan, vagues et larmes de pluie.', draw: (L) => { sphere(L, C, CY, 196, (u, v, dz, n) => { const w = smooth(0.82, 0.98, bands(v + u * 0.2, n, 22, 1.2)); return mix(mix([30, 70, 150], [80, 140, 214], dz), [210, 232, 255], w * 0.6); }); } },
-    peur: { d: 'Glace : givre et reflets.', draw: (L) => sphere(L, C, CY, 196, (u, v, dz, n, lo) => { const frost = 1 - smooth(0, 0.03, Math.abs(lo - 0.55)); return { rgb: mix(mix([150, 180, 232], [220, 234, 252], n), [255, 255, 255], frost * 0.8), rough: 0.15 }; }) },
-    soupir: { d: 'Géante gazeuse beige, anneau léger.', draw: (L) => { ring(L, C, CY, 250, 52, -0.18, 10, '#e8d4c4', false); sphere(L, C, CY, 180, (u, v, dz, n) => mix([214, 182, 156], [244, 222, 200], bands(v, n, 12, 0.8))); }, after: (L) => ring(L, C, CY, 250, 52, -0.18, 10, '#e8d4c4', true) },
-    tristesse: { d: 'Petite planète bleue, seule avec sa lune.', draw: (L) => { sphere(L, 240, 280, 176, (u, v, dz, n) => mix([96, 110, 170], [150, 160, 210], n)); moon(L, 440, 106, 40, [180, 180, 200], [140, 140, 170]); }, fx: 240, fy: 280, fs: 0.76, r: 170 },
-    ennui: { d: 'Caillou gris et cratères, rien ne s’y passe.', draw: (L) => { sphere(L, C, CY, 196, (u, v, dz, n, lo) => mix([140, 132, 150], [196, 188, 204], lo), { seed: 40 }); for (const [x, y, r] of [[150, 160, 34], [380, 200, 24], [330, 400, 30], [130, 360, 20], [420, 330, 16]]) L.engrave(circle(r, x, y), 6, 0.2); } },
-    agacement: { d: 'Orange, l’anneau qui tourne trop vite (vertical).', draw: (L) => { ring(L, C, CY, 70, 250, 0.2, 14, '#f0c088', false, { kind: 'gold', metal: 0.9, rough: 0.3 }); sphere(L, C, CY, 180, (u, v, dz, n) => mix([226, 120, 70], [248, 170, 110], bands(u, n, 10, 1))); }, after: (L) => ring(L, C, CY, 70, 250, 0.2, 14, '#f0c088', true, { kind: 'gold', metal: 0.9, rough: 0.3 }) },
-    gene: { d: 'Bonbon rose qui fond, coulures.', draw: (L) => { sphere(L, C, 240, 186, (u, v, dz, n) => mix([226, 120, 156], [252, 190, 210], n)); drips(L, [[176, 480, 120, 44], [262, 500, 140, 50], [350, 470, 100, 38]], [[246, 160, 186], [220, 110, 150]]); }, fy: 240 },
-    ironie: { d: 'Planète violette à l’envers, anneau penché dans l’autre sens.', draw: (L) => { ring(L, C, CY, 244, 58, 0.3, 12, '#d49a84', false); sphere(L, C, CY, 178, (u, v, dz, n) => mix([120, 90, 190], [190, 160, 236], bands(v, n, 6, 1))); }, after: (L) => ring(L, C, CY, 244, 58, 0.3, 12, '#d49a84', true) },
-    gloussement: { d: 'Sucre d’orge : spirales roses et blanches.', draw: (L) => sphere(L, C, CY, 196, (u, v, dz, n) => mix([238, 120, 150], [252, 236, 240], smooth(0.4, 0.6, bands(u + v, n, 12, 0.3)))) },
-    tendresse: { d: 'Pêche, deux petites lunes blotties contre elle.', draw: (L) => { sphere(L, C, 250, 180, (u, v, dz, n) => mix([240, 170, 150], [252, 214, 196], n)); }, after: (L) => { moon(L, 100, 400, 56, [244, 220, 230], [214, 184, 204]); moon(L, 412, 400, 56, [244, 220, 230], [214, 184, 204]); }, fy: 250 },
-    amour: { d: 'Rose, en orbite de cœurs.', draw: (L) => sphere(L, C, CY, 180, (u, v, dz, n) => mix([226, 108, 148], [252, 180, 204], n)), after: (L) => { for (let k = 0; k < 7; k += 1) { const a = (k / 7) * TAU; const x = C + Math.cos(a) * 232, y = CY + Math.sin(a) * 70 - 30; if (Math.sin(a) < -0.2) continue; heartAt(L, x, y + Math.sin(a) * 40, 22 + 8 * Math.sin(a)); } } },
-    cool: { d: 'Violet nuit, grand anneau d’or.', draw: (L) => { ring(L, C, CY, 250, 60, -0.12, 16, '#d49a84', false); sphere(L, C, CY, 180, (u, v, dz, n) => mix([50, 34, 100], [110, 80, 180], bands(v, n, 8, 1.4))); }, after: (L) => ring(L, C, CY, 250, 60, -0.12, 16, '#d49a84', true), ink: CREAM },
-    emerveille: { d: 'Galaxie : tourbillon pastel et poussière d’étoiles.', draw: (L) => { const r = rng(7); sphere(L, C, CY, 196, (u, v, dz, n) => { const a = Math.atan2(v, u), d = Math.hypot(u, v); const sw = 0.5 + 0.5 * Math.sin(a * 2 + d * 9 + n * 2); return { rgb: mix([40, 30, 96], [236, 170, 210], sw * (1 - d * 0.6)), e: [30 * sw, 20 * sw, 40 * sw] }; }); for (let k = 0; k < 26; k += 1) { const a = r() * TAU, d = Math.sqrt(r()) * 180; L.dome(C + Math.cos(a) * d, CY + Math.sin(a) * d, 2 + r() * 3, { albedo: '#fff6ee', base: 0.52, peak: 0.54, kind: 'glass', emissive: 'rgba(255,244,230,0.9)' }); } } },
-    joie: { d: 'Soleil d’abricot à bandes, anneau éclatant.', draw: (L) => { ring(L, C, CY, 250, 56, -0.2, 14, '#f4c07c', false, { kind: 'gold', metal: 0.95, rough: 0.28 }); sphere(L, C, CY, 182, (u, v, dz, n) => mix([238, 150, 80], [252, 214, 140], bands(v, n, 9, 0.8))); }, after: (L) => ring(L, C, CY, 250, 56, -0.2, 14, '#f4c07c', true, { kind: 'gold', metal: 0.95, rough: 0.28 }) },
-    'fou-rire': { d: 'Géante à bandes, grande tache rouge, renversée de rire.', draw: (L) => sphere(L, C, CY, 196, (u, v, dz, n) => { const ur = u * Math.cos(0.42) + v * Math.sin(0.42), vr = -u * Math.sin(0.42) + v * Math.cos(0.42); const spot = Math.exp(-(((ur - 0.35) / 0.22) ** 2 + ((vr - 0.4) / 0.12) ** 2)); return mix(mix([204, 140, 96], [246, 214, 176], bands(vr, n, 14, 0.6)), [196, 70, 60], spot); }) },
-    sourire: { d: 'La Terre de l’appli : océan crépuscule, continents pêche.', draw: (L) => sphere(L, C, CY, 196, (u, v, dz, n, lo) => { const land = smooth(0.52, 0.58, lo); return mix(ramp([[58, 46, 112], [140, 96, 150], [222, 150, 132]], (v + 1) / 2), [236, 186, 140], land); }, { seed: 90 }) },
+  // Planètes dans l'esprit de la première : émail lisse en dégradé clair, anneau d'or rose, quelques étoiles.
+  // Palette commune (réutilisée d'une planète à l'autre), traits à fort contraste.
+  const PAL = {
+    crep: [[150, 126, 214], [206, 148, 190], [246, 186, 160]],
+    rose: [[236, 154, 186], [248, 198, 196]],
+    bleu: [[132, 154, 230], [194, 200, 244]],
+    abricot: [[244, 166, 112], [252, 214, 160]],
+    lavande: [[178, 158, 230], [228, 210, 246]],
+    gris: [[172, 166, 204], [218, 212, 234]],
+    rouge: [[230, 98, 100], [246, 156, 124]],
+    vert: [[150, 198, 122], [210, 232, 164]],
+    nuit: [[46, 36, 104], [104, 78, 168]],
   };
-  function heartAt(L, x, y, r, col = '#ee6a88') { Pr.pillow(L, (ctx) => { ctx.beginPath(); ctx.moveTo(x, y + r * 0.9); ctx.bezierCurveTo(x - r * 1.45, y - r * 0.1, x - r * 0.72, y - r * 1.25, x, y - r * 0.45); ctx.bezierCurveTo(x + r * 0.72, y - r * 1.25, x + r * 1.45, y - r * 0.1, x, y + r * 0.9); ctx.closePath(); }, { base: 0.66, lift: 0.1, radius: r * 0.45, kind: 'glass', rough: 0.18, color: (gx, gy, t) => shade(hexA(col), 0.78 + 0.32 * t) }); }
+  const PL = {
+    colere: { pal: 'rouge', d: 'Rouge braise.' },
+    degout: { pal: 'vert', d: 'Vert nauséeux.' },
+    pleurs: { pal: 'bleu', moon: true, d: 'Bleue, avec sa lune.' },
+    peur: { pal: 'lavande', ring: 0.2, d: 'Lavande pâle, anneau.' },
+    soupir: { pal: 'crep', ring: -0.2, d: 'Crépuscule, anneau.' },
+    tristesse: { pal: 'bleu', moon: true, r: 164, d: 'Petite, bleue, seule avec sa lune.' },
+    ennui: { pal: 'gris', d: 'Gris lavande, rien ne bouge.' },
+    agacement: { pal: 'abricot', ring: 0.45, d: 'Abricot, anneau de travers.' },
+    gene: { pal: 'rose', d: 'Rose, toute rouge.' },
+    ironie: { pal: 'lavande', ring: 0.3, d: 'Lavande, la tête en bas.' },
+    gloussement: { pal: 'rose', moon: true, d: 'Rose, sa lune.' },
+    tendresse: { pal: 'abricot', moons: true, d: 'Abricot, deux lunes blotties.' },
+    amour: { pal: 'rose', ring: -0.2, d: 'Rose, anneau.' },
+    cool: { pal: 'nuit', ring: -0.12, ink: CREAM, d: 'Nuit, traits crème, anneau.' },
+    emerveille: { pal: 'crep', d: 'Crépuscule étincelant.' },
+    joie: { pal: 'abricot', ring: -0.2, d: 'Abricot, anneau.' },
+    'fou-rire': { pal: 'crep', ring: 0.25, d: 'Crépuscule, anneau.' },
+    sourire: { pal: 'crep', ring: -0.22, d: 'La première planète.' },
+  };
+  function planetBody(L, p, cx, cy, r) {
+    const ringPath = (ctx) => { ctx.beginPath(); ctx.ellipse(cx, cy + 18, r + 70, 56, p.ring, 0, TAU); };
+    if (p.ring !== undefined) L.tube(ringPath, 18, { albedo: '#d49a84', base: 0.3, peak: 0.4, ...ROSE });
+    enamel(L, circle(r, cx, cy), 0.36, PAL[p.pal], cy - r, cy + r, { radius: 70, lift: 0.2 });
+    const r0 = rng(cx + cy); for (let k = 0; k < 6; k += 1) { const a = r0() * TAU, d = r * (0.55 + 0.35 * r0()); const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.4 - r * 0.55; L.dome(x, y, 3.4, { albedo: '#fff6ee', base: 0.58, peak: 0.6, kind: 'glass', emissive: 'rgba(255,244,232,0.7)' }); }
+    return ringPath;
+  }
   function planetEmo(L, emo) {
-    const p = PL[emo]; p.draw(L);
-    face(L, p.fx ?? C, p.fy ?? CY, p.fs ?? 0.86, emo, { ink: p.ink, lid: 'rgb(176,168,190)', clip: circle(p.r ?? 178, p.fx ?? C, p.fy ?? CY) });
-    if (p.after) p.after(L);
+    const p = PL[emo]; const r = p.r ?? 178, cx = p.moon ? 240 : C, cy = p.moon ? 276 : CY;
+    const ringPath = planetBody(L, p, cx, cy, r);
+    if (p.moon) enamel(L, circle(44, 438, 102), 0.4, [[236, 228, 246], [196, 186, 222]], 58, 146, { radius: 20, lift: 0.14 });
+    if (p.moons) for (const x of [86, 426]) enamel(L, circle(50, x, 410), 0.5, [[248, 232, 236], [216, 196, 216]], 360, 460, { radius: 22, lift: 0.14 });
+    face(L, cx, cy, r / 222, emo, { ink: p.ink, lid: rgbS(PAL[p.pal][0]), clip: circle(r - 4, cx, cy) });
+    // L'anneau repasse devant uniquement sur les côtés, jamais sur le visage.
+    if (p.ring !== undefined) L.tube(ringPath, 18, { albedo: '#d49a84', base: 0.64, peak: 0.74, ...ROSE, clip: (ctx) => { ctx.beginPath(); ctx.rect(0, cy + 4, cx - r + 22, 512); ctx.rect(cx + r - 22, cy + 4, 512, 512); } });
     accessory(L, emo, 'planet');
   }
+  function heartAt(L, x, y, r, col = '#ee6a88') { Pr.pillow(L, (ctx) => { ctx.beginPath(); ctx.moveTo(x, y + r * 0.9); ctx.bezierCurveTo(x - r * 1.45, y - r * 0.1, x - r * 0.72, y - r * 1.25, x, y - r * 0.45); ctx.bezierCurveTo(x + r * 0.72, y - r * 1.25, x + r * 1.45, y - r * 0.1, x, y + r * 0.9); ctx.closePath(); }, { base: 0.66, lift: 0.1, radius: r * 0.45, kind: 'glass', rough: 0.18, color: (gx, gy, t) => shade(hexA(col), 0.78 + 0.32 * t) }); }
 
   /* ---------- détails communs ---------- */
   function drips(L, list, stops) { for (const [x, y, len, w] of list) enamel(L, (ctx) => { ctx.beginPath(); ctx.roundRect(x - w / 2, y - len, w, len, w / 2); ctx.moveTo(x + w * 0.8, y); ctx.arc(x, y, w * 0.8, 0, TAU); }, 0.3, stops, y - len, y + w, { radius: 12, lift: 0.1 }); }
