@@ -54,6 +54,10 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   Code : `moteur/logos-app.js` ; maquettes (en-tête, lancement, accueil, onglets, tailles) :
   `moteur/maquette-app.html` (`?export=1`), planche `planches/logo-maquette-app.png`.
   Police des maquettes : EB Garamond (OFL), dans `moteur/fonts/`.
+- `icones/logo/aube/` : « Aube pastel » (Ciel-monde) déclinée, rendu relief, PNG 512 détourés :
+  `aube`, `aube-sans-bord`, `aube-abricot`, `crepuscule`, `lever-de-soleil`, `aube-encree`, `aurore`,
+  `aube-brumeuse`, `aube-fine`. Code : `moteur/logos-aube.js` ; maquettes dans l'appli :
+  `moteur/maquette-app.html?set=aube`, planche `planches/logo-aube-maquettes.png`.
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.

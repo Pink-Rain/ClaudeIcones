@@ -36,23 +36,26 @@ h1{font-weight:500;font-size:30px;margin:0 0 2px}h2{font-weight:500;font-size:21
 <h2>Écran d’accueil et onglet</h2><p class="s">Icône d’appli à 54 px parmi d’autres, favicon à 16 px sur onglet clair et sombre.</p><div class="phones" id="home"></div>
 <div style="margin-top:22px" id="tabs"></div>
 <h2>Tailles</h2><div class="sizes" id="sizes"></div>
-<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script src="logos-ciel.js"></script><script src="logos-app.js"></script><script>
-// ?export=1 : JSON { "fichier.svg|png": contenu } dans <pre id="out"> (caché).
+<script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script src="logos-ciel.js"></script><script src="logos-app.js"></script><script src="logos-aube.js"></script><script>
+// ?set=aube : série Aube pastel (relief) ; ?export=1 : JSON { "fichier.svg|png": contenu } dans <pre id="out"> (caché).
 const q = new URLSearchParams(location.search);
 const svgUrl = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
-Logos.World.ready(() => LogosApp.renderAll((R) => {
-  const V = LogosApp.VARIANTS; const big = (id) => R[id].png; const small = (id) => R[id].svgSmall ? svgUrl(R[id].svgSmall) : R[id].png;
+const SET = q.get('set') === 'aube' ? LogosAube : LogosApp;
+const PICK = SET.PICK || { splash: ['pastille-nuit', 'glyphe-creme', 'relief-app', 'pastille-ambre'], home: ['tuile', 'pastille-ambre', 'relief-app'], tabs: ['glyphe-ambre', 'pastille-nuit', 'pastille-ambre'] };
+if (SET === LogosAube) { document.querySelector('h1').textContent = 'Aube pastel — déclinaisons, dans Dream Map'; document.querySelector('p.s').textContent = 'Rendu relief du moteur, mêmes étoiles que le logo retenu. Chaque piste est testée dans l’en-tête, au lancement, sur l’écran d’accueil et en favicon.'; document.querySelectorAll('p.s')[1].textContent = 'À la place du croissant actuel, à taille réelle (30 px).'; }
+Logos.World.ready(() => SET.renderAll((R) => {
+  const V = SET.VARIANTS; const nm = (id) => V.find((v) => v.id === id).name; const big = (id) => R[id].png; const small = (id) => R[id].svgSmall ? svgUrl(R[id].svgSmall) : R[id].png;
   const $ = (id) => document.getElementById(id);
   for (const v of V) $('cards').insertAdjacentHTML('beforeend', `<div class="card"><img src="${big(v.id)}"><b>${v.name}</b><span>${v.note}</span></div>`);
   const header = (logo, label) => `<div class="row"><div class="tag">${label}</div><div class="hdr"><div class="brand">${logo}<div><small>GRIMOIRE</small><b>Dream Map</b></div></div><div class="seg"><span class="on">Carte</span><span>Journal</span></div><div class="sp"></div><span class="btn d">Note rapide</span><span class="btn a">+ Nouveau rêve</span></div></div>`;
   $('hdrs').insertAdjacentHTML('beforeend', header('<span class="moon">☾</span>', 'actuel'));
   for (const v of V) $('hdrs').insertAdjacentHTML('beforeend', header(`<img src="${small(v.id)}">`, v.name));
   const splash = (src, cap) => `<div><div class="phone"><div class="splash"><img src="${src}"><small>GRIMOIRE</small><b>Dream Map</b><i>la carte de tes nuits</i><span class="go">Noter un rêve</span></div></div><div class="cap">${cap}</div></div>`;
-  $('splash').innerHTML = splash(big('pastille-nuit'), 'Pastille nuit') + splash(big('glyphe-creme'), 'Glyphe crème') + splash(big('relief-app'), 'Relief, couleurs de l’appli') + splash(big('pastille-ambre'), 'Pastille abricot');
+  $('splash').innerHTML = PICK.splash.map((id) => splash(big(id), nm(id))).join('');
   const tiles = ['#6b7a8f', '#c9a227', '#3d8b6e', '#b5523b', '#5a6fd6', '#8f8f99', '#d9d9de', '#2f2f36', '#7d5ba6', '#e0e0e0', '#4a9fd8'];
   const home = (src, cap) => { let h = ''; tiles.forEach((c, k) => { if (k === 5) h += `<div class="app"><img src="${src}"><span>Dream Map</span></div>`; h += `<div class="app"><i style="background:${c}"></i><span>App ${k + 1}</span></div>`; }); return `<div><div class="phone"><div class="home">${h}</div></div><div class="cap">${cap}</div></div>`; };
-  $('home').innerHTML = home(big('tuile'), 'Tuile d’appli') + home(big('pastille-ambre'), 'Pastille abricot') + home(big('relief-app'), 'Relief');
-  const tabRow = (cls) => `<div class="tabs ${cls}" style="margin-bottom:10px"><div class="tab"><img src="${small('glyphe-ambre')}">Dream Map — Carte</div><div class="tab off"><img src="${small('pastille-nuit')}">Dream Map — Journal</div><div class="tab off"><img src="${small('pastille-ambre')}">Dream Map — Lieu</div></div>`;
+  $('home').innerHTML = PICK.home.map((id) => home(big(id), nm(id))).join('');
+  const tabRow = (cls) => `<div class="tabs ${cls}" style="margin-bottom:10px">${PICK.tabs.map((id, k) => `<div class="tab${k ? ' off' : ''}"><img src="${small(id)}">${nm(id)}</div>`).join('')}</div>`;
   $('tabs').innerHTML = tabRow('') + tabRow('tabsd');
   for (const v of V) { let h = ''; for (const s of [128, 64, 32, 16]) h += `<img src="${s <= 48 ? small(v.id) : big(v.id)}" width="${s}" height="${s}">`; $('sizes').insertAdjacentHTML('beforeend', `<div><div class="sz">${h}</div><div class="sz l" style="margin-top:6px">${h}</div><div class="cap">${v.name}</div></div>`); }
   if (q.get('export')) { const o = {}; for (const v of V) { const r = R[v.id]; o[v.id + '.png'] = r.png; if (r.svg) o[v.id + '.svg'] = r.svg; if (r.svgSmall) o[v.id + '-petit.svg'] = r.svgSmall; } const pre = document.createElement('pre'); pre.id = 'out'; pre.style.display = 'none'; pre.textContent = JSON.stringify(o); document.body.append(pre); }
