@@ -69,10 +69,10 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
 
 ## Kit d'interface (`icones/ui/`)
 Icônes PNG 512 × 512 détourées, dans la DA du logo (or rose en relief, émail crépuscule, double filet).
-- **`icones/ui/pret/<taille>/`** : les 58 icônes retenues, prêtes à l'emploi en 512, 256, 128, 64, 48, 32, 24 et 16 px
-  (liste `READY` de `moteur/logos-ui.js`) : lunes crépuscule et contour, boussoles sans fond, réglages sans fond,
-  zoom (groupé, carré, fin), nouveau rêve B et C, vue PC, retour, carte, journal, micro, téléphone, fiche du rêve,
-  médias (dont lien B), lucidité A et B, meteo-1 à 5. Les `*-encre` vont sur les boutons abricot.
+- **`icones/ui/pret/<taille>/`** : les 45 icônes retenues, prêtes à l'emploi en 512, 256, 128, 64, 48, 32, 24 et 16 px
+  (liste `READY` de `moteur/logos-ui.js`) : lunes crépuscule et contour, boussole sans fond, réglages sans fond,
+  zoom + / − et recentrer « fin », nouveau rêve B, vue PC, retour, carte, journal, micro, téléphone, fiche du rêve,
+  médias (lien B), lucidité B, meteo-1 à 5. Les `*-encre` vont sur les boutons abricot.
 - **`icones/ui/`** : toutes les sources 512 (y compris les premières versions de la boussole et des réglages).
 - **`icones/ui/barre/`** : la barre (`barre.png`, avec les 5 météos, fond transparent), réglette et curseur détourés.
 - Code : `moteur/logos-ui.js` (liste `READY` = validées) ; maquettes Carte, Journal, Note rapide, fiche du rêve :
