@@ -74,7 +74,6 @@ Icônes PNG 512 × 512 détourées, dans la DA du logo (or rose en relief, émai
   zoom + / − et recentrer « fin », nouveau rêve B, vue PC, retour, carte, journal, micro, téléphone, fiche du rêve,
   médias (lien B), lucidité B, meteo-1 à 5, sommeil (lit, coucher, endormissement, réveil, lever). Les `*-encre` vont sur les boutons abricot.
 - **`icones/ui/`** : toutes les sources 512 (y compris les premières versions de la boussole et des réglages).
-- **`icones/ui/barre/`** : la barre (`barre.png`, avec les 5 météos, fond transparent), réglette et curseur détourés.
 - Code : `moteur/logos-ui.js` (liste `READY` = validées) ; maquettes Carte, Journal, Note rapide, fiche du rêve :
   `moteur/maquette-ui.html` (`?export=1`), planche `planches/kit-interface.png`.
 
