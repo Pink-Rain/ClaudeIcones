@@ -158,13 +158,14 @@
     starContinents(L, { project: ortho(g), box: [CX - g.r, CY - g.r, CX + g.r, CY + g.r], z: 0.47, seed: 21, ...v.stars });
     if (v.ring) v.ring(L);
   }
+  // id d'une variante, ou directement une configuration { sky, stars, grat, ring, render, r }.
   function renderVariant(id, opts = {}) {
-    const v = V.find((k) => k.id === id);
+    const v = typeof id === 'object' ? id : V.find((k) => k.id === id);
     const L = createLayers(); draw(L, v);
     const lights = [{ dir: [-0.45, -0.62, 0.64], color: [1.3, 1.24, 1.12] }, { dir: [0.7, 0.45, 0.5], color: [0.2, 0.22, 0.38], shadow: false }];
     const out = render(L, { seed: 7, lights, room: [0.26, 0.24, 0.28], inside: () => false, sheen: 0.5, lichen: 0, wear: 0.08, grain: 0.012, saturation: 0.98, tint: [1, 0.99, 0.98], dropShadow: 0, glint: 0.25, ...(v.render || {}), ...opts });
     const ctx = out.getContext('2d'); ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(L.A, 0, 0); ctx.restore();
     return out;
   }
-  root.LogosCiel = { CONCEPTS: V, render: renderVariant };
+  root.LogosCiel = { CONCEPTS: V, render: renderVariant, kit: { radialSky, paperSky, verticalSky, glowStars, metalStars, inkStars, torusRing, inkBorder } };
 }(window));

@@ -48,6 +48,12 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   `or`, `sans-bord`, `cuivre`, `argent`, `bronze-antique`, `parchemin`, `cyanotype`, `encre-or`, `aube`,
   `bois-laiton`, `obsidienne-nacre`, `neon`. Planche : `planches/logos-ciel-monde-DA.png`.
   Code : `moteur/logos-ciel.js`, aperçu `moteur/logos.html?set=ciel`.
+- `icones/logo/app/` : Ciel-monde dans la DA de l'appli (nuit indigo, abricot, crème), mêmes étoiles :
+  `glyphe-creme`, `glyphe-ambre`, `pastille-nuit`, `pastille-ambre`, `tuile` en SVG + PNG 1024,
+  `relief-app` en PNG 512. Les `*-petit.svg` sont redessinés pour ≤ 48 px (trame de points, traits épais).
+  Code : `moteur/logos-app.js` ; maquettes (en-tête, lancement, accueil, onglets, tailles) :
+  `moteur/maquette-app.html` (`?export=1`), planche `planches/logo-maquette-app.png`.
+  Police des maquettes : EB Garamond (OFL), dans `moteur/fonts/`.
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
