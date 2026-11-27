@@ -4,7 +4,7 @@ body{margin:0;padding:28px;background:#070612;color:#f1e4cc;font:16px "EB Garamo
 .grid{display:grid;grid-template-columns:repeat(8,172px);gap:12px}.c{display:flex;flex-direction:column;gap:2px}.bg{height:164px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#1a1733}.bg img{width:144px;height:144px}.c b{font-weight:500;font-size:15px}.c span{color:#988ea8;font-size:12.5px;line-height:1.25}.m{display:flex;gap:6px;align-items:center;margin-top:2px}
 </style></head><body><h1>Nouvelles icônes — à valider</h1><p class="s">Dans la DA du logo : or rose, émail crépuscule, double filet. Miniatures en 48, 32 et 24 px.</p><div id="root"></div>
 <script src="relief.js"></script><script src="helpers.js"></script><script src="stalls.js"></script><script src="props.js"></script><script src="weapons.js"></script><script src="armory.js"></script><script src="world-mask.js"></script><script src="logos.js"></script><script src="logos-etoiles.js"></script><script src="logos-ciel.js"></script><script src="logos-ui.js"></script><script>
-const q = new URLSearchParams(location.search); const G = ['n-base', 'n-carte', 'n-medias', 'n-reglages']; const out = {};
+const q = new URLSearchParams(location.search); const G = (q.get('g') || 'n-qual|n-base|n-carte|n-medias|n-reglages').split('|'); const out = {};
 const errs = [];
 LogosUI.renderAll((R) => {}, []);
 for (const g of G) { let h = `<h2>${LogosUI.GROUPS[g]}</h2><div class="grid">`;

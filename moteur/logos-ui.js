@@ -602,11 +602,53 @@
     Pr.pillow(L, softStar(352, 156, 112, 0.2, 0.5), { base: 0.42, lift: 0.16, radius: 30, ...ROSE, color: (x, y, t) => shade(mix([200, 130, 100], [250, 210, 180], t), 1) });
     for (const [x, y, r] of [[120, 120, 30], [200, 60, 18], [460, 330, 22]]) sparkle(L, x, y, r, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)');
   }
+
+  /* ---- qualité du sommeil, piste A : le ciel de la nuit ---- */
+  const qualSky = (k) => (L) => {
+    const skies = [[[52, 40, 84], [30, 24, 56]], [[48, 42, 96], [30, 26, 66]], [[46, 40, 110], [28, 24, 76]], [[44, 40, 120], [26, 22, 80]], [[60, 50, 140], [34, 28, 92]]];
+    enamel(L, circle(206), 0.3, skies[k - 1], 50, 462, { radius: 20, lift: 0.08 });
+    const inside = (ctx) => { ctx.beginPath(); ctx.arc(C, C, 200, 0, TAU); };
+    const moonAt = (x, y, r) => Pr.pillow(L, crescentPath(x, y, r, x + r * 0.42, y - r * 0.3, r * 0.86), { base: 0.4, lift: 0.14, radius: 16, ...ROSE, color: (gx, gy, t) => shade(mix([170, 110, 92], [244, 200, 176], t), 1) });
+    if (k === 1) { cloud(L, STORM, 0, -10, 0.9, 0.4); gold(L, poly(boltPts.map(([x, y]) => [C + (x - C) * 0.44 + 10, 330 + (y - C) * 0.44 + 10])), 0.5, 'abricot', { radius: 8, lift: 0.1 }); }
+    if (k === 2) { cloud(L, RAINY, 0, -30, 0.9, 0.4); rain(L, [180, 256, 332], 352, 420); }
+    if (k === 3) { moonAt(290, 196, 84); cloud(L, PEARL, -20, 64, 0.6, 0.48); }
+    if (k === 4) { moonAt(256, 230, 110); for (const [x, y, r] of [[130, 150, 18], [380, 330, 14], [150, 360, 12]]) sparkle(L, x, y, r, 0.4, '#fff4ea', 'rgba(255,240,226,0.9)'); }
+    if (k === 5) { glow(L, 256, 236, 160, 'rgba(255,210,190,0.12)'); moonAt(256, 236, 116); for (const [x, y, r] of [[120, 140, 24], [392, 120, 18], [400, 340, 20], [140, 370, 16], [256, 90, 12], [330, 410, 10], [96, 260, 10]]) sparkle(L, x, y, r, 0.4, '#fff4ea', 'rgba(255,240,226,0.95)'); }
+    filet(L, 212, 12);
+  };
+  /* ---- qualité du sommeil, piste B : la lune endormie ---- */
+  const qualMoon = (k) => (L) => {
+    const f = getFields();
+    if (k === 5) glow(L, 226, 286, 220, 'rgba(255,200,180,0.1)');
+    Pr.pillow(L, crescentPath(226, 286, 190, 296, 226, 160), { base: 0.36, lift: 0.18, radius: 34, ...ROSE, color: (x, y, t) => shade(mix(k <= 2 ? [130, 96, 100] : [150, 96, 84], k <= 2 ? [206, 172, 168] : [238, 188, 166], t), 0.9 + 0.14 * sample(f.mid, x * 0.95, y * 0.95)) });
+    const ink = '#5a2e2a';
+    if (k === 1) { L.fill(circle(30, 128, 290), { albedo: '#fffaf6', height: 0.6, kind: 'glass', op: 'source-over' }); L.engraveFill(circle(12, 132, 292), 0.3, { albedo: '#2a1a30' }); L.engrave((ctx) => { ctx.beginPath(); ctx.arc(128, 300, 40, 0.2 * Math.PI, 0.8 * Math.PI); }, 7, 0.3, { albedo: '#8a5a70' }); L.engrave(poly([[104, 370], [120, 362], [136, 372], [150, 362]], false), 7, 0.35, { albedo: ink }); goldTube(L, poly([[300, 130], [340, 80], [374, 130], [408, 80], [442, 130]], false), 22, 0.4, 'danger'); }
+    if (k === 2) { L.engrave(poly([[96, 296], [160, 296]], false), 9, 0.45, { albedo: ink }); L.engrave(poly([[104, 366], [148, 366]], false), 7, 0.35, { albedo: ink }); }
+    if (k >= 3) { L.engrave((ctx) => { ctx.beginPath(); ctx.arc(128, 286, 34, 0.15 * Math.PI, 0.85 * Math.PI); }, 9, 0.45, { albedo: ink }); }
+    if (k >= 4) L.engrave((ctx) => { ctx.beginPath(); ctx.arc(126, 344, 22, 0.2 * Math.PI, 0.8 * Math.PI); }, 7, 0.35, { albedo: ink });
+    if (k === 5) L.fill(circle(20, 164, 338), { albedo: '#ff8fa6', alpha: 0.55, keepMaterial: true });
+    const zs = [[], [], [[340, 206, 110]], [[330, 214, 110], [410, 124, 82]], [[330, 214, 112], [410, 124, 84], [462, 56, 60]]][k - 1];
+    for (const [x, y, sz] of zs) L.text('z', x, y, -0.12, { font: `700 ${sz}px "FreeSerif", serif`, albedo: '#dcc0f0', raise: 0.5, kind: 'glass', rough: 0.2 });
+    if (k === 5) for (const [x, y, r] of [[420, 230, 22], [300, 90, 16]]) sparkle(L, x, y, r, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)');
+  };
+  /* ---- glisser, piste A : main ouverte d'or rose ; piste B : l'épingle qui se déplace ---- */
+  function dragHandB(L) {
+    const hand = (ctx) => { ctx.beginPath(); ctx.roundRect(150, 240, 216, 196, 84); for (const [x, top] of [[158, 118], [210, 92], [262, 100], [314, 130]]) { ctx.moveTo(x + 46, top); ctx.roundRect(x, top, 46, 230, 23); } ctx.save(); ctx.translate(150, 340); ctx.rotate(-0.75); ctx.moveTo(26, 0); ctx.roundRect(-26, -120, 52, 150, 26); ctx.restore(); };
+    gold(L, hand, 0.36, 'rose', { radius: 20, lift: 0.16 });
+    arrowTo(L, [[118, 470], [40, 470]], 22, 36); arrowTo(L, [[394, 470], [472, 470]], 22, 36);
+  }
+  function dragPin(L) {
+    L.stroke((ctx) => { ctx.beginPath(); ctx.moveTo(110, 440); ctx.quadraticCurveTo(170, 330, 300, 420); }, 12, { albedo: '#b0a6d8', height: 0.34, kind: 'glass', dash: [4, 22], cap: 'round' });
+    L.tube(pinPath(110, 330, 60, 448), 10, { albedo: '#8c82b8', base: 0.32, peak: 0.38, kind: 'glass', rough: 0.3 });
+    pin(L, 320, 190, 112, 420);
+  }
+
   const NEW = [
     ['n-base', 'ajouter', 'Ajouter (gros bouton)', 'Médaillon abricot à double filet, comme la note vocale.', (L) => { apricotDisc(L); thinPlus(L, 0.78, 'encre'); }],
     ['n-base', 'ajouter-petit', 'Ajouter…', 'Pour les boutons « Ajouter » : plus dans un anneau fin.', (L) => { L.torus(C, C, 210, 210, 0, 22 / 210, { albedo: '#d49a84', base: 0.36, peak: 0.48, ...ROSE }); thinPlus(L, 0.72); }],
     ['n-base', 'statistiques', 'Statistiques', 'Trois barres d’émail crépuscule, une étoile sur la plus haute.', (L) => { goldTube(L, poly([[56, 446], [456, 446]], false), 26, 0.4); for (const [x, h] of [[86, 150], [206, 270], [326, 200]]) { const p = rr(x, 424 - h, 100, h, 24); enamel(L, p, 0.36, CREP, 424 - h, 424, { radius: 20, lift: 0.12 }); outlineR(L, p, 7); } sparkle(L, 256, 110, 40, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)'); }],
-    ...[1, 2, 3, 4, 5].map((k) => ['n-base', `qualite-${k}`, `Qualité ${k}`, ['Oreiller plat, nuit agitée.', 'Froissé.', 'Correct.', 'Moelleux, la lune.', 'Parfait, étoilé.'][k - 1], quality(k)]),
+    ...[1, 2, 3, 4, 5].map((k) => ['n-qual', `qualite-a-${k}`, `Qualité A · ${k}`, ['Orage.', 'Pluie.', 'Lune voilée.', 'Nuit claire.', 'Nuit étoilée.'][k - 1], qualSky(k)]),
+    ...[1, 2, 3, 4, 5].map((k) => ['n-qual', `qualite-b-${k}`, `Qualité B · ${k}`, ['Insomnie, yeux grands ouverts.', 'Somnole à peine.', 'Dort, un z.', 'Dort bien, sourire.', 'Sommeil parfait, étoiles.'][k - 1], qualMoon(k)]),
     ...[1, 2, 3, 4, 5].map((k) => ['n-base', `energie-${k}`, `Énergie ${k}`, `${k}/5 de la pile.`, energy(k)]),
     ['n-base', 'retirer', 'Retirer', 'Pastille lavande : distincte de « Fermer ».', remove],
     ['n-base', 'coche', 'Coché', '', check],
@@ -616,7 +658,8 @@
     ['n-carte', 'derriere', 'Derrière', '', cards(false)],
     ['n-carte', 'voir-sur-carte', 'Voir sur la carte', 'Épingle sur la carte pliée.', seeOnMap],
     ['n-carte', 'epingle', 'Épingle', '', (L) => pin(L)],
-    ['n-carte', 'glisser', 'Glisser', 'Main, doigt levé, flèches.', dragHand],
+    ['n-qual', 'glisser-a', 'Glisser A', 'Main ouverte d\u2019or rose, flèches.', dragHandB],
+    ['n-qual', 'glisser-b', 'Glisser B', 'L\u2019épingle qui se déplace, trace en pointillés.', dragPin],
     ['n-carte', 'voir-plus', 'Voir plus', 'Chevron fin (plus léger que « jour suivant »).', seeMore],
     ['n-medias', 'lecture', 'Lecture', '', play],
     ['n-medias', 'pause', 'Pause', '', pause],
@@ -706,8 +749,8 @@
     return out;
   }
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
-  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
+  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n-qual': 'À refaire · qualité du sommeil et glisser', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
   // Validées par l'utilisateur : exportées prêtes à l'emploi.
-  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit', 'ajouter', 'ajouter-petit', 'statistiques', 'retirer', 'coche', 'completer', 'modifier', 'devant', 'derriere', 'epingle', 'voir-plus', 'lecture', 'pause', 'stop', 'ouvrir-lien', 'partager', 'telecharger', 'image-vide', 'exporter', 'importer', 'connexion', 'deconnexion', 'synchroniser', 'maj-rechercher', 'maj-telecharger', 'redemarrer', 'rapport', 'nouvelle-version'];
+  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit', 'ajouter', 'ajouter-petit', 'statistiques', 'retirer', 'coche', 'completer', 'modifier', 'devant', 'derriere', 'epingle', 'voir-plus', 'lecture', 'pause', 'stop', 'ouvrir-lien', 'partager', 'telecharger', 'image-vide', 'exporter', 'importer', 'connexion', 'deconnexion', 'synchroniser', 'maj-rechercher', 'maj-telecharger', 'redemarrer', 'rapport', 'nouvelle-version', 'energie-1', 'energie-2', 'energie-3', 'energie-4', 'energie-5', 'video-lien'];
   root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll, kit: { enamel, gold, goldTube, filet, cloud, cloudPath, star4, rr, ramp, sun, hexArr, faceKit, ROSE, CREP, NIGHT, PEARL, INK, FACE, TONE } };
 }(window));
