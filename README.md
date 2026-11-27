@@ -35,6 +35,12 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
 - Continents : `moteur/logo-geo.js`, chemins SVG précalculés (Natural Earth 50m, projection orthographique)
   par `moteur/gen-logo-geo.mjs` (node + `world-atlas`, `d3-geo`, `topojson-client`) ; changer le cadrage :
   `node gen-logo-geo.mjs logo-geo.js <lon> <lat> <zoom>`.
+- `icones/logo/pistes/` : 5 pistes pour l'appli (journal de rêves, suivi du sommeil, carte du monde),
+  PNG 512 × 512 détourés (fond transparent) : `nuit-sur-le-monde`, `epingle-de-lune`, `constellations`,
+  `terre-endormie`, `astrolabe`. Planche : `planches/logos-5-pistes.png`.
+  Code : `moteur/logos.js`, aperçu `moteur/logos.html` (damier, fonds sombre / clair, 64 et 32 px ;
+  `?only=astrolabe|constellations`, `?export=1`). La Terre y est lue pixel par pixel dans
+  `moteur/world-mask.js` (masque équirectangulaire 2048 × 1024, généré par `moteur/gen-world-mask.mjs`).
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.

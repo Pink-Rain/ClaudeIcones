@@ -167,11 +167,14 @@
       { dir: [0.7, 0.45, 0.5], color: [0.18, 0.2, 0.34], shadow: false },
       ...spec.lights,
     ];
-    return render(L, {
+    const out = render(L, {
       seed: 7, lights, room: [0.26, 0.24, 0.24], inside: () => false,
       sheen: 0.5, lichen: 0, wear: 0.12, grain: 0.018, saturation: 0.95, tint: [1.0, 0.99, 0.97],
-      dropShadow: 0.55, glint: 0.35, heightScale: 40, ...opts,
+      dropShadow: 0, glint: 0.35, heightScale: 40, ...opts,
     });
+    // Détourage net : les halos ne bavent pas sur le fond transparent.
+    const ctx = out.getContext('2d'); ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(L.A, 0, 0); ctx.restore();
+    return out;
   }
   root.Logo = { render: renderLogo, STARS };
 }(window));
