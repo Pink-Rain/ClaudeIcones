@@ -100,6 +100,13 @@ Script : `moteur/recolor-fluent.cjs` (node + sharp). Planche : `planches/humeur-
 `icones/ui/moment-aube`, `-journee`, `-crepuscule`, `-nuit` : médaillons de ciel (code `moteur/logos-ui.js`),
 planche `planches/moments.png`.
 
+## Icônes à valider (`icones/ui-a-valider/`)
+41 propositions (ajouter, statistiques, qualité 1-5, énergie 1-5, retirer, coché, compléter, modifier,
+devant/derrière, voir sur la carte, épingle, glisser, voir plus, lecture/pause/stop, ouvrir le lien,
+partager, télécharger, vidéo, image vide, exporter/importer, connexion/synchro/déconnexion, mises à jour,
+rapport, nouvelle version). Pas encore dans le zip. Page : `moteur/nouvelles.html`, planches
+`planches/nouvelles-icones*.png`.
+
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `relief.js` : moteur de relief (albédo, hauteur, matière, lumières, ombres portées,
