@@ -101,11 +101,9 @@ Script : `moteur/recolor-fluent.cjs` (node + sharp). Planche : `planches/humeur-
 planche `planches/moments.png`.
 
 ## Icônes à valider (`icones/ui-a-valider/`)
-41 propositions (ajouter, statistiques, qualité 1-5, énergie 1-5, retirer, coché, compléter, modifier,
-devant/derrière, voir sur la carte, épingle, glisser, voir plus, lecture/pause/stop, ouvrir le lien,
-partager, télécharger, vidéo, image vide, exporter/importer, connexion/synchro/déconnexion, mises à jour,
-rapport, nouvelle version). Pas encore dans le zip. Page : `moteur/nouvelles.html`, planches
-`planches/nouvelles-icones*.png`.
+Propositions restantes, hors zip : qualité 1-5 (à refaire), énergie 1-5 (sans éclair, à valider), glisser
+(à refaire), voir sur la carte, tuile vidéo (à valider). Les 28 autres sont validées : `icones/ui/` et zip.
+Page : `moteur/nouvelles.html`, planches `planches/nouvelles-icones*.png`.
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.

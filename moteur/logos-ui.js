@@ -498,7 +498,6 @@
     enamel(L, rr(70, 170, 324, 172, 26), 0.3, [[44, 38, 92], [30, 26, 66]], 170, 342, { radius: 10, lift: 0.04 });
     const sw = (324 - 6 * 12) / 5;
     for (let i = 0; i < k; i += 1) { const c = ENERGY[k - 1]; enamel(L, rr(82 + i * (sw + 12), 184, sw, 144, 12), 0.36, [mix(c, [255, 255, 255], 0.12), shade(c, 0.8)], 184, 328, { radius: 12, lift: 0.08 }); }
-    if (k === 5) gold(L, poly(boltPts.map(([x, y]) => [C + (x - C) * 0.34 + 200, C + (y - C) * 0.34 - 170])), 0.5, 'abricot', { radius: 6, lift: 0.08 });
   };
   function remove(L) {
     enamel(L, circle(196), 0.3, [[200, 184, 236], [150, 132, 204]], 60, 452, { radius: 40, lift: 0.14 });
@@ -554,7 +553,9 @@
   const download = (L) => { goldTube(L, poly([[86, 300], [86, 448], [426, 448], [426, 300]], false), 36, 0.4); arrowTo(L, [[256, 56], [256, 340]], 36, 90); };
   function videoLink(L) {
     enamel(L, rr(40, 116, 432, 280, 92), 0.32, [[246, 150, 158], [214, 96, 116]], 116, 396, { radius: 40, lift: 0.16 });
-    L.fill(smoothPath([[214, 186], [330, 256], [214, 326], [214, 186]], true), { albedo: '#fff4f0', height: 0.52, kind: 'glass', rough: 0.2, op: 'source-over' });
+    const tri = poly([[214, 184], [334, 256], [214, 328]]);
+    L.fill(tri, { albedo: '#fff4f0', height: 0.52, kind: 'glass', rough: 0.2, op: 'source-over' });
+    L.stroke(tri, 16, { albedo: '#fff4f0', height: 0.52, kind: 'glass', rough: 0.2, op: 'source-over', join: 'round' });
   }
   function emptyImage(L) {
     const fr = rr(60, 96, 392, 320, 42);
@@ -707,6 +708,6 @@
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
   const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
   // Validées par l'utilisateur : exportées prêtes à l'emploi.
-  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit'];
+  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit', 'ajouter', 'ajouter-petit', 'statistiques', 'retirer', 'coche', 'completer', 'modifier', 'devant', 'derriere', 'epingle', 'voir-plus', 'lecture', 'pause', 'stop', 'ouvrir-lien', 'partager', 'telecharger', 'image-vide', 'exporter', 'importer', 'connexion', 'deconnexion', 'synchroniser', 'maj-rechercher', 'maj-telecharger', 'redemarrer', 'rapport', 'nouvelle-version'];
   root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll, kit: { enamel, gold, goldTube, filet, cloud, cloudPath, star4, rr, ramp, sun, hexArr, faceKit, ROSE, CREP, NIGHT, PEARL, INK, FACE, TONE } };
 }(window));
