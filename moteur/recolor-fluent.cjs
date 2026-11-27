@@ -7,7 +7,7 @@ const rgb2hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max
 const hsl2rgb = (h, s, l) => { h = ((h % 360) + 360) % 360 / 360; const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; if (!s) return [l * 255, l * 255, l * 255]; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255]; };
 const lerpH = (a, b, t) => { let d = ((b - a + 540) % 360) - 180; return a + d * t; };
 const WAYS = {
-  crepuscule: (y) => [lerpH(262, 20, Math.min(1, Math.max(0, (y - 0.12) / 0.8))), 0.55],
+  crepuscule: (y) => [lerpH(20, 262, Math.min(1, Math.max(0, (y - 0.12) / 0.8))), 0.55],
 };
 (async () => {
   for (const [way, tgt] of Object.entries(WAYS)) {
@@ -20,8 +20,10 @@ const WAYS = {
         const [h, s, l] = rgb2hsl(data[q], data[q + 1], data[q + 2]);
         // Les rouges (cœurs, visage de la colère) gardent leur couleur d'origine.
         const red = (h >= 330 || h < 14) && s > 0.4;
-        if (red && (id === 'colere' || (l < 0.62 && s > 0.68 && l > 0.3))) continue;
-        const skin = (h >= 14 && h <= 62 && s > 0.35) || red;
+        // Seuls les cœurs gardent leur rouge ; les larmes gardent leur bleu.
+        if (red && id !== 'colere' && l < 0.62 && s > 0.68 && l > 0.3) continue;
+        if ((id === 'pleurs' || id === 'fou-rire') && h >= 185 && h <= 250) continue;
+        const skin = ((h >= 14 && h <= 62 && s > 0.35) || red) && l > 0.25;
         if (!skin) {
           // Le reste passe en pastel ; les traits très sombres restent lisibles.
           if (l > 0.24 && l < 0.92 && s > 0.25) { const [r2, g2, b2] = hsl2rgb(h, s * 0.62, l + (0.84 - l) * 0.38); data[q] = r2; data[q + 1] = g2; data[q + 2] = b2; }

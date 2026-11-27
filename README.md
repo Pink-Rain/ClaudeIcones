@@ -92,8 +92,8 @@ tendresse, amour, cool, émerveillement, joie, fou rire, sourire) × 3 familles 
 
 ## Humeur, émojis d'origine en pastel (`icones/humeur-fluent/`)
 Les 18 émojis de référence (Microsoft Fluent Emoji 3D, licence MIT : `LICENSE-fluentui-emoji.txt`),
-formes inchangées, recolorés en crépuscule pastel avec joues roses (`crepuscule/`) ; les rouges (cœurs, colère)
-gardent leur couleur d'origine. Aussi dans `icones/ui/pret/<taille>/humeur-*.png`.
+formes inchangées, recolorés en crépuscule pastel inversé (pêche en haut, lavande en bas) avec joues roses (`crepuscule/`) ; les cœurs gardent leur rouge et les larmes leur bleu
+Aussi dans `icones/ui/pret/<taille>/humeur-*.png`.
 Script : `moteur/recolor-fluent.cjs` (node + sharp). Planche : `planches/humeur-fluent-couleurs.png`.
 
 ## Moments de la journée
