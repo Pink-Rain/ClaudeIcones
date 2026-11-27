@@ -61,6 +61,11 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
 - `icones/logo/crepuscule/` : « Crépuscule » (série Aube) avec 18 bordures, PNG 512 détourés. Code :
   `moteur/logos-crepuscule.js` ; maquettes `moteur/maquette-app.html?set=crepuscule`,
   planches `planches/logo-crepuscule-grille.png` et `planches/logo-crepuscule-bordures.png`.
+- **Logo retenu** : Crépuscule · double filet → `icones/logo/final/`
+  `dream-map-logo-512.png` (détouré) et ses tailles 256 / 192 / 128 / 64 / 48 / 32 / 16 ;
+  `favicon.ico` (16, 32, 48) ; icônes opaques sur fond indigo pour iOS / Android :
+  `apple-touch-icon.png` (180), `app-icon-192.png`, `app-icon-512.png`.
+  Source : `moteur/logos-crepuscule.js`, variante `double-filet`.
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
