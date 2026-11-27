@@ -68,12 +68,16 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   Source : `moteur/logos-crepuscule.js`, variante `double-filet`.
 
 ## Kit d'interface (`icones/ui/`)
-43 icônes PNG 512 × 512 détourées, dans la DA du logo (or rose en relief, émail crépuscule, double filet) :
-carte et barre d'outils (lunes, boussole, zoom + / −, recentrer, réglages, micro, téléphone, carte, journal,
-nouveau rêve), fiche du rêve (chevrons, fermer, supprimer, éclair, grand bouton micro, personne, imaginaire,
-lieu réel, véhicule), médias (image, musique, vidéo, fichier, lien), lucidité 0 à 5, humeur 1 à 5.
-Les `*-encre` vont sur les boutons abricot. Code : `moteur/logos-ui.js` ; maquettes (Carte, Journal,
-Note rapide, fiche du rêve) : `moteur/maquette-ui.html` (`?export=1`), planche `planches/kit-interface.png`.
+Icônes PNG 512 × 512 détourées, dans la DA du logo (or rose en relief, émail crépuscule, double filet).
+- **`icones/ui/pret/<taille>/`** : les 30 icônes validées, prêtes à l'emploi en 512, 256, 128, 64, 48, 32, 24 et 16 px :
+  lune-crepuscule, boussole, reglages, micro (+ encre), telephone, carte (+ encre), journal (+ encre),
+  chevron-gauche / droit, fermer, supprimer, eclair (+ encre), micro-bouton, personne, imaginaire, lieu-reel,
+  vehicule, image, musique, video, fichier, humeur-1 à 5. Les `*-encre` vont sur les boutons abricot.
+- **`icones/ui/`** : toutes les sources, y compris les propositions en cours (lune-contour, boussole sans fond,
+  réglages sans fond, zoom fin / carré / groupé, nouveau rêve B et C, lien B, vue PC, retour, lucidité A et B).
+- **`icones/ui/echelle/`** : échelle d'humeur (`echelle-humeur.png`, fond transparent), réglette et curseur détourés.
+- Code : `moteur/logos-ui.js` (liste `READY` = validées) ; maquettes Carte, Journal, Note rapide, fiche du rêve :
+  `moteur/maquette-ui.html` (`?export=1`), planche `planches/kit-interface.png`.
 
 ## Le moteur (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.

@@ -46,10 +46,11 @@
   const recenterGlyph = (L) => { gold(L, poly(star4(C, C, 124, 0.32)), 0.44, 'rose', { radius: 14, lift: 0.16 }); L.dome(C, C, 22, { albedo: '#fff0e4', base: 0.6, peak: 0.66, kind: 'glass', rough: 0.15, emissive: 'rgba(255,220,200,0.8)' }); };
 
   /* ---------- boussole ---------- */
-  function compass(L) {
-    enamel(L, circle(196), 0.3, CREP, 60, 452, { radius: 20 });
-    for (let k = 0; k < 72; k += 1) { const a = (k / 72) * TAU; const long = k % 9 === 0; L.engrave(poly([[C + Math.cos(a) * (long ? 168 : 180), C + Math.sin(a) * (long ? 168 : 180)], [C + Math.cos(a) * 192, C + Math.sin(a) * 192]], false), long ? 3 : 1.8, 0.3, { albedo: '#f4d8cc' }); }
-    filet(L, 200, 8); filet(L, 232, 10);
+  function compass(L, bare = 0) {
+    if (!bare) enamel(L, circle(196), 0.3, CREP, 60, 452, { radius: 20 });
+    if (!bare) for (let k = 0; k < 72; k += 1) { const a = (k / 72) * TAU; const long = k % 9 === 0; L.engrave(poly([[C + Math.cos(a) * (long ? 168 : 180), C + Math.sin(a) * (long ? 168 : 180)], [C + Math.cos(a) * 192, C + Math.sin(a) * 192]], false), long ? 3 : 1.8, 0.3, { albedo: '#f4d8cc' }); }
+    if (bare < 2) { filet(L, 200, 8); filet(L, 232, 10); }
+    if (bare === 1) for (let k = 0; k < 36; k += 1) { const a = (k / 36) * TAU; const long = k % 9 === 0; goldTube(L, poly([[C + Math.cos(a) * (long ? 204 : 210), C + Math.sin(a) * (long ? 204 : 210)], [C + Math.cos(a) * 222, C + Math.sin(a) * 222]], false), long ? 8 : 5, 0.4); }
     const branch = (a, len, w, z) => {
       const tip = [C + Math.cos(a) * len, C + Math.sin(a) * len], l = [C + Math.cos(a - Math.PI / 2) * w, C + Math.sin(a - Math.PI / 2) * w], r = [C + Math.cos(a + Math.PI / 2) * w, C + Math.sin(a + Math.PI / 2) * w];
       metal(L, poly([[C, C], l, tip]), z, TONE.rose.light, ROSE, { radius: 4, lift: 0.06 });
@@ -84,11 +85,11 @@
   }
 
   /* ---------- barre d'outils ---------- */
-  function gear(L, tone = 'rose') {
+  function gear(L, tone = 'rose', bare = false) {
     const pts = []; const teeth = 8;
     for (let i = 0; i < 720; i += 1) { const a = (i / 720) * TAU; const u = ((a / TAU) * teeth + 0.25) % 1; const k = smooth(0.06, 0.16, u) * (1 - smooth(0.44, 0.54, u)); const rad = 176 + 54 * k; pts.push([C + Math.cos(a) * rad, C + Math.sin(a) * rad]); }
     gold(L, (ctx) => { poly(pts)(ctx); ctx.moveTo(C + 84, C); ctx.arc(C, C, 84, 0, TAU, true); }, 0.34, tone, { radius: 18, lift: 0.16, rule: 'evenodd' });
-    if (tone === 'rose') { enamel(L, circle(84), 0.3, CREP, C - 84, C + 84, { radius: 14 }); sparkle(L, C, C, 30, 0.42, '#fff2e8', 'rgba(255,224,206,0.8)'); }
+    if (tone === 'rose' && !bare) { enamel(L, circle(84), 0.3, CREP, C - 84, C + 84, { radius: 14 }); sparkle(L, C, C, 30, 0.42, '#fff2e8', 'rgba(255,224,206,0.8)'); }
     L.torus(C, C, 140, 140, 0, 6 / 140, { albedo: TONE[tone].dark, base: 0.47, peak: 0.5, ...TONE[tone].mat });
   }
   function micro(L, tone = 'rose', k = 1) {
@@ -234,22 +235,87 @@
     (L) => sun(L, C, C, 108, 0.36),
   ];
 
+  /* ---------- nouvelles propositions ---------- */
+  function moonOutline(L) {
+    L.tube(crescentPath(236, 262, 206, 318, 214, 178), 22, { albedo: '#d49a84', base: 0.4, peak: 0.56, ...ROSE });
+    sparkle(L, 366, 150, 42, 0.5, '#fff2e8', 'rgba(255,224,206,0.9)');
+  }
+  // Zoom et recentrage : glyphe seul, fin.
+  const thinPlus = (L, k = 1, tone = 'rose') => { goldTube(L, poly([[C - 120 * k, C], [C + 120 * k, C]], false), 40 * k, 0.42, tone); goldTube(L, poly([[C, C - 120 * k], [C, C + 120 * k]], false), 40 * k, 0.44, tone); };
+  const thinMinus = (L, k = 1) => goldTube(L, poly([[C - 120 * k, C], [C + 120 * k, C]], false), 40 * k, 0.42);
+  const thinStar = (L, k = 1) => { gold(L, poly(star4(C, C, 150 * k, 0.26)), 0.42, 'rose', { radius: 10 * k, lift: 0.14 }); L.dome(C, C, 18 * k, { albedo: '#fff0e4', base: 0.56, peak: 0.6, kind: 'glass', rough: 0.15, emissive: 'rgba(255,220,200,0.7)' }); };
+  // Petit bouton carré arrondi : émail de nuit, un seul filet.
+  const squareBtn = (glyph) => (L) => { enamel(L, rr(96, 96, 320, 320, 76), 0.3, NIGHT, 96, 416, { radius: 22, lift: 0.06 }); L.tube(rr(96, 96, 320, 320, 76), 10, { albedo: '#d49a84', base: 0.38, peak: 0.48, ...ROSE }); glyph(L, 0.62); };
+  // Commande groupée + / − : une gélule verticale.
+  function zoomGroup(L) {
+    const pill = rr(156, 24, 200, 464, 100);
+    enamel(L, pill, 0.3, NIGHT, 24, 488, { radius: 24, lift: 0.06 });
+    L.tube(pill, 10, { albedo: '#d49a84', base: 0.38, peak: 0.48, ...ROSE });
+    L.stroke(poly([[186, C], [326, C]], false), 4, { albedo: '#d49a84', height: 0.36, ...ROSE });
+    goldTube(L, poly([[C - 54, 140], [C + 54, 140]], false), 26, 0.42); goldTube(L, poly([[C, 86], [C, 194]], false), 26, 0.44);
+    goldTube(L, poly([[C - 54, 372], [C + 54, 372]], false), 26, 0.42);
+  }
+  // Nouveau rêve : plus fin et petite étoile, ou étoile marquée d'un plus.
+  const newDreamB = (tone) => (L) => { thinPlus(L, 0.92, tone); gold(L, poly(star4(392, 120, 50, 0.28)), 0.48, tone, { radius: 5, lift: 0.08, col: tone === 'rose' ? '#f4d0be' : '#4a3a7e' }); };
+  const newDreamC = (tone) => (L) => { gold(L, poly(star4(C, C, 236, 0.4)), 0.36, tone, { radius: 24, lift: 0.14 }); for (const [a, b] of [[[C - 52, C], [C + 52, C]], [[C, C - 52], [C, C + 52]]]) L.engrave(poly([a, b], false), 26, 0.45, { albedo: tone === 'rose' ? '#9a5a48' : '#120e24' }); };
+  // Lien : deux maillons en gélule, entrelacés.
+  function linkB(L) {
+    const stad = (cx, cy) => (ctx) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-Math.PI / 4); ctx.beginPath(); ctx.roundRect(-152, -62, 304, 124, 62); ctx.restore(); };
+    const A = stad(200, 312), B = stad(312, 200);
+    L.tube(A, 34, { albedo: '#d49a84', base: 0.34, peak: 0.5, ...ROSE });
+    L.tube(B, 34, { albedo: '#d49a84', base: 0.4, peak: 0.56, ...ROSE, op: 'source-over' });
+    L.tube(A, 34, { albedo: '#d49a84', base: 0.42, peak: 0.58, ...ROSE, op: 'source-over', clip: circle(40, 216, 216) });
+  }
+  // Lucidité, deux styles : lune nue pastel, ou partie éclairée en or rose.
+  const phaseB = (k, style) => (L) => {
+    const p = k / 5, th = Math.PI * p, R = 200, f = getFields();
+    L.paint(circle(R), (x, y, px) => {
+      const dx = (x - C) / R, dy = (y - C) / R, d2 = dx * dx + dy * dy, dz = Math.sqrt(Math.max(0, 1 - d2));
+      const lit = smooth(-0.05, 0.05, dx * Math.sin(th) - dz * Math.cos(th));
+      const mare = smooth(0.5, 0.75, sample(f.low, x * 0.9 + 60, y * 0.9 + 30));
+      const dark = mix([30, 24, 66], [46, 36, 92], dz);
+      if (style === 'or') {
+        const g = shade(mix([170, 104, 88], [236, 182, 160], dz), 1 - 0.16 * mare);
+        px.rgb = mix(dark, g, lit); px.kind = lit > 0.5 ? 'gold' : 'glass'; px.metal = lit > 0.5 ? 0.95 : 0; px.rough = lit > 0.5 ? 0.3 : 0.32;
+      } else {
+        const light = shade(ramp([[170, 146, 204], [200, 140, 136]], (y - 56) / 400), 1 - 0.16 * mare);
+        px.rgb = mix(dark, light, lit); px.kind = 'glass'; px.metal = 0; px.rough = 0.4;
+      }
+      px.h = 0.3 + 0.18 * dz + (lit > 0.5 ? -0.01 * mare : 0); px.hMode = 'set';
+    });
+    L.torus(C, C, 204, 204, 0, 5 / 204, { albedo: '#d49a84', base: 0.42, peak: 0.5, ...ROSE });
+  };
+  // Vue PC et retour.
+  function desktop(L, tone = 'rose') {
+    gold(L, (ctx) => { ctx.beginPath(); ctx.roundRect(40, 70, 432, 290, 34); ctx.roundRect(70, 100, 372, 230, 14); }, 0.36, tone, { radius: 12, lift: 0.14, rule: 'evenodd' });
+    if (tone === 'rose') { enamel(L, rr(70, 100, 372, 230, 14), 0.32, CREP, 100, 330, { radius: 10 }); for (const [x, y, s] of [[170, 170, 18], [270, 230, 13], [350, 160, 10]]) sparkle(L, x, y, s, 0.4, '#fff2e8', 'rgba(255,224,206,0.85)'); L.stroke(poly([[170, 170], [270, 230], [350, 160]], false), 2.6, { albedo: '#ffe0cc', height: 0.36, kind: 'glass', emissive: 'rgba(255,214,190,0.5)' }); }
+    gold(L, poly([[226, 360], [286, 360], [300, 420], [212, 420]]), 0.34, tone, { radius: 8, lift: 0.08 });
+    goldTube(L, poly([[146, 436], [366, 436]], false), 32, 0.38, tone);
+  }
+  const back = (L) => { goldTube(L, poly([[136, C], [404, C]], false), 50, 0.42); goldTube(L, poly([[262, 126], [130, C], [262, 386]], false), 50, 0.44); };
+  // Échelle d'humeur : réglette orage → soleil, et son curseur.
+  function moodTrack(L) {
+    const f = getFields(); const track = rr(24, 222, 464, 68, 34);
+    Pr.pillow(L, track, { base: 0.3, lift: 0.08, radius: 20, kind: 'glass', rough: 0.3, color: (x, y, t) => shade(ramp([[72, 58, 120], [138, 120, 186], [206, 194, 232], [226, 168, 140], [232, 160, 92]], (x - 24) / 464), (0.82 + 0.22 * t) * (0.96 + 0.06 * sample(f.mid, x * 0.95, y * 0.95))) });
+    L.tube(track, 7, { albedo: '#d49a84', base: 0.4, peak: 0.48, ...ROSE });
+    for (let k = 0; k < 5; k += 1) L.dome(70 + k * 93, C, 9, { albedo: '#d49a84', base: 0.42, peak: 0.52, ...ROSE });
+  }
+  function moodThumb(L) {
+    Pr.pillow(L, circle(150), { base: 0.34, lift: 0.2, radius: 60, ...ROSE, color: (x, y, t) => shade(mix([160, 100, 86], [240, 190, 170], t), 1) });
+    enamel(L, circle(72), 0.5, CREP, C - 72, C + 72, { radius: 16, lift: 0.08 });
+    L.torus(C, C, 74, 74, 0, 6 / 74, { albedo: '#d49a84', base: 0.56, peak: 0.62, ...ROSE });
+  }
+
   const ITEMS = [
-    { g: 'carte', id: 'lune-or-rose', name: 'Lune · or rose', note: 'Pour l’en-tête, à la place du ☾.', draw: moonGold },
     { g: 'carte', id: 'lune-crepuscule', name: 'Lune · crépuscule', note: 'La même, en émail crépuscule étoilé.', draw: moonCrepuscule },
     { g: 'carte', id: 'boussole', name: 'Boussole', note: 'Rose des vents à facettes, cadran crépuscule, étoile polaire.', draw: compass },
-    { g: 'carte', id: 'zoom-plus', name: 'Zoom +', note: 'Bouton rond de la carte : émail de nuit, double filet.', draw: mapButton(plusGlyph) },
-    { g: 'carte', id: 'zoom-moins', name: 'Zoom −', note: 'Même famille.', draw: mapButton(minusGlyph) },
-    { g: 'carte', id: 'recentrer', name: 'Recentrer', note: 'L’étoile du bouton ✧.', draw: mapButton(recenterGlyph) },
     { g: 'carte', id: 'reglages', name: 'Réglages', note: 'Roue dentée, cœur crépuscule.', draw: (L) => gear(L) },
     { g: 'carte', id: 'micro', name: 'Note rapide', note: 'Micro.', draw: (L) => micro(L) },
     { g: 'carte', id: 'telephone', name: 'Vue mobile', note: 'Téléphone, écran crépuscule.', draw: (L) => phone(L) },
     { g: 'carte', id: 'carte', name: 'Carte', note: 'Carte pliée, itinéraire, étoile.', draw: (L) => mapIcon(L) },
     { g: 'carte', id: 'journal', name: 'Journal', note: 'Livre ouvert.', draw: (L) => bookIcon(L) },
-    { g: 'carte', id: 'nouveau-reve', name: 'Nouveau rêve', note: 'Plus et étoile.', draw: (L) => plusNew(L) },
     { g: 'carte', id: 'carte-encre', name: 'Carte · encre', note: 'Version sur bouton abricot (onglet actif).', draw: (L) => mapIcon(L, 'encre'), onAccent: true },
     { g: 'carte', id: 'journal-encre', name: 'Journal · encre', note: 'Sur bouton abricot.', draw: (L) => bookIcon(L, 'encre'), onAccent: true },
-    { g: 'carte', id: 'nouveau-reve-encre', name: 'Nouveau rêve · encre', note: 'Pour le bouton abricot « Nouveau rêve ».', draw: (L) => plusNew(L, 'encre'), onAccent: true },
     { g: 'carte', id: 'micro-encre', name: 'Note rapide · encre', note: 'Sur fond clair ou abricot.', draw: (L) => micro(L, 'encre'), onAccent: true },
     { g: 'reve', id: 'chevron-gauche', name: 'Jour précédent', note: '‹', draw: chevron(1) },
     { g: 'reve', id: 'chevron-droit', name: 'Jour suivant', note: '›', draw: chevron(-1) },
@@ -266,8 +332,28 @@
     { g: 'medias', id: 'musique', name: 'Musique', note: 'Deux croches.', draw: musicIcon },
     { g: 'medias', id: 'video', name: 'Vidéo', note: 'Pellicule.', draw: filmIcon },
     { g: 'medias', id: 'fichier', name: 'Fichier', note: 'Page cornée.', draw: fileIcon },
-    { g: 'medias', id: 'lien', name: 'Lien', note: 'Deux maillons.', draw: linkIcon },
-    ...[0, 1, 2, 3, 4, 5].map((k) => ({ g: 'lucidite', id: `lucidite-${k}`, name: `Lucidité ${k}`, note: k ? `${k}/5 de la lune éclairée.` : 'Nouvelle lune.', draw: phase(k) })),
+    { g: 'neuf', id: 'lune-contour', name: 'Lune · contour', note: 'Version simple : juste le contour, et l\u2019étoile.', draw: moonOutline },
+    { g: 'neuf', id: 'boussole-sans-fond', name: 'Boussole sans fond', note: 'Rose et filets, graduations en or, plus de cadran.', draw: (L) => compass(L, 1) },
+    { g: 'neuf', id: 'boussole-rose-seule', name: 'Boussole · rose seule', note: 'Seulement la rose des vents.', draw: (L) => compass(L, 2) },
+    { g: 'neuf', id: 'reglages-sans-fond', name: 'Réglages sans fond', note: 'La roue seule, cœur évidé.', draw: (L) => gear(L, 'rose', true) },
+    { g: 'neuf', id: 'zoom-plus-fin', name: 'Zoom + · fin', note: 'Glyphe seul, sans bouton.', draw: (L) => thinPlus(L) },
+    { g: 'neuf', id: 'zoom-moins-fin', name: 'Zoom − · fin', note: 'Glyphe seul.', draw: (L) => thinMinus(L) },
+    { g: 'neuf', id: 'recentrer-fin', name: 'Recentrer · fin', note: 'Étoile seule.', draw: (L) => thinStar(L) },
+    { g: 'neuf', id: 'zoom-plus-carre', name: 'Zoom + · carré', note: 'Petit bouton carré arrondi, un filet.', draw: squareBtn(thinPlus) },
+    { g: 'neuf', id: 'zoom-moins-carre', name: 'Zoom − · carré', note: 'Idem.', draw: squareBtn(thinMinus) },
+    { g: 'neuf', id: 'recentrer-carre', name: 'Recentrer · carré', note: 'Idem.', draw: squareBtn(thinStar) },
+    { g: 'neuf', id: 'zoom-groupe', name: 'Zoom groupé', note: '+ et − dans une seule gélule.', draw: zoomGroup },
+    { g: 'neuf', id: 'nouveau-reve-b', name: 'Nouveau rêve · B', note: 'Plus fin, petite étoile.', draw: newDreamB('rose') },
+    { g: 'neuf', id: 'nouveau-reve-b-encre', name: 'Nouveau rêve · B encre', note: 'Pour le bouton abricot.', draw: newDreamB('encre'), onAccent: true },
+    { g: 'neuf', id: 'nouveau-reve-c', name: 'Nouveau rêve · C', note: 'Une étoile marquée d\u2019un plus.', draw: newDreamC('rose') },
+    { g: 'neuf', id: 'nouveau-reve-c-encre', name: 'Nouveau rêve · C encre', note: 'Pour le bouton abricot.', draw: newDreamC('encre'), onAccent: true },
+    { g: 'neuf', id: 'lien-b', name: 'Lien · B', note: 'Deux maillons en gélule, entrelacés.', draw: linkB },
+    { g: 'neuf', id: 'vue-pc', name: 'Vue PC', note: 'Écran de bureau, pendant de « Vue mobile ».', draw: (L) => desktop(L) },
+    { g: 'neuf', id: 'retour', name: 'Retour', note: 'Flèche de l\u2019en-tête mobile.', draw: back },
+    ...[0, 1, 2, 3, 4, 5].map((k) => ({ g: 'lucA', id: `lucidite-a-${k}`, name: `Lucidité A · ${k}`, note: k ? '' : 'Lune nue, pastel.', draw: phaseB(k, 'pastel') })),
+    ...[0, 1, 2, 3, 4, 5].map((k) => ({ g: 'lucB', id: `lucidite-b-${k}`, name: `Lucidité B · ${k}`, note: k ? '' : 'Partie éclairée en or rose.', draw: phaseB(k, 'or') })),
+    { g: 'echelle', id: 'humeur-reglette', name: 'Réglette d\u2019humeur', note: 'D\u2019orage à soleil, cinq crans.', draw: moodTrack },
+    { g: 'echelle', id: 'humeur-curseur', name: 'Curseur', note: 'Bouton d\u2019or rose, cœur crépuscule.', draw: moodThumb },
     ...['Orage', 'Pluie', 'Nuageux', 'Éclaircie', 'Soleil'].map((n, k) => ({ g: 'humeur', id: `humeur-${k + 1}`, name: `Humeur ${k + 1}`, note: n, draw: mood[k] })),
   ];
 
@@ -279,6 +365,8 @@
     return out;
   }
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
-  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', lucidite: 'Lucidité', humeur: 'Humeur' };
-  root.LogosUI = { ITEMS, GROUPS, render: renderItem, renderAll };
+  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', humeur: 'Humeur', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', echelle: 'Échelle d\u2019humeur' };
+  // Validées par l'utilisateur : exportées prêtes à l'emploi.
+  const READY = ['lune-crepuscule', 'boussole', 'reglages', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'humeur-1', 'humeur-2', 'humeur-3', 'humeur-4', 'humeur-5'];
+  root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll };
 }(window));
