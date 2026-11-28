@@ -787,6 +787,100 @@
     ['n2-p3', 'pinceau', 'Pinceau', 'Manche crépuscule, virole d\u2019or rose, pointe trempée dans l\u2019abricot.', brush],
   ];
 
+  /* ======== Série 3 : carte (pinceau, trajets, rivières, terrains) ======== */
+  const SAND = [[232, 194, 142], [198, 146, 98]], WATER = [[140, 182, 240], [84, 122, 204]], GRASS = [[176, 214, 150], [118, 170, 112]];
+  function brushPaint(L, stroke, tip) {
+    L.taper([[60, 452], [130, 420], [214, 434], [300, 470]], (t) => 26 + 40 * Math.sin(Math.PI * t), { albedo: (t) => `rgb(${ramp(stroke, t).map(Math.round).join(',')})`, base: 0.3, peak: 0.38, kind: 'glass', rough: 0.3 });
+    enamel(L, rot45((c) => { c.moveTo(30, -30); c.lineTo(206, -13); c.quadraticCurveTo(222, 0, 206, 13); c.lineTo(30, 30); c.closePath(); }), 0.36, CREP, 60, 300, { radius: 14, lift: 0.14 });
+    gold(L, rot45((c) => c.roundRect(-44, -34, 78, 68, 10)), 0.42, 'rose', { radius: 10, lift: 0.12 });
+    enamel(L, rot45((c) => { c.moveTo(-44, -30); c.quadraticCurveTo(-124, -48, -196, 0); c.quadraticCurveTo(-124, 48, -44, 30); c.closePath(); }), 0.4, [[246, 232, 214], [214, 190, 176]], 230, 400, { radius: 16, lift: 0.12 });
+    enamel(L, rot45((c) => { c.moveTo(-118, -44); c.quadraticCurveTo(-160, -36, -196, 0); c.quadraticCurveTo(-160, 36, -118, 44); c.quadraticCurveTo(-108, 0, -118, -44); c.closePath(); }), 0.46, tip, 300, 420, { radius: 12, lift: 0.08 });
+  }
+  function eraser(L) {
+    enamel(L, rot45((c) => c.roundRect(-40, -92, 210, 184, 34)), 0.34, [[180, 160, 232], [126, 104, 196]], 60, 330, { radius: 26, lift: 0.14 });
+    gold(L, rot45((c) => c.rect(-62, -96, 34, 192)), 0.4, 'rose', { radius: 8, lift: 0.1 });
+    enamel(L, rot45((c) => c.roundRect(-190, -92, 136, 184, [34, 0, 0, 34])), 0.36, [[252, 186, 200], [228, 132, 158]], 220, 470, { radius: 26, lift: 0.14 });
+    for (const [x, y, r] of [[70, 470, 14], [118, 486, 9], [40, 430, 8]]) L.dome(x, y, r, { albedo: '#f2a6b8', base: 0.32, peak: 0.36, kind: 'glass', rough: 0.4 });
+  }
+  const brushSize = (L) => { gold(L, circle(54, 128, 300), 0.36, 'rose', { radius: 26, lift: 0.16 }); enamel(L, circle(132, 340, 256), 0.34, CREP, 124, 388, { radius: 50, lift: 0.18 }); L.tube(circle(132, 340, 256), 14, { albedo: '#d49a84', base: 0.46, peak: 0.56, ...ROSE }); };
+  const undo = (L) => arcArrow(L, 276, 280, 160, Math.PI * 0.1, -Math.PI * 1.05, 44, 86);
+  const node = (L, x, y, r = 30) => { gold(L, circle(r, x, y), 0.44, 'rose', { radius: r * 0.6, lift: 0.14 }); };
+  const dashed = (L, path, col = '#b9a8e8', w = 14) => L.stroke(path, w, { albedo: col, height: 0.36, kind: 'glass', rough: 0.3, dash: [20, 22], cap: 'round' });
+  function drawRoute(L) {
+    dashed(L, (ctx) => { ctx.beginPath(); ctx.moveTo(70, 420); ctx.quadraticCurveTo(140, 250, 250, 330); ctx.quadraticCurveTo(330, 390, 380, 230); });
+    for (const [x, y] of [[70, 420], [250, 330]]) node(L, x, y, 28);
+    gold(L, rot45((c) => { c.moveTo(-10, -40); c.lineTo(120, -40); c.lineTo(120, 40); c.lineTo(-10, 40); c.closePath(); }), 0.46, 'rose', { radius: 14, lift: 0.12 });
+    enamel(L, rot45((c) => { c.moveTo(-10, -40); c.lineTo(-90, 0); c.lineTo(-10, 40); c.closePath(); }), 0.46, [[248, 222, 190], [220, 176, 136]], 160, 300, { radius: 12, lift: 0.1 });
+  }
+  function removePoint(L) {
+    dashed(L, (ctx) => { ctx.beginPath(); ctx.moveTo(70, 400); ctx.quadraticCurveTo(160, 260, 300, 300); });
+    node(L, 70, 400, 30); node(L, 200, 300, 30);
+    L.tube(circle(70, 360, 220), 14, { albedo: '#b9a8e8', base: 0.38, peak: 0.44, kind: 'glass', rough: 0.3 });
+    for (const [a, b] of [[[318, 178], [402, 262]], [[402, 178], [318, 262]]]) goldTube(L, poly([a, b], false), 30, 0.48, 'danger');
+  }
+  const riverPath = (ctx) => { ctx.beginPath(); ctx.moveTo(70, 440); ctx.bezierCurveTo(200, 430, 120, 300, 240, 270); ctx.bezierCurveTo(360, 240, 300, 120, 440, 80); };
+  function drawRiver(L, auto) {
+    L.tube(riverPath, 62, { albedo: '#6d98e0', base: 0.32, peak: 0.42, kind: 'glass', rough: 0.2 });
+    L.tube(riverPath, 20, { albedo: '#b4d0fa', base: 0.42, peak: 0.46, kind: 'glass', rough: 0.15 });
+    if (auto) { sparkle(L, 120, 150, 44, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)'); sparkle(L, 400, 360, 30, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)'); sparkle(L, 210, 90, 22, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)'); }
+    else { gold(L, rot45((c) => { c.moveTo(150, -40); c.lineTo(250, -40); c.lineTo(250, 40); c.lineTo(150, 40); c.closePath(); }), 0.5, 'rose', { radius: 14, lift: 0.12 }); enamel(L, rot45((c) => { c.moveTo(150, -40); c.lineTo(80, 0); c.lineTo(150, 40); c.closePath(); }), 0.5, [[248, 222, 190], [220, 176, 136]], 20, 200, { radius: 12, lift: 0.1 }); }
+  }
+  function centerPin(L) {
+    L.torus(C, C, 200, 200, 0, 14 / 200, { albedo: '#d49a84', base: 0.34, peak: 0.42, ...ROSE });
+    for (const [a, b] of [[[C, 20], [C, 96]], [[C, 416], [C, 492]], [[20, C], [96, C]], [[416, C], [492, C]]]) goldTube(L, poly([a, b], false), 22, 0.38);
+    pin(L, C, 206, 100, 380);
+  }
+  function suggestion(L) {
+    const p = rr(56, 150, 400, 210, 105);
+    enamel(L, p, 0.34, CREP, 150, 360, { radius: 30, lift: 0.14 }); L.tube(p, 12, { albedo: '#d49a84', base: 0.44, peak: 0.52, ...ROSE });
+    for (let k = 0; k < 3; k += 1) L.engrave(poly([[130 + k * 0, 230 + k * 26], [k === 2 ? 260 : 340, 230 + k * 26]], false), 12, 0.3, { albedo: '#f0dcea' });
+    sparkle(L, 420, 130, 46, 0.56, '#fff2e8', 'rgba(255,226,210,0.95)');
+  }
+  // Médaillons de terrain.
+  const inMed = (draw) => (ctx) => { ctx.beginPath(); ctx.arc(C, C, 200, 0, TAU); ctx.clip(); ctx.beginPath(); draw(ctx); };
+  function terrain(L, kind) {
+    const bg = kind === 'terre' || kind === 'lac' || kind === 'riviere' ? SAND : WATER;
+    enamel(L, circle(204), 0.3, bg, 52, 460, { radius: 20, lift: 0.08 });
+    const water = (d) => enamel(L, inMed(d), 0.32, WATER, 60, 460, { radius: 16, lift: 0.04 });
+    const land = (d) => enamel(L, inMed(d), 0.36, SAND, 60, 460, { radius: 22, lift: 0.12 });
+    if (kind === 'terre') { enamel(L, inMed((c) => { c.moveTo(40, 330); c.quadraticCurveTo(160, 230, 280, 320); c.quadraticCurveTo(380, 260, 480, 330); c.lineTo(480, 480); c.lineTo(40, 480); c.closePath(); }), 0.36, GRASS, 260, 470, { radius: 18, lift: 0.1 }); }
+    if (kind === 'ile') { land((c) => { c.moveTo(150, 300); c.bezierCurveTo(140, 190, 330, 160, 370, 250); c.bezierCurveTo(400, 330, 300, 360, 230, 350); c.bezierCurveTo(180, 345, 155, 330, 150, 300); }); enamel(L, inMed((c) => { c.ellipse(260, 250, 70, 40, -0.2, 0, TAU); }), 0.4, GRASS, 210, 290, { radius: 14, lift: 0.08 }); }
+    if (kind === 'rivage') land((c) => { c.moveTo(40, 40); c.lineTo(330, 40); c.bezierCurveTo(260, 200, 380, 300, 260, 480); c.lineTo(40, 480); c.closePath(); });
+    if (kind === 'lac') water((c) => { c.moveTo(130, 250); c.bezierCurveTo(130, 150, 350, 130, 380, 230); c.bezierCurveTo(410, 340, 250, 380, 180, 340); c.bezierCurveTo(140, 320, 130, 290, 130, 250); });
+    if (kind === 'riviere') { L.tube(inMed((c) => { c.moveTo(80, 40); c.bezierCurveTo(300, 160, 120, 300, 300, 480); }), 64, { albedo: '#6d98e0', base: 0.34, peak: 0.42, kind: 'glass', rough: 0.2 }); }
+    if (kind === 'eau' || kind === 'ile' || kind === 'rivage') for (const [x, y, w] of kind === 'eau' ? [[140, 200, 120], [260, 280, 140], [150, 360, 110]] : kind === 'rivage' ? [[360, 160, 70], [380, 330, 60]] : [[110, 150, 70], [340, 400, 80]]) L.tube((ctx) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w / 4, y - 18, x + w / 2, y); ctx.quadraticCurveTo(x + w * 3 / 4, y + 18, x + w, y); }, 12, { albedo: '#e2eeff', base: 0.36, peak: 0.4, kind: 'glass', rough: 0.2 });
+    filet(L, 212, 12);
+  }
+  const corners = (L) => { for (const [x, y, sx, sy] of [[40, 40, 1, 1], [472, 40, -1, 1], [40, 472, 1, -1], [472, 472, -1, -1]]) goldTube(L, poly([[x, y + sy * 90], [x, y], [x + sx * 90, y]], false), 22, 0.36); };
+  const sizeSmall = (L) => { corners(L); pin(L, C, 266, 38, 340); };
+  const sizeBig = (L) => { corners(L); pin(L, C, 196, 128, 452); };
+  function zoomHandle(L) {
+    Pr.pillow(L, circle(196), { base: 0.34, lift: 0.22, radius: 80, ...ROSE, color: (x, y, t) => shade(mix([160, 100, 86], [240, 190, 170], t), 1) });
+    for (const dy of [-60, 0, 60]) L.engrave(poly([[C - 90, C + dy], [C + 90, C + dy]], false), 18, 0.45, { albedo: '#8a5040' });
+  }
+  const NEW3 = [
+    ['n3-a', 'pinceau-terre', 'Pinceau · terre', 'Le pinceau, coup de peinture couleur terre.', (L) => brushPaint(L, [[214, 176, 120], [176, 196, 120], [150, 186, 110]], [[214, 176, 120], [176, 130, 90]])],
+    ['n3-a', 'pinceau-eau', 'Pinceau · eau', 'Coup de peinture couleur eau.', (L) => brushPaint(L, [[110, 150, 226], [150, 190, 244], [100, 140, 220]], [[150, 190, 244], [96, 134, 214]])],
+    ['n3-a', 'gomme', 'Gomme', 'Gomme rose et lavande, virole d’or rose.', eraser],
+    ['n3-a', 'taille-pinceau', 'Taille du pinceau', 'Petit point, grand point.', brushSize],
+    ['n3-a', 'annuler', 'Annuler', 'Flèche qui revient en arrière.', undo],
+    ['n3-a', 'dessiner-trajet', 'Dessiner le trajet', 'Points reliés en pointillés, plume.', drawRoute],
+    ['n3-a', 'retirer-point', 'Retirer le dernier point', 'Le dernier point cerclé, croix corail.', removePoint],
+    ['n3-a', 'dessiner-riviere', 'Dessiner le cours', 'Rivière et plume.', (L) => drawRiver(L, false)],
+    ['n3-a', 'cours-auto', 'Cours automatique', 'La rivière qui se trace seule.', (L) => drawRiver(L, true)],
+    ['n3-a', 'voir-lieu-carte', 'Voir le lieu sur la carte', 'Épingle au centre d’une mire.', centerPin],
+    ['n3-a', 'proposition', 'Proposition', 'Bulle de mot, petite étincelle.', suggestion],
+    ['n3-b', 'terrain-terre', 'Terre', '', (L) => terrain(L, 'terre')],
+    ['n3-b', 'terrain-ile', 'Île', '', (L) => terrain(L, 'ile')],
+    ['n3-b', 'terrain-rivage', 'Rivage', '', (L) => terrain(L, 'rivage')],
+    ['n3-b', 'terrain-eau', 'Eau', '', (L) => terrain(L, 'eau')],
+    ['n3-b', 'forme-lac', 'Lac ou mer', '', (L) => terrain(L, 'lac')],
+    ['n3-b', 'forme-riviere', 'Rivière', '', (L) => terrain(L, 'riviere')],
+    ['n3-b', 'taille-petite', 'Minuscule', '', sizeSmall],
+    ['n3-b', 'taille-grande', 'Gigantesque', '', sizeBig],
+    ['n3-b', 'zoom-poignee', 'Poignée de zoom', 'Perle d’or rose à rainures (vue à 18 px).', zoomHandle],
+  ];
+
   const ITEMS = [
     { g: 'carte', id: 'lune-crepuscule', name: 'Lune · crépuscule', note: 'La même, en émail crépuscule étoilé.', draw: moonCrepuscule },
     { g: 'carte', id: 'boussole', name: 'Boussole', note: 'Rose des vents à facettes, cadran crépuscule, étoile polaire.', draw: compass },
@@ -843,6 +937,7 @@
     ...Object.keys(MOMENTS).map((k) => ({ g: 'moments', id: `moment-${k}`, name: { aube: 'Aube', journee: 'Journée', crepuscule: 'Crépuscule', nuit: 'Nuit' }[k], note: '', draw: (L) => moment(L, MOMENTS[k]) })),
     ...NEW.map(([g, id, name, note, draw, onAccent]) => ({ g, id, name, note, draw, onAccent })),
     ...NEW2.map(([g, id, name, note, draw, onAccent]) => ({ g, id, name, note, draw, onAccent })),
+    ...NEW3.map(([g, id, name, note, draw, onAccent]) => ({ g, id, name, note, draw, onAccent })),
     ...Object.keys(weather).map((w) => ({ g: 'meteo', id: `meteo-${w}`, name: WEATHER_NAMES[w], note: '', draw: weather[w] })),
     ...Object.entries(faces).map(([id, [n, d]]) => ({ g: 'humeur', id: `humeur-${id}`, name: n, note: '', draw: d })),
     ...[1, 2, 3, 4, 5].map((k) => ({ g: 'clarte', id: `clarte-${k}`, name: `Clarté ${k}`, note: ['Étoile cachée par un nuage.', 'Elle perce.', 'À moitié dégagée.', 'Nette.', 'Étoile éclatante.'][k - 1], draw: clarity(k) })),
@@ -856,7 +951,7 @@
     return out;
   }
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
-  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n2-p1': 'Priorité 1', 'n2-p2': 'Priorité 2 · journal', 'n2-p3': 'Priorité 3 · lecture', 'n-qual': 'À refaire · qualité du sommeil et glisser', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
+  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n3-a': 'Commande 3 · priorité (11)', 'n3-b': 'Commande 3 · facultatives (9)', 'n2-p1': 'Priorité 1', 'n2-p2': 'Priorité 2 · journal', 'n2-p3': 'Priorité 3 · lecture', 'n-qual': 'À refaire · qualité du sommeil et glisser', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
   // Validées par l'utilisateur : exportées prêtes à l'emploi.
   const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit', 'ajouter', 'ajouter-petit', 'statistiques', 'retirer', 'coche', 'completer', 'modifier', 'devant', 'derriere', 'epingle', 'voir-plus', 'lecture', 'pause', 'stop', 'ouvrir-lien', 'partager', 'telecharger', 'image-vide', 'exporter', 'importer', 'connexion', 'deconnexion', 'synchroniser', 'maj-rechercher', 'maj-telecharger', 'redemarrer', 'rapport', 'nouvelle-version', 'energie-1', 'energie-2', 'energie-3', 'energie-4', 'energie-5', 'video-lien', 'qualite-1', 'qualite-2', 'qualite-3', 'qualite-4', 'qualite-5', 'glisser', 'statistiques-encre', 'sommeil-encre', 'enregistrer', 'enregistrer-encre', 'page-precedente', 'page-suivante', 'rechercher', 'aujourdhui', 'filtre-tout', 'filtre-tout-encre', 'filtre-lucides', 'filtre-lucides-encre', 'marque-reve', 'marque-sommeil', 'deplier', 'replier', 'voir-carte', 'etiquette', 'compte-lieux', 'compte-personnes', 'compte-notes', 'pinceau'];
   root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll, kit: { enamel, gold, goldTube, filet, cloud, cloudPath, star4, rr, ramp, sun, hexArr, faceKit, ROSE, CREP, NIGHT, PEARL, INK, FACE, TONE } };
