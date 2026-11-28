@@ -690,6 +690,92 @@
     ['n-reglages', 'nouvelle-version', 'Nouvelle version', 'Étoile filante et étincelles.', shooting],
   ];
 
+  /* ======== Série 2 : journal et lecture ======== */
+  const INKS = { cover: [[92, 76, 150], [40, 30, 84]], page: [[150, 136, 200], [110, 96, 170]] };
+  function saveBook(L, tone = 'rose') {
+    const ink = tone === 'encre';
+    gold(L, poly([[296, 396], [344, 396], [344, 490], [320, 466], [296, 490]]), 0.34, ink ? 'encre' : 'rose', { radius: 6, lift: 0.08, col: ink ? TONE.encre.light : '#e8a088' });
+    enamel(L, rr(350, 86, 44, 340, 10), 0.34, ink ? INKS.page : [[234, 220, 222], [204, 184, 202]], 86, 426, { radius: 10, lift: 0.06 });
+    enamel(L, rr(112, 66, 260, 380, 26), 0.38, ink ? INKS.cover : CREP, 66, 446, { radius: 24, lift: 0.14 });
+    gold(L, rr(112, 66, 46, 380, 20), 0.42, tone, { radius: 12, lift: 0.1 });
+    for (const y of [128, 384]) goldTube(L, poly([[126, y], [146, y]], false), 10, 0.5, tone);
+    gold(L, poly(star4(266, 250, 62, 0.32)), 0.46, tone, { radius: 6, lift: 0.08, col: ink ? TONE.encre.light : TONE.rose.light });
+  }
+  function pageTurn(L, next) {
+    const m = (pts) => pts.map(([x, y]) => [next ? x : 512 - x, y]);
+    enamel(L, poly(m([[96, 76], [316, 76], [404, 164], [404, 448], [96, 448]])), 0.32, [[234, 220, 222], [204, 184, 202]], 76, 448, { radius: 18, lift: 0.08 });
+    enamel(L, poly(m([[316, 76], [316, 164], [404, 164]])), 0.4, [[226, 206, 222], [190, 166, 196]], 76, 164, { radius: 6, lift: 0.06 });
+    for (let k = 0; k < 4; k += 1) L.engrave(poly(m([[140, 200 + k * 52], [k === 3 ? 260 : 360, 200 + k * 52]]), false), 9, 0.22, { albedo: '#c0a8c0' });
+    arrowTo(L, m([[150, 330], [380, 330]]), 34, 70);
+  }
+  function searchLoupe(L) {
+    enamel(L, circle(118, 208, 208), 0.32, [[240, 236, 252], [196, 188, 228]], 90, 326, { radius: 30, lift: 0.08 });
+    L.tube((ctx) => { ctx.beginPath(); ctx.arc(208, 208, 76, Math.PI * 1.1, Math.PI * 1.45); }, 14, { albedo: '#ffffff', base: 0.46, peak: 0.5, kind: 'glass', rough: 0.1 });
+    L.torus(208, 208, 140, 140, 0, 26 / 140, { albedo: '#d49a84', base: 0.4, peak: 0.54, ...ROSE });
+    goldTube(L, poly([[312, 312], [446, 446]], false), 54, 0.42);
+  }
+  function today(L) {
+    enamel(L, rr(70, 92, 372, 368, 36), 0.3, [[234, 220, 222], [204, 184, 202]], 92, 460, { radius: 22, lift: 0.08 });
+    enamel(L, (ctx) => { ctx.beginPath(); ctx.roundRect(70, 92, 372, 96, [36, 36, 0, 0]); }, 0.36, CREP, 92, 188, { radius: 12, lift: 0.06 });
+    for (const x of [176, 336]) goldTube(L, poly([[x, 54], [x, 128]], false), 26, 0.44);
+    for (let r = 0; r < 3; r += 1) for (let c = 0; c < 5; c += 1) { const x = 118 + c * 69, y = 238 + r * 72; if (r === 1 && c === 2) continue; L.dome(x, y, 11, { albedo: '#b6a6d2', base: 0.36, peak: 0.4, kind: 'glass', rough: 0.3 }); }
+    enamel(L, circle(40, 256, 310), 0.42, [[246, 180, 118], [214, 128, 70]], 270, 350, { radius: 16, lift: 0.1 });
+    gold(L, poly(star4(256, 310, 24, 0.34)), 0.52, 'encre', { radius: 3, lift: 0.04, col: '#2c2250' });
+  }
+  function filterAll(L, tone = 'rose') {
+    const ink = tone === 'encre';
+    const tiles = [[84, 84], [276, 84], [84, 276], [276, 276]];
+    tiles.forEach(([x, y], k) => { const p = rr(x, y, 152, 152, 36); if (!k) enamel(L, p, 0.36, ink ? INKS.cover : CREP, y, y + 152, { radius: 20, lift: 0.12 }); L.tube(p, 18, { albedo: TONE[tone].col, base: 0.42, peak: 0.52, ...TONE[tone].mat }); });
+  }
+  function lucidEye(L, tone = 'rose') {
+    const ink = tone === 'encre';
+    const eye = (ctx) => { ctx.beginPath(); ctx.moveTo(36, 256); ctx.quadraticCurveTo(256, 60, 476, 256); ctx.quadraticCurveTo(256, 452, 36, 256); ctx.closePath(); };
+    enamel(L, eye, 0.3, [[252, 246, 250], [222, 210, 236]], 150, 360, { radius: 30, lift: 0.08 });
+    enamel(L, circle(96, 256, 256), 0.38, ink ? INKS.cover : CREP, 160, 352, { radius: 26, lift: 0.12 });
+    L.fill(circle(34, 256, 256), { albedo: '#1c1438', height: 0.5, kind: 'glass', rough: 0.2, op: 'source-over' });
+    sparkle(L, 226, 222, 26, 0.56, '#fff4ec', 'rgba(255,236,226,0.9)');
+    L.tube(eye, 18, { albedo: TONE[tone].col, base: 0.42, peak: 0.52, ...TONE[tone].mat });
+  }
+  const markDream = (L) => enamel(L, poly(star4(256, 256, 240, 0.4)), 0.34, [[236, 164, 204], [176, 116, 200]], 16, 496, { radius: 40, lift: 0.16 });
+  const markSleep = (L) => enamel(L, poly([[84, 76], [428, 76], [428, 172], [228, 340], [428, 340], [428, 436], [84, 436], [84, 340], [284, 172], [84, 172]]), 0.34, [[184, 176, 244], [120, 110, 206]], 76, 436, { radius: 26, lift: 0.14 });
+  function weekBand(L, rows, y0) {
+    const h = rows === 1 ? 112 : 300;
+    enamel(L, rr(56, y0, 400, h, 40), 0.32, CREP, y0, y0 + h, { radius: 20, lift: 0.1 }); L.tube(rr(56, y0, 400, h, 40), 10, { albedo: '#d49a84', base: 0.4, peak: 0.48, ...ROSE });
+    for (let r = 0; r < rows; r += 1) for (let c = 0; c < 7; c += 1) L.dome(102 + c * 51.3, y0 + 56 + r * 94, 11, { albedo: '#f4e8ee', base: 0.42, peak: 0.46, kind: 'glass', rough: 0.3 });
+  }
+  const unfold = (L) => { weekBand(L, 1, 80); goldTube(L, poly([[150, 300], [256, 406], [362, 300]], false), 46, 0.42); };
+  const fold = (L) => { weekBand(L, 3, 50); goldTube(L, poly([[150, 470], [256, 380], [362, 470]], false), 46, 0.42); };
+  function tag(L) {
+    const p = poly([[56, 256], [176, 116], [446, 116], [446, 396], [176, 396]]);
+    enamel(L, p, 0.34, CREP, 116, 396, { radius: 26, lift: 0.14 }); L.tube(p, 14, { albedo: '#d49a84', base: 0.44, peak: 0.54, ...ROSE });
+    L.engraveFill(circle(26, 168, 256), 0.5, { albedo: '#120c26' });
+    gold(L, poly(star4(330, 256, 66, 0.32)), 0.5, 'rose', { radius: 6, lift: 0.08, col: TONE.rose.light });
+  }
+  const countPlaces = (L) => { goldTube(L, pinPath(256, 196, 126, 470), 40, 0.4); goldTube(L, circle(40, 256, 196), 34, 0.42); };
+  const countPeople = (L) => { goldTube(L, circle(76, 256, 160), 40, 0.4); goldTube(L, (ctx) => { ctx.beginPath(); ctx.arc(256, 470, 172, Math.PI * 1.12, Math.PI * 1.88); }, 40, 0.4); };
+  const countNotes = (L) => { [110, 230, 330, 220, 130].forEach((h, k) => goldTube(L, poly([[112 + k * 72, 256 - h / 2], [112 + k * 72, 256 + h / 2]], false), 44, 0.4)); };
+  const NEW2 = [
+    ['n2-p1', 'enregistrer', 'Enregistrer', 'Le grimoire refermé, son marque-page.', (L) => saveBook(L)],
+    ['n2-p1', 'enregistrer-encre', 'Enregistrer · encre', 'Pour le bouton abricot.', (L) => saveBook(L, 'encre'), true],
+    ['n2-p1', 'page-precedente', 'Page précédente', 'Page cornée, flèche.', (L) => pageTurn(L, false)],
+    ['n2-p1', 'page-suivante', 'Page suivante', '', (L) => pageTurn(L, true)],
+    ['n2-p1', 'rechercher', 'Rechercher', 'Loupe classique, verre clair (≠ mises à jour).', searchLoupe],
+    ['n2-p1', 'aujourdhui', 'Aujourd’hui', 'Le jour entouré d’abricot.', today],
+    ['n2-p2', 'filtre-tout', 'Filtre « Tout »', '', (L) => filterAll(L)],
+    ['n2-p2', 'filtre-tout-encre', 'Filtre « Tout » · encre', 'Filtre actif.', (L) => filterAll(L, 'encre'), true],
+    ['n2-p2', 'filtre-lucides', 'Filtre « lucides »', 'Un œil ouvert dans le rêve.', (L) => lucidEye(L)],
+    ['n2-p2', 'filtre-lucides-encre', 'Filtre « lucides » · encre', 'Filtre actif.', (L) => lucidEye(L, 'encre'), true],
+    ['n2-p2', 'marque-reve', 'Marque rêve', 'Pour 16 px.', markDream],
+    ['n2-p2', 'marque-sommeil', 'Marque sommeil', 'Pour 16 px.', markSleep],
+    ['n2-p2', 'deplier', 'Déplier', 'Semaine → mois.', unfold],
+    ['n2-p2', 'replier', 'Replier', 'Mois → semaine.', fold],
+    ['n2-p3', 'voir-carte', 'Voir sur la carte', 'L’épingle sur la carte pliée.', seeOnMap],
+    ['n2-p3', 'etiquette', 'Étiquette', 'Mot-clé proposé.', tag],
+    ['n2-p3', 'compte-lieux', 'Compte · lieux', 'Trait fin, à côté d’un chiffre.', countPlaces],
+    ['n2-p3', 'compte-personnes', 'Compte · personnes', '', countPeople],
+    ['n2-p3', 'compte-notes', 'Compte · notes vocales', '', countNotes],
+  ];
+
   const ITEMS = [
     { g: 'carte', id: 'lune-crepuscule', name: 'Lune · crépuscule', note: 'La même, en émail crépuscule étoilé.', draw: moonCrepuscule },
     { g: 'carte', id: 'boussole', name: 'Boussole', note: 'Rose des vents à facettes, cadran crépuscule, étoile polaire.', draw: compass },
@@ -745,6 +831,7 @@
     { g: 'sommeil', id: 'lever', name: 'Lever', note: 'Le soleil qui se lève sur l\u2019horizon.', draw: risingSun },
     ...Object.keys(MOMENTS).map((k) => ({ g: 'moments', id: `moment-${k}`, name: { aube: 'Aube', journee: 'Journée', crepuscule: 'Crépuscule', nuit: 'Nuit' }[k], note: '', draw: (L) => moment(L, MOMENTS[k]) })),
     ...NEW.map(([g, id, name, note, draw, onAccent]) => ({ g, id, name, note, draw, onAccent })),
+    ...NEW2.map(([g, id, name, note, draw, onAccent]) => ({ g, id, name, note, draw, onAccent })),
     ...Object.keys(weather).map((w) => ({ g: 'meteo', id: `meteo-${w}`, name: WEATHER_NAMES[w], note: '', draw: weather[w] })),
     ...Object.entries(faces).map(([id, [n, d]]) => ({ g: 'humeur', id: `humeur-${id}`, name: n, note: '', draw: d })),
     ...[1, 2, 3, 4, 5].map((k) => ({ g: 'clarte', id: `clarte-${k}`, name: `Clarté ${k}`, note: ['Étoile cachée par un nuage.', 'Elle perce.', 'À moitié dégagée.', 'Nette.', 'Étoile éclatante.'][k - 1], draw: clarity(k) })),
@@ -758,7 +845,7 @@
     return out;
   }
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
-  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n-qual': 'À refaire · qualité du sommeil et glisser', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
+  const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n2-p1': 'Priorité 1', 'n2-p2': 'Priorité 2 · journal', 'n2-p3': 'Priorité 3 · lecture', 'n-qual': 'À refaire · qualité du sommeil et glisser', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
   // Validées par l'utilisateur : exportées prêtes à l'emploi.
   const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit', 'ajouter', 'ajouter-petit', 'statistiques', 'retirer', 'coche', 'completer', 'modifier', 'devant', 'derriere', 'epingle', 'voir-plus', 'lecture', 'pause', 'stop', 'ouvrir-lien', 'partager', 'telecharger', 'image-vide', 'exporter', 'importer', 'connexion', 'deconnexion', 'synchroniser', 'maj-rechercher', 'maj-telecharger', 'redemarrer', 'rapport', 'nouvelle-version', 'energie-1', 'energie-2', 'energie-3', 'energie-4', 'energie-5', 'video-lien', 'qualite-1', 'qualite-2', 'qualite-3', 'qualite-4', 'qualite-5', 'glisser', 'statistiques-encre', 'sommeil-encre'];
   root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll, kit: { enamel, gold, goldTube, filet, cloud, cloudPath, star4, rr, ramp, sun, hexArr, faceKit, ROSE, CREP, NIGHT, PEARL, INK, FACE, TONE } };
