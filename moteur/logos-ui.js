@@ -308,14 +308,15 @@
 
   /* ---------- sommeil ---------- */
   const PEARL_BED = [[238, 228, 244], [196, 178, 222]];
-  function bed(L, moon = false) {
-    for (const x of [94, 418]) goldTube(L, poly([[x, 384], [x, 438]], false), 24, 0.34);
-    gold(L, rr(56, 168, 56, 226, 22), 0.36, 'rose', { radius: 12, lift: 0.12 });
-    gold(L, rr(404, 254, 48, 140, 18), 0.36, 'rose', { radius: 10, lift: 0.1 });
-    gold(L, rr(70, 334, 380, 56, 18), 0.38, 'rose', { radius: 12, lift: 0.12 });
-    enamel(L, rr(110, 290, 296, 50, 18), 0.4, PEARL_BED, 290, 340, { radius: 14, lift: 0.08 });
-    enamel(L, (ctx) => { ctx.beginPath(); ctx.ellipse(168, 270, 50, 30, -0.08, 0, TAU); }, 0.46, [[250, 242, 250], [214, 198, 232]], 240, 300, { radius: 16, lift: 0.1 });
-    enamel(L, (ctx) => { ctx.beginPath(); ctx.moveTo(212, 336); ctx.lineTo(212, 276); ctx.quadraticCurveTo(300, 232, 410, 262); ctx.lineTo(410, 336); ctx.closePath(); }, 0.48, CREP, 236, 336, { radius: 16, lift: 0.1 });
+  function bed(L, moon = false, tone = 'rose') {
+    const ink = tone === 'encre';
+    for (const x of [94, 418]) goldTube(L, poly([[x, 384], [x, 438]], false), 24, 0.34, tone);
+    gold(L, rr(56, 168, 56, 226, 22), 0.36, tone, { radius: 12, lift: 0.12 });
+    gold(L, rr(404, 254, 48, 140, 18), 0.36, tone, { radius: 10, lift: 0.1 });
+    gold(L, rr(70, 334, 380, 56, 18), 0.38, tone, { radius: 12, lift: 0.12 });
+    enamel(L, rr(110, 290, 296, 50, 18), 0.4, ink ? [[92, 76, 150], [66, 52, 118]] : PEARL_BED, 290, 340, { radius: 14, lift: 0.08 });
+    enamel(L, (ctx) => { ctx.beginPath(); ctx.ellipse(168, 270, 50, 30, -0.08, 0, TAU); }, 0.46, ink ? [[112, 96, 176], [80, 66, 142]] : [[250, 242, 250], [214, 198, 232]], 240, 300, { radius: 16, lift: 0.1 });
+    enamel(L, (ctx) => { ctx.beginPath(); ctx.moveTo(212, 336); ctx.lineTo(212, 276); ctx.quadraticCurveTo(300, 232, 410, 262); ctx.lineTo(410, 336); ctx.closePath(); }, 0.48, ink ? [[54, 42, 104], [34, 26, 72]] : CREP, 236, 336, { radius: 16, lift: 0.1 });
     if (moon) {
       Pr.pillow(L, crescentPath(330, 118, 70, 362, 96, 60), { base: 0.4, lift: 0.14, radius: 14, ...ROSE, color: (x, y, t) => shade(mix([160, 100, 86], [238, 188, 166], t), 1) });
       sparkle(L, 424, 78, 22, 0.44, '#fff2e8', 'rgba(255,224,206,0.9)');
@@ -643,10 +644,18 @@
     pin(L, 320, 190, 112, 420);
   }
 
+  function stats(L, tone = 'rose') {
+    const ink = tone === 'encre';
+    goldTube(L, poly([[56, 446], [456, 446]], false), 26, 0.4, tone);
+    for (const [x, h] of [[86, 150], [206, 270], [326, 200]]) { const p = rr(x, 424 - h, 100, h, 24); enamel(L, p, 0.36, ink ? [[92, 76, 150], [40, 30, 84]] : CREP, 424 - h, 424, { radius: 20, lift: 0.12 }); L.stroke(p, 7, { albedo: TONE[tone].col, height: 0.5, ...TONE[tone].mat }); }
+    if (ink) gold(L, poly(star4(256, 110, 40, 0.3)), 0.5, 'encre', { radius: 5, lift: 0.08, col: TONE.encre.light }); else sparkle(L, 256, 110, 40, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)');
+  }
   const NEW = [
     ['n-base', 'ajouter', 'Ajouter (gros bouton)', 'Médaillon abricot à double filet, comme la note vocale.', (L) => { apricotDisc(L); thinPlus(L, 0.78, 'encre'); }],
     ['n-base', 'ajouter-petit', 'Ajouter…', 'Pour les boutons « Ajouter » : plus dans un anneau fin.', (L) => { L.torus(C, C, 210, 210, 0, 22 / 210, { albedo: '#d49a84', base: 0.36, peak: 0.48, ...ROSE }); thinPlus(L, 0.72); }],
-    ['n-base', 'statistiques', 'Statistiques', 'Trois barres d’émail crépuscule, une étoile sur la plus haute.', (L) => { goldTube(L, poly([[56, 446], [456, 446]], false), 26, 0.4); for (const [x, h] of [[86, 150], [206, 270], [326, 200]]) { const p = rr(x, 424 - h, 100, h, 24); enamel(L, p, 0.36, CREP, 424 - h, 424, { radius: 20, lift: 0.12 }); outlineR(L, p, 7); } sparkle(L, 256, 110, 40, 0.5, '#fff2e8', 'rgba(255,226,210,0.95)'); }],
+    ['n-base', 'statistiques', 'Statistiques', 'Trois barres d\u2019émail crépuscule, une étoile sur la plus haute.', (L) => stats(L)],
+    ['n-base', 'statistiques-encre', 'Statistiques · encre', 'Pour l\u2019onglet actif (abricot).', (L) => stats(L, 'encre'), true],
+    ['n-base', 'sommeil-encre', 'Sommeil · encre', 'Pour l\u2019onglet actif (abricot).', (L) => bed(L, false, 'encre'), true],
     ...[1, 2, 3, 4, 5].map((k) => ['n-qual', `qualite-${k}`, `Qualité ${k}`, ['Orage.', 'Pluie.', 'Lune voilée.', 'Nuit claire.', 'Nuit étoilée.'][k - 1], qualSky(k)]),
     ...[1, 2, 3, 4, 5].map((k) => ['n-qual', `qualite-lune-${k}`, `Qualité (lune) · ${k}`, ['Insomnie, yeux grands ouverts.', 'Somnole à peine.', 'Dort, un z.', 'Dort bien, sourire.', 'Sommeil parfait, étoiles.'][k - 1], qualMoon(k)]),
     ...[1, 2, 3, 4, 5].map((k) => ['n-base', `energie-${k}`, `Énergie ${k}`, `${k}/5 de la pile.`, energy(k)]),
@@ -735,7 +744,7 @@
     { g: 'sommeil', id: 'reveil', name: 'Réveil', note: 'Réveille-matin, cadran crépuscule.', draw: alarm },
     { g: 'sommeil', id: 'lever', name: 'Lever', note: 'Le soleil qui se lève sur l\u2019horizon.', draw: risingSun },
     ...Object.keys(MOMENTS).map((k) => ({ g: 'moments', id: `moment-${k}`, name: { aube: 'Aube', journee: 'Journée', crepuscule: 'Crépuscule', nuit: 'Nuit' }[k], note: '', draw: (L) => moment(L, MOMENTS[k]) })),
-    ...NEW.map(([g, id, name, note, draw]) => ({ g, id, name, note, draw })),
+    ...NEW.map(([g, id, name, note, draw, onAccent]) => ({ g, id, name, note, draw, onAccent })),
     ...Object.keys(weather).map((w) => ({ g: 'meteo', id: `meteo-${w}`, name: WEATHER_NAMES[w], note: '', draw: weather[w] })),
     ...Object.entries(faces).map(([id, [n, d]]) => ({ g: 'humeur', id: `humeur-${id}`, name: n, note: '', draw: d })),
     ...[1, 2, 3, 4, 5].map((k) => ({ g: 'clarte', id: `clarte-${k}`, name: `Clarté ${k}`, note: ['Étoile cachée par un nuage.', 'Elle perce.', 'À moitié dégagée.', 'Nette.', 'Étoile éclatante.'][k - 1], draw: clarity(k) })),
@@ -751,6 +760,6 @@
   function renderAll(cb, groups) { const out = {}; for (const it of ITEMS) if (!groups || groups.includes(it.g)) out[it.id] = { png: renderItem(it.id).toDataURL('image/png') }; cb(out); }
   const GROUPS = { carte: 'Carte et barre d\u2019outils', reve: 'Fiche du rêve', medias: 'Médias', meteo: 'Météo', humeur: 'Humeur', clarte: 'Clarté du rêve', moments: 'Moments de la journée', 'n-qual': 'À refaire · qualité du sommeil et glisser', 'n-base': 'Nouvelles · partout', 'n-carte': 'Nouvelles · carte', 'n-medias': 'Nouvelles · médias', 'n-reglages': 'Nouvelles · réglages', sommeil: 'Sommeil', neuf: 'Nouvelles propositions', lucA: 'Lucidité · A', lucB: 'Lucidité · B', barre: 'Barre' };
   // Validées par l'utilisateur : exportées prêtes à l'emploi.
-  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit', 'ajouter', 'ajouter-petit', 'statistiques', 'retirer', 'coche', 'completer', 'modifier', 'devant', 'derriere', 'epingle', 'voir-plus', 'lecture', 'pause', 'stop', 'ouvrir-lien', 'partager', 'telecharger', 'image-vide', 'exporter', 'importer', 'connexion', 'deconnexion', 'synchroniser', 'maj-rechercher', 'maj-telecharger', 'redemarrer', 'rapport', 'nouvelle-version', 'energie-1', 'energie-2', 'energie-3', 'energie-4', 'energie-5', 'video-lien', 'qualite-1', 'qualite-2', 'qualite-3', 'qualite-4', 'qualite-5', 'glisser'];
+  const READY = ['sommeil', 'coucher', 'endormissement', 'reveil', 'lever', 'lune-crepuscule', 'micro', 'micro-encre', 'telephone', 'carte', 'carte-encre', 'journal', 'journal-encre', 'chevron-gauche', 'chevron-droit', 'fermer', 'supprimer', 'eclair', 'eclair-encre', 'micro-bouton', 'personne', 'imaginaire', 'lieu-reel', 'vehicule', 'image', 'musique', 'video', 'fichier', 'lune-contour', 'boussole-sans-fond', 'reglages-sans-fond', 'zoom-plus-fin', 'zoom-moins-fin', 'recentrer-fin', 'nouveau-reve-b', 'nouveau-reve-b-encre', 'lien-b', 'vue-pc', 'retour', 'lucidite-b-0', 'lucidite-b-1', 'lucidite-b-2', 'lucidite-b-3', 'lucidite-b-4', 'lucidite-b-5', 'meteo-soleil', 'meteo-soleil-voile', 'meteo-eclaircie', 'meteo-nuage', 'meteo-averse', 'meteo-pluie', 'meteo-neige', 'meteo-orage', 'meteo-orage-pluie', 'meteo-tornade', 'meteo-arc-en-ciel', 'humeur-colere', 'humeur-degout', 'humeur-pleurs', 'humeur-peur', 'humeur-soupir', 'humeur-tristesse', 'humeur-ennui', 'humeur-agacement', 'humeur-gene', 'humeur-ironie', 'humeur-gloussement', 'humeur-tendresse', 'humeur-amour', 'humeur-cool', 'humeur-emerveille', 'humeur-joie', 'humeur-fou-rire', 'clarte-1', 'clarte-2', 'clarte-3', 'clarte-4', 'clarte-5', 'moment-aube', 'moment-journee', 'moment-crepuscule', 'moment-nuit', 'ajouter', 'ajouter-petit', 'statistiques', 'retirer', 'coche', 'completer', 'modifier', 'devant', 'derriere', 'epingle', 'voir-plus', 'lecture', 'pause', 'stop', 'ouvrir-lien', 'partager', 'telecharger', 'image-vide', 'exporter', 'importer', 'connexion', 'deconnexion', 'synchroniser', 'maj-rechercher', 'maj-telecharger', 'redemarrer', 'rapport', 'nouvelle-version', 'energie-1', 'energie-2', 'energie-3', 'energie-4', 'energie-5', 'video-lien', 'qualite-1', 'qualite-2', 'qualite-3', 'qualite-4', 'qualite-5', 'glisser', 'statistiques-encre', 'sommeil-encre'];
   root.LogosUI = { ITEMS, GROUPS, READY, render: renderItem, renderAll, kit: { enamel, gold, goldTube, filet, cloud, cloudPath, star4, rr, ramp, sun, hexArr, faceKit, ROSE, CREP, NIGHT, PEARL, INK, FACE, TONE } };
 }(window));
