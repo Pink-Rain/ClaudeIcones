@@ -124,9 +124,7 @@ Essai écarté gardé pour mémoire : recoloration crépuscule pastel (`crepuscu
 planche `planches/moments.png`.
 
 ## Icônes à valider (`icones/ui-a-valider/`)
-Série 2 à valider (journal et lecture) : enregistrer (+ encre), page-precedente / page-suivante, rechercher,
-aujourdhui, filtre-tout / filtre-lucides (+ encre), marque-reve, marque-sommeil, deplier, replier, voir-carte,
-etiquette, compte-lieux / -personnes / -notes. Planche `planches/nouvelles-icones-2.png`.
+Série 2 (journal et lecture) : validée, dans `icones/ui/` et le zip. Planche `planches/nouvelles-icones-2.png`.
 Propositions écartées gardées : qualité en lune endormie (`qualite-lune-*`),
 glisser avec la main (`glisser-main`). Validées : qualité 1-5 (ciel de la nuit), glisser (épingle), énergie, vidéo. Les 28 autres sont validées : `icones/ui/` et zip.
 Page : `moteur/nouvelles.html`, planches `planches/nouvelles-icones*.png`.
