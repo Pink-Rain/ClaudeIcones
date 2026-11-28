@@ -75,7 +75,7 @@ Serif élégante (les maquettes utilisent EB Garamond, OFL, dans `moteur/fonts/`
 | Médaillon de paysage | Moments de la journée | aube, journée, crépuscule, nuit |
 | Piles | Énergie au réveil (1 → 5) | du corail au vert |
 | Météo pastel | Météo du rêve | soleil … arc-en-ciel |
-| Émojis Fluent légèrement désaturés | Humeur | 18 émotions |
+| Émojis Fluent désaturés (× 0,68) | Humeur | 18 émotions |
 | Glyphes or rose | Actions | ajouter, fermer, coché, flèches… |
 
 ## 8. Règles apprises (retours sur les essais)

@@ -115,7 +115,7 @@ tendresse, amour, cool, émerveillement, joie, fou rire, sourire) × 3 familles 
 
 ## Humeur retenue : émojis d'origine (`icones/humeur-fluent/`)
 Les 18 émojis de référence (Microsoft Fluent Emoji 3D, licence MIT : `LICENSE-fluentui-emoji.txt`, à garder
-avec les fichiers), **légèrement désaturés** (saturation × 0,8) : `desature/`, et dans
+avec les fichiers), **légèrement désaturés** (saturation × 0,68) : `desature/`, et dans
 `icones/ui/pret/<taille>/humeur-*.png`. Script : `moteur/desature-fluent.cjs`.
 Essai écarté gardé pour mémoire : recoloration crépuscule pastel (`crepuscule/`, script `moteur/recolor-fluent.cjs`).
 
