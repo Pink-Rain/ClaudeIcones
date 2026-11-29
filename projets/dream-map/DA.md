@@ -66,7 +66,7 @@ le rêve, des étoiles, des lunes et des nuages nacrés.
 Serif élégante (les maquettes utilisent EB Garamond, OFL, dans `moteur/fonts/`) ;
 « GRIMOIRE » en petites capitales très espacées au-dessus de « Dream Map ».
 
-## 7. Familles d'icônes (pour ne pas être redondant)
+## 7. Familles d'icônes (pour ne pas dessiner deux fois le même sens)
 | Famille | Sert à | Exemple |
 |---|---|---|
 | Étoile + nuage | Clarté du rêve (1 → 5) | étoile cachée → étoile éclatante |
@@ -78,8 +78,26 @@ Serif élégante (les maquettes utilisent EB Garamond, OFL, dans `moteur/fonts/`
 | Émojis Fluent désaturés (× 0,68) | Humeur | 18 émotions |
 | Glyphes or rose | Actions | ajouter, fermer, coché, flèches… |
 
-## 8. Règles apprises (retours sur les essais)
-1. **Une idée par icône**, silhouette lisible à 24 px.
+## 8. Réutiliser les icônes : oui, sans demander
+**Une icône sert partout où son sens est le même.** La réutiliser à un autre endroit est voulu, pas une
+exception : pas besoin de demander l'accord. On ne dessine une nouvelle icône que pour un **sens nouveau**
+(ou une version « -encre » quand elle se pose sur l'abricot). Réutilisations déjà validées, par exemple :
+
+| Icône | Aussi utilisée pour |
+|---|---|
+| `compte-lieux` | « Lieux visités » |
+| `compte-personnes` | « Personnes croisées » |
+| `imaginaire` | les tuiles « Imaginaires » (lieux et personnes) |
+| `modifier` | le bouton « ✎ Modifier » des fiches |
+| `lieu-reel`, `imaginaire`, `vehicule`, `personne` | les choix « Nature » des fiches |
+| `lucidite-b-0…5` | la lucidité sur les cartes des rêves (à la place de ◔ ◑ ●) |
+| `qualite-*`, `energie-*`, `humeur-*` | les nuits sur la fiche d'une personne |
+| `sieste` | les « Rêves de sieste » |
+| `le-plus` | « Le plus visité » et « La plus présente » |
+| `lune-crepuscule`, `lune-contour`, `sommeil` | les filtres Rêves, Notes rapides, Sommeils |
+
+## 9. Règles apprises (retours sur les essais)
+1. **Une idée claire par icône**, silhouette lisible à 24 px (ce qui n'empêche pas de la réutiliser, voir §8).
 2. **Jamais de sombre sur sombre** : fond clair → traits encre ; fond sombre → traits crème ou or.
 3. **Pas de textures bruitées** (lave, gaz, givre…) : des aplats lisses en dégradé.
 4. **Exagérer** quand on dessine des visages (yeux, bouche, joues).
@@ -91,13 +109,13 @@ Serif élégante (les maquettes utilisent EB Garamond, OFL, dans `moteur/fonts/`
    « Se connecter avec Google » = le « G » officiel de Google (règles de Google).
 10. Rester mignon et doux : pastels, formes rondes, joues roses.
 
-## 9. Ce qui a été essayé et écarté
+## 10. Ce qui a été essayé et écarté
 Versions plates en SVG (jugées laides), lune or rose de l'en-tête, gros boutons de zoom ronds,
 « Nouveau rêve » trop gros, oreillers pour la qualité, main au doigt levé, émojis redessinés
 (étoiles, nuages, planètes texturées), émojis recolorés en pastel (gardés dans
 `icones/humeur-fluent/crepuscule/` pour mémoire), arc-en-ciel à bandes.
 
-## 10. Livrables et code
+## 11. Livrables et code
 - Zip de livraison : logo + toutes les icônes validées en 8 tailles + `LISEZMOI.txt`.
 - Icônes validées : `icones/ui/pret/<taille>/` (liste `READY` dans `moteur/logos-ui.js`).
 - Humeur : `icones/humeur-fluent/desature/` (licence MIT de Microsoft à garder avec les fichiers).
