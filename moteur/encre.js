@@ -1,7 +1,8 @@
 /* Note Book — l'encre. Fabrique des tracés à la main sous forme de calques SVG (chemin + style).
    Chaque élément a un numéro de tirage : son trait est unique et toujours le même.
    v1 : la base de l'artéfact Note Book (post-it, sceaux, icônes provisoires), mêmes tirages.
-        Depuis : contour « encre » un poil plus marqué, et quatre contours de plus (onde, ruban, aiguille, cartouche).
+        Depuis : contour « encre » un poil plus marqué, et trois contours de plus (onde, ruban, aiguille), des fonds dessinés
+        (grain revu, aquarelle, voile, écolier, sale) et un fond texturé (torchon, via un filtre SVG).
    v2 : la boîte à outils pour dessiner n'importe quoi à la main, sans relief (plus bas). */
 (function (g) {
   'use strict';
@@ -108,21 +109,20 @@
   var STROKE = { amp: 2.1, bow: 3.4, over: 7 };
 
   /* ——— Post-it : contour + fond + détails (ce qu'on a nommé ensemble) ——— */
-  var CONTOURS = { trait: 'Trait', encre: 'Encre', pointille: 'Pointillé', onde: 'Onde', ruban: 'Ruban', aiguille: 'Aiguille', cartouche: 'Cartouche' };
-  var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein' };
+  var CONTOURS = { trait: 'Trait', encre: 'Encre', pointille: 'Pointillé', onde: 'Onde', ruban: 'Ruban', aiguille: 'Aiguille' };
+  var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein', aquarelle: 'Aquarelle', voile: 'Voile', ecolier: 'Écolier', torchon: 'Torchon', sale: 'Sale' };
   var DETAILS = { cafe: 'Café', hachures: 'Hachures' };
 
   function contour(pen, kind, w, h, seed, o) {
     var R = function (sd, wd, op, dash) { handRect(w, h, sd, o).forEach(function (d) { pen.s(d, wd, op, dash); }); };
     if (kind === 'encre') {
-      /* un poil plus marqué que trait : trait principal plus épais, passes et écho plus présents */
+      /* plus marqué que trait : trait principal plus épais, trois passages plus pâles, un écho */
       pen.at('translate(5 6)', function () { handRect(w, h, seed + 40, o).forEach(function (d) { pen.s(d, 1, .18); }); });
-      R(seed, 1.5, .95); R(seed + 7, .95, .5); R(seed + 13, .7, .26);
+      R(seed, 1.5, .95); R(seed + 7, .95, .5); R(seed + 19, .8, .36); R(seed + 13, .7, .26);
     } else if (kind === 'pointille') { R(seed, 1.7, .85, '0.4 5.4'); R(seed + 7, .6, .14); }
     else if (kind === 'onde') contourOnde(pen, w, h, seed);
     else if (kind === 'ruban') contourRuban(pen, w, h, seed);
     else if (kind === 'aiguille') contourAiguille(pen, w, h, seed);
-    else if (kind === 'cartouche') contourCartouche(pen, w, h, seed);
     else { R(seed, 1.35, .92); R(seed + 7, .6, .3); }
   }
 
@@ -179,67 +179,6 @@
     handRect(w, h, seed + 7, B).forEach(function (d) { pen.s(d, .8, .38); });
     handRect(w, h, seed, A).forEach(function (d) { pen.s(d, 1.2, .95); });
   }
-  /* Cartouche : un cadre de carnet de croquis (réf. 17). Le tirage choisit sa forme : carré, rond,
-     un rond autour du carré, ou un seul côté arrondi ; puis des lignes de construction et des petits
-     symboles sur les coins et les côtés, dedans, dehors ou sur le trait. Tout est tracé à la main. */
-  function contourCartouche(pen, w, h, seed) {
-    var r = rng(hash('cartouche' + seed)), pick = function (n) { return Math.floor(r() * n); }, C = [[0, 0], [w, 0], [w, h], [0, h]];
-    var M = { amp: 1.1, bow: 1.6, over: 4, step: 14 }, G = { amp: 1.1, bow: 1.6, over: 2, step: 14 };
-    var NOUT = [[0, -1], [1, 0], [0, 1], [-1, 0]], DIAG = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    var u = r(), forme = u < .3 ? 'carre' : u < .5 ? 'rond' : u < .75 ? 'autour' : 'arrondi';
-    var trace = function (pts, sd, o) { pen.s(handPath(pts, sd, Object.assign({}, M, o)), 1, .92); pen.s(handPath(pts, sd + 7, Object.assign({}, G, o)), .5, .28); };
-    var rr = 0, cote_rond = -1, bosse = 0;
-    if (forme === 'rond') { rr = Math.min(w, h) * (.22 + r() * .14); trace(Formes.rrect(0, 0, w, h, rr), seed, { closed: true }); }
-    else if (forme === 'arrondi') {
-      cote_rond = pick(4); bosse = Math.min(30, dist(C[cote_rond], C[(cote_rond + 1) % 4]) * (.08 + r() * .08));
-      for (var j = 0; j < 4; j++) {
-        if (j === cote_rond) trace(cote(C[j], C[(j + 1) % 4], function (t) { return -bosse * Math.sin(Math.PI * t); }, 6), seed + 11 * (j + 1), { over: 3 });
-        else trace([C[j], C[(j + 1) % 4]], seed + 11 * (j + 1), {});
-      }
-    } else trace(Formes.rect(0, 0, w, h), seed, { closed: true, sharp: true });
-    if (forme === 'autour') {
-      /* le rond passe derrière le carré : ses coins en sortent ; on le trace en un ou deux gestes, avec des trous */
-      var rx = w / 2 + 8 + r() * 16, ry = h / 2 + 10 + r() * 16, E = Formes.ellipse(w / 2, h / 2, rx, ry, 0, r() * TAU, 160);
-      var debut = 0, gestes = 1 + pick(2);
-      for (var g = 0; g < gestes; g++) {
-        var len = Math.floor(160 * (gestes === 1 ? .7 + r() * .2 : .3 + r() * .15)), arc = [];
-        for (var e = 0; e < len; e++) arc.push(E[(debut + e) % 160]);
-        pen.s(handPath(arc, seed + 300 + g, { amp: .9, bow: 1.4, over: 3, step: 14 }), .7, .65);
-        debut += len + 10 + pick(20);
-      }
-    }
-    /* un point sur le cadre : coin (c) ou côté (i, t), là où le trait passe vraiment */
-    var surCote = function (i, t) {
-      var p = mixPt(C[i], C[(i + 1) % 4], t), o = NOUT[i], k = i === cote_rond ? bosse * Math.sin(Math.PI * t) : 0;
-      if (rr) { var lim = rr / dist(C[i], C[(i + 1) % 4]); if (t < lim || t > 1 - lim) t = Math.max(lim, Math.min(1 - lim, t)), p = mixPt(C[i], C[(i + 1) % 4], t); }
-      return { x: p[0] + o[0] * k, y: p[1] + o[1] * k, nx: o[0], ny: o[1] };
-    };
-    var surCoin = function (c) { var d = DIAG[c], k = rr ? rr * (1 - Math.SQRT1_2) : 0; return { x: C[c][0] - d[0] * k, y: C[c][1] - d[1] * k, nx: d[0] * Math.SQRT1_2, ny: d[1] * Math.SQRT1_2 }; };
-    /* lignes de construction : zéro, une ou deux, qui débordent du cadre */
-    var nl = pick(3);
-    for (var l = 0; l < nl; l++) {
-      var li = pick(4), A0 = surCote(li, 0), B0 = surCote(li, 1), ux = B0.x - A0.x, uy = B0.y - A0.y, ll = Math.hypot(ux, uy) || 1, e0 = 12 + r() * 26, e1 = 12 + r() * 26;
-      ux /= ll; uy /= ll;
-      if (rr || li === cote_rond) { var s1 = surCote(li, .5); A0 = { x: s1.x - ux * ll / 2, y: s1.y - uy * ll / 2 }; B0 = { x: s1.x + ux * ll / 2, y: s1.y + uy * ll / 2 }; }
-      pen.s(handLine(A0.x - ux * e0, A0.y - uy * e0, B0.x + ux * e1, B0.y + uy * e1, seed + 400 + l, { amp: .7, bow: 1.1, over: 2 }), .5, .5);
-    }
-    /* les symboles : deux à cinq, chacun posé dedans, dehors ou sur le trait */
-    var nS = 2 + pick(4), SYM = ['carre', 'rond', 'point', 'croix', 'losange', 'cible', 'trainee', 'arc', 'tirets'];
-    for (var q = 0; q < nS; q++) {
-      var P = forme === 'rond' || r() < .5 ? surCote(pick(4), .12 + r() * .76) : surCoin(pick(4));
-      var ou = pick(3), dd = ou === 0 ? 0 : (8 + r() * 9) * (ou === 1 ? 1 : -1), x = P.x + P.nx * dd, y = P.y + P.ny * dd, sd = seed + 500 + q * 17;
-      var kind = SYM[pick(SYM.length)], sz = 1.2 + r() * .6, rot = (r() - .5) * .3;
-      if (kind === 'carre') pen.f(fillPath(Formes.tourner(Formes.rect(x - 3 * sz, y - 3 * sz, 6 * sz, 6 * sz), rot, x, y), sd, { amp: .45, step: 2.5 }));
-      else if (kind === 'losange') pen.f(fillPath(Formes.polygone(x, y, 4.2 * sz, 4, rot - Math.PI / 2), sd, { amp: .4, step: 2.5 }));
-      else if (kind === 'rond') pen.fs(handCircle(x, y, 3.4 * sz, sd, .35, 1.08), 'paper', .8);
-      else if (kind === 'cible') { pen.fs(handCircle(x, y, 4.4 * sz, sd, .4, 1.06), 'paper', .75); pen.tache(x, y, 1.6 * sz, { seed: sd + 1, gouttes: 0, agitation: .12 }); }
-      else if (kind === 'point') pen.tache(x, y, 1.7 * sz, { seed: sd, gouttes: 0, agitation: .14 });
-      else if (kind === 'croix') { var k2 = 4.2 * sz; pen.s(handLine(x - k2, y, x + k2, y, sd, { amp: .35, bow: .4, over: .8 }) + ' ' + handLine(x, y - k2, x, y + k2, sd + 1, { amp: .35, bow: .4, over: .8 }), .7, .8); }
-      else if (kind === 'trainee') { var dir = dd < 0 ? -1 : 1; pen.trainee([x + P.nx * dir * 3, y + P.ny * dir * 3], [x + P.nx * dir * 22, y + P.ny * dir * 22], { n: 4, r0: 1.4, r1: .5, seed: sd }); }
-      else if (kind === 'arc') { var ang = Math.atan2(P.ny, P.nx), ra = 14 + r() * 12; pen.s(curve(wobble(Formes.arc(x, y, ra, ang - .9 - r() * .5, ang + .9 + r() * .5), sd, { amp: .4, step: 6 })), .6, .6, '1.6 3.6'); }
-      else { for (var tk = -1; tk <= 1; tk++) { var tx = x - P.ny * tk * 5, ty = y + P.nx * tk * 5; pen.s(handLine(tx - P.nx * 3, ty - P.ny * 3, tx + P.nx * 3, ty + P.ny * 3, sd + tk + 2, { amp: .25, bow: .3, over: .5 }), .6, .7); } }
-    }
-  }
   function detail(pen, kind, w, h, seed, onInk) {
     var c = onInk ? 'paper' : 'ink';
     if (kind === 'cafe') {
@@ -253,21 +192,135 @@
       for (var j = 0; j < k0; j++) pen.items.push({ d: handLine(w - Lg + j * step, 5, w - 5, Lg - j * step + 5, seed + 60 + j, { amp: .35, bow: .5, over: 1 }), fill: 'none', stroke: c, sw: .8, op: .5, dash: 'none', tf: pen.tf });
     }
   }
+
+  /* ——— Les fonds dessinés. Tout est à l'encre du thème, très dilué ; le tirage décide de tout ——— */
+  /* Une forme molle autour de (cx, cy) : rayons rx, ry, tournée de rot ; rough = agitation du bord. Le tour se referme sans couture. */
+  function blobPts(cx, cy, rx, ry, rot, seed, rough) {
+    var n1 = noise1(seed), n2 = noise1(seed + 7), n3 = noise1(seed + 13), a0 = rng(seed + 2)() * 97, N = Math.max(40, Math.round((rx + ry) * 1.1)), c = Math.cos(rot), s = Math.sin(rot), out = [];
+    for (var i = 0; i < N; i++) {
+      var a = i / N * TAU, t = a / TAU, lp = function (f, k) { return (1 - t) * f(a0 + k * a) + t * f(a0 + k * (a - TAU)); };
+      var k = 1 + rough * lp(n1, 1.3) + rough * .45 * lp(n2, 4.1) + rough * .16 * lp(n3, 13), x = Math.cos(a) * rx * k, y = Math.sin(a) * ry * k;
+      out.push([cx + x * c - y * s, cy + x * s + y * c]);
+    }
+    return orient(out);
+  }
+  var OPQ = function (v) { return Math.round(v * 1000) / 1000; };
+  /* Grain : une poussière d'encre vivante, en amas et en clairières, avec quelques fibres. */
+  function fondGrain(pen, w, h, seed) {
+    var r = rng(hash('grain' + seed)), nz = noise1(hash('grain-amas' + seed)), N = Math.round(w * h / 42), CL = [[.5, .26], [.75, .36], [1.15, .5]], buckets = {};
+    for (var i = 0; i < N; i++) {
+      var x = r() * w, y = r() * h, dens = .35 + .65 * Math.max(0, .5 + nz(x * .02 + y * .031) + .5 * nz(50 + x * .07 - y * .05));
+      if (r() > dens) continue;
+      var c = r() < .78 ? 0 : r() < .8 ? 1 : 2, key = c; (buckets[key] = buckets[key] || []).push('M' + f1(x) + ' ' + f1(y) + 'h.01');
+    }
+    Object.keys(buckets).forEach(function (k) { pen.s(buckets[k].join(''), CL[k][0], CL[k][1]); });
+    var nf = 3 + Math.floor(w * h / 9000);
+    for (var j = 0; j < nf; j++) { var fx = r() * w, fy = r() * h, a = r() * TAU, L = 3 + r() * 6; pen.s(curve([[fx, fy], [fx + Math.cos(a) * L * .5 + (r() - .5) * 2, fy + Math.sin(a) * L * .5 + (r() - .5) * 2], [fx + Math.cos(a) * L, fy + Math.sin(a) * L]]), .35, .3); }
+  }
+  /* Aquarelle : un lavis léger qui couvre presque tout, des taches plus foncées et plus claires qui se mélangent,
+     des bords séchés plus marqués, parfois une fleur (le lavis qui a coulé dans une zone presque sèche), un peu de granulation. */
+  function fondAquarelle(pen, w, h, seed) {
+    var r = rng(hash('aquarelle' + seed)), sd = hash('aq' + seed), m = 3;
+    /* une tache molle : trois voiles empilés de plus en plus petits (le pigment se dépose plus au centre), bord séché parfois */
+    var tache = function (cx, cy, rx, ry, rot, sdd, rough, op, bord) {
+      rx = Math.min(rx, cx - m, w - m - cx); ry = Math.min(ry, cy - m, h - m - cy);
+      if (rx < 6 || ry < 6) return null;
+      var pts = blobPts(cx, cy, rx, ry, rot, sdd, rough);
+      [1, .86, .7].forEach(function (k, i) { pen.f(curve(i ? blobPts(cx + (r() - .5) * rx * .12, cy + (r() - .5) * ry * .12, rx * k, ry * k, rot + (r() - .5) * .3, sdd + 3 * i, rough * 1.1) : pts, true), OPQ(op * (i ? .55 : 1))); });
+      if (bord) { var d = curve(pts, true); pen.s(d, .45 + r() * .4, OPQ(.08 + r() * .08)); if (r() < .5) pen.s(curve(blobPts(cx, cy, rx * .995, ry * .995, rot, sdd + 1, rough), true), .35, OPQ(.06 + r() * .05)); }
+      return pts;
+    };
+    /* le lavis de fond : presque tout le post-it, sans en sortir, bords qui ondulent et laissent un peu de papier */
+    var lavis = tache(w / 2, h / 2, w / 2 - m - r() * 6, h / 2 - m - r() * 5, (r() - .5) * .04, sd, .07, .045 + r() * .03, r() < .7) || [];
+    var nt = 3 + Math.floor(r() * 4);
+    for (var k = 0; k < nt; k++) {
+      var rx = w * (.08 + r() * .2), ry = h * (.14 + r() * .26), cx = w * (.12 + r() * .76), cy = h * (.18 + r() * .64);
+      tache(cx, cy, rx, ry, (r() - .5) * 1.2, sd + 31 * (k + 1), .18 + r() * .14, .03 + r() * .06, r() < .55);
+    }
+    /* éclaircis : du pigment repris au pinceau humide */
+    var nc = 1 + Math.floor(r() * 2);
+    for (var q = 0; q < nc; q++) {
+      var ex = w * (.2 + r() * .6), ey = h * (.25 + r() * .5), erx = Math.min(w * (.05 + r() * .09), ex - m, w - m - ex), ery = Math.min(h * (.08 + r() * .12), ey - m, h - m - ey);
+      if (erx > 4 && ery > 4) pen.gomme(function () { pen.f(curve(blobPts(ex, ey, erx, ery, r() * 3, sd + 500 + q, .25), true), OPQ(.2 + r() * .2)); });
+    }
+    /* une fleur : le lavis a coulé dans une zone presque sèche, bord en chou-fleur */
+    if (r() < .6) {
+      var fx = w * (.25 + r() * .5), fy = h * (.3 + r() * .4), fr = Math.min(w, h) * (.1 + r() * .08);
+      var fl = tache(fx, fy, fr, fr * (.8 + r() * .3), r() * 3, sd + 700, .38, .02 + r() * .02, false);
+      if (fl) pen.s(curve(fl, true), .55, OPQ(.14 + r() * .08));
+    }
+    /* granulation : quelques grains de pigment dans le lavis */
+    var gr = []; for (var g = 0; g < w * h / 220; g++) { var gx = r() * w, gy = r() * h; if (Formes.dedans(lavis, gx, gy)) gr.push('M' + f1(gx) + ' ' + f1(gy) + 'h.01'); }
+    if (gr.length) pen.s(gr.join(''), .55, .13);
+  }
+  /* Voile (réf. 7u) : des bandes translucides qui ondulent autour d'une même ligne, comme des enveloppes de son superposées. */
+  function fondVoile(pen, w, h, seed) {
+    var r = rng(hash('voile' + seed)), cy = h * (.42 + r() * .16), nb = 4 + Math.floor(r() * 3), tilt = (r() - .5) * h * .12;
+    for (var k = 0; k < nb; k++) {
+      var cent = k === nb - 1, A = h * (cent ? .05 + r() * .05 : .14 + r() * .3), B = h * (cent ? .05 + r() * .05 : .12 + r() * .3), P = 26 + r() * 60, ph = r() * TAU, ph2 = r() * TAU;
+      var nz = noise1(hash('voile' + seed + '-' + k)), top = [], bot = [], n = Math.ceil(w / 4);
+      for (var i = 0; i <= n; i++) {
+        var t = i / n, x = t * w, env = Math.pow(Math.sin(Math.PI * (.04 + t * .92)), .35), m = .55 + .45 * nz(x * .02), y0 = cy + tilt * (t - .5);
+        top.push([x, Math.max(4, y0 - env * A * m * (.6 + .4 * Math.sin(TAU * x / P + ph)))]);
+        bot.push([x, Math.min(h - 4, y0 + env * B * m * (.6 + .4 * Math.sin(TAU * x / (P * 1.13) + ph2)))]);
+      }
+      pen.f(curve(orient(top.concat(bot.reverse())), true), OPQ(cent ? .1 + r() * .04 : .04 + r() * .04));
+    }
+  }
+  /* Écolier : des lignes tracées à la main, à l'horizontale, calées sous les lignes de texte ; parfois une marge. */
+  function fondEcolier(pen, w, h, seed, o) {
+    var r = rng(hash('ecolier' + seed)), gap = (o && o.interligne) || 24.65, y = (o && o.premiere) || 40, k = 0, L = { amp: .7, bow: 1.3, over: 2 };
+    for (; y < h - 7; y += gap, k++) { var x0 = 5 + r() * 9, x1 = w - 5 - r() * 9; pen.s(handLine(x0, y + (r() - .5) * 1.2, x1, y + (r() - .5) * 1.2, hash('ligne' + seed + '-' + k), L), .6, OPQ(.18 + r() * .08)); }
+    if (r() < .5) { var mx = 11 + r() * 4; pen.s(handLine(mx, 5 + r() * 6, mx + (r() - .5) * 1.5, h - 5 - r() * 6, hash('marge' + seed), L), .6, .16); }
+  }
+  /* Sale : quelques taches légères, de toutes les formes : auréole, tache étalée, coup de pinceau sec, goutte tombée. */
+  function fondSale(pen, w, h, seed) {
+    var r = rng(hash('sale' + seed)), n = 2 + Math.floor(r() * 3), KINDS = ['aureole', 'etale', 'pinceau', 'goutte'];
+    for (var k = 0; k < n; k++) {
+      var kind = KINDS[Math.floor(r() * 4)], sd = hash('sale' + seed + '-' + k), cx = w * (.12 + r() * .76), cy = h * (.15 + r() * .7);
+      if (kind === 'aureole') {
+        var ra = Math.min(w, h) * (.12 + r() * .14), d = curve(blobPts(cx, cy, ra, ra * (.85 + r() * .25), r() * 3, sd, .08), true);
+        pen.f(d, OPQ(.025 + r() * .03)); pen.s(d, .6 + r() * .6, OPQ(.08 + r() * .08));
+      } else if (kind === 'etale') {
+        var a = r() * TAU, L = Math.min(w, h) * (.3 + r() * .3), ex = Math.cos(a), ey = Math.sin(a);
+        pen.f(curve(blobPts(cx, cy, L / 2, L * (.12 + r() * .1), a, sd, .22), true), OPQ(.04 + r() * .04));
+        for (var j = 0; j < 4; j++) { var o2 = (r() - .5) * L * .2; pen.plume([[cx - ex * L * .45 - ey * o2, cy - ey * L * .45 + ex * o2], [cx + ex * L * (.3 + r() * .3) - ey * o2, cy + ey * L * (.3 + r() * .3) + ex * o2]], { seed: sd + 10 + j, w: 1 + r() * 2, taper: [.1, .7], op: OPQ(.04 + r() * .04), amp: 1, step: 12 }); }
+      } else if (kind === 'pinceau') {
+        var b = (r() - .5) * .6, Lp = w * (.25 + r() * .35), x0 = Math.max(6, cx - Lp / 2), x1 = Math.min(w - 6, cx + Lp / 2), nf = 6 + Math.floor(r() * 6), lg = 8 + r() * 10;
+        for (var f = 0; f < nf; f++) { var off = (f / (nf - 1) - .5) * lg, st = x0 + r() * Lp * .15, en = x1 - r() * Lp * .3; if (r() < .25) continue; pen.plume(Formes.tourner([[st, cy + off], [(st + en) / 2, cy + off + (r() - .5) * 2], [en, cy + off]], b, cx, cy), { seed: sd + 30 + f, w: .8 + r() * 1.6, taper: [.05, .5 + r() * .4], pressure: .5, op: OPQ(.06 + r() * .06), amp: .6, step: 14 }); }
+      } else {
+        var rg = 2.5 + r() * 4; pen.tache(cx, cy, rg, { seed: sd, gouttes: 2 + Math.floor(r() * 3), agitation: .16, op: OPQ(.1 + r() * .08) });
+      }
+    }
+  }
+  /* Torchon : la texture épaisse d'un papier aquarelle. Ce n'est pas un tracé : c'est un filtre SVG (relief de la
+     fibre éclairé de biais), que les planches posent sous les calques. On ne garde que l'ombre, à l'encre du thème. */
+  function torchon(seed, T) {
+    var n = parseInt(T.ink.slice(1), 16), c = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map(function (v) { return v.toFixed(3); });
+    return { freq: '0.07 0.075', oct: 4, seed: hash('torchon' + seed) % 1000, relief: 1.8, elev: 55, op: .5,
+      m: '0 0 0 0 ' + c[0] + ' 0 0 0 0 ' + c[1] + ' 0 0 0 0 ' + c[2] + ' -2.4 0 0 0 1.93' };
+  }
+  var FOND_DESSIN = { grain: fondGrain, aquarelle: fondAquarelle, voile: fondVoile, ecolier: fondEcolier, sale: fondSale };
   /* Un post-it complet. P = marge autour pour les traits qui dépassent. */
   function note(look, w, h, seed, theme, P) {
     P = P == null ? 40 : P;
-    var pen = new Pen(), onInk = look.fond === 'plein', det = look.details || [];
+    var pen = new Pen(), onInk = look.fond === 'plein', det = look.details || [], T = THEMES[theme] || THEMES.papier;
     if (onInk) pen.f(handBlob(w, h, seed, STROKE.amp * 1.2));
+    else if (FOND_DESSIN[look.fond]) FOND_DESSIN[look.fond](pen, w, h, seed, look);
     if (det.indexOf('cafe') >= 0) detail(pen, 'cafe', w, h, seed, onInk);
     contour(pen, look.contour, w, h, seed, STROKE);
     if (det.indexOf('hachures') >= 0) detail(pen, 'hachures', w, h, seed, onInk);
-    var T = THEMES[theme] || THEMES.papier;
     return {
-      layers: pen.layers(theme), grain: look.fond === 'grain', onInk: onInk,
+      layers: pen.layers(theme), onInk: onInk,
+      /* l'ancien grain (filtre de bruit) est remplacé par le grain dessiné : grain est toujours faux,
+         et gm rend le filtre transparent là où une planche le pose encore sans condition */
+      grain: false, gm: GM_VIDE,
+      tex: look.fond === 'torchon' ? torchon(seed, T) : null,
       vb: (-P) + ' ' + (-P) + ' ' + (w + 2 * P) + ' ' + (h + 2 * P), bw: w + 2 * P, bh: h + 2 * P, off: -P,
-      text: onInk ? T.paper : T.ink, gm: grainMatrix(onInk ? T.paper : T.ink)
+      text: onInk ? T.paper : T.ink
     };
   }
+  var GM_VIDE = '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0';
   function grainMatrix(hex) {
     var n = parseInt(hex.slice(1), 16), r = ((n >> 16) & 255) / 255, gg = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
     return '0 0 0 0 ' + r.toFixed(3) + ' 0 0 0 0 ' + gg.toFixed(3) + ' 0 0 0 0 ' + b.toFixed(3) + ' 1.6 0 0 0 -0.72';
@@ -504,7 +557,7 @@
      « vivant » et « encre » reprennent exactement les contours validés des post-it. */
   var STYLES = {
     vivant: { amp: 2.1, bow: 3.4, over: 7, step: 22, passes: [[1.35, .92], [.6, .3]] },
-    encre: { amp: 2.1, bow: 3.4, over: 7, step: 22, passes: [[1.5, .95], [.95, .5], [.7, .26]], echo: [5, 6], echoW: 1, echoOp: .18 },
+    encre: { amp: 2.1, bow: 3.4, over: 7, step: 22, passes: [[1.5, .95], [.95, .5], [.7, .26], [.8, .36]], echo: [5, 6], echoW: 1, echoOp: .18 },
     pointille: { amp: 2.1, bow: 3.4, over: 7, step: 22, passes: [[1.7, .85, '0.4 5.4'], [.6, .14]] },
     fin: { amp: 1.2, bow: 2, over: 4, step: 18, passes: [[.6, .75]] },
     icone: { amp: .45, bow: .6, over: .9, step: 5, passes: [[1.5, .95]] },

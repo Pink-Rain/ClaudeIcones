@@ -42,7 +42,8 @@ Dessin à la main, à plat, sans relief : une encre, un papier (thèmes Papier, 
 Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des artboards Note Book.
 - **v1** : la base de l'artéfact Note Book (post-it, sceaux, icônes provisoires, autocollants, cases).
   C'est ce fichier qui tourne dans l'artéfact. Contours de post-it : trait, encre (un poil plus marqué
-  depuis le 30/11), pointillé, onde, ruban, aiguille, cartouche ; tout ce qui varie vient du tirage du post-it.
+  depuis le 30/11), pointillé, onde, ruban, aiguille ; fonds : aucun, grain (dessiné), plein, aquarelle, voile, écolier,
+  torchon (filtre SVG, rendu par `note().tex`), sale ; tout ce qui varie vient du tirage du post-it.
 - **v2** : la boîte à outils. Chaque tracé a sa graine, toujours le même trait.
   - Formes (`Encre.Formes`) : ligne, rect, rrect, cercle, ellipse, arc, bézier, polygone, étoile, spirale, vague.
   - Stylo : `trait` / `forme` / `ligne` / `cercle` / `ellipse` (styles `vivant`, `encre`, `pointille`
