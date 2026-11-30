@@ -53,8 +53,9 @@ Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des art
     `coulure`, `trainee` (points qui grossissent), `noeud` (plein, creux, double), `faisceau` (fils qui
     s'accumulent), `anneaux`, `onde`, `gomme` (réserver du papier), `echo` (fantôme décalé).
   - Gravure (`Encre.Gravures`) : le burin, des tailles parallèles qui suivent la forme et s'épaississent dans l'ombre
-    (`profil`, `ruban`, `Corps`, `pen.graver`, `pen.graverTravers`, `pen.bord`, `pen.reserve`). Premiers sujets : `baleine`,
-    `homme` (d'après l'homme de Vitruve) ; abstraits : `rose`, `galaxie`, `orbites`, `encrier`.
+    (`profil`, `ruban`, `Corps`, `pen.graver`, `pen.graverTravers`, `pen.bord`, `pen.reserve`, `sphere`).
+    La banque : `Encre.ILLUSTRATIONS` (30 dessins, `dessin(pen, x, y, S, tirage, vertical)` dans un carré de côté S),
+    rangés par `Encre.FAMILLES_ILLUS` : animaux, ciel et espace, livres, encre et ornements, d'après les images 3 et 15.
   - Menu d'un livre (images 17, 10, 15, 16) : `Encre.menuPlan(chapitres, o)` (les positions des boîtes) et
     `Encre.menuDecor(pen, plan)` (l'axe, un dessin par chapitre, cadres, nœuds, cercles en pointillé, poussière d'encre).
     Le décor vient du tirage de chaque chapitre : fixe, il ne change que quand on ajoute un chapitre.
