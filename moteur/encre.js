@@ -1887,6 +1887,153 @@
     [[[32, 8], [29, 5]], [[52, 8], [55, 5]], [[42, 1], [42, -3]]].forEach(function (t, k) { ligneMain(pen, t, sd + 95 + k, .5); });
   }
 
+
+  /* ═════════════════════ Ornements : d'après la planche de recherche (1, 2, 5, 8, 9, 11, 12) ═════════════════════ */
+  var angDiff = function (a, b) { return ((a - b) % TAU + 3 * Math.PI) % TAU - Math.PI; };
+  /* 1 · Anneaux sonores : des bandes d'anneaux en traits très fins, qui se déchirent par endroits comme un son */
+  function ornAnneaux(pen, sd, v) {
+    var r = rng(hash('ornanneaux' + sd + '-' + v)), c = 80, N = 280, bursts = [], nb = v === 2 ? 2 : v === 1 ? 4 : 3;
+    for (var k = 0; k < nb; k++) bursts.push([r() * TAU, .2 + r() * .4, (v === 2 ? 10 : 4) + r() * 6]);
+    var bands = v === 3 ? [[36, 7], [50, 9], [61, 5]] : [[28, 6], [40, 8], [52, 10], [63, 7]], a0 = v === 3 ? r() * TAU : 0, span = v === 3 ? TAU * .8 : TAU;
+    bands.forEach(function (b, bi) {
+      for (var j = 0; j < b[1]; j++) {
+        var n1 = noise1(hash('an' + sd + v + bi + '-' + j)), n2 = noise1(hash('aj' + sd + v + bi + '-' + j)), rr = b[0] + (j - b[1] / 2) * 1.05 + (r() - .5) * .8, pts = [];
+        for (var i = 0; i <= N; i++) {
+          var a = a0 + span * i / N, d = 1.3 * n1(i * .06);
+          bursts.forEach(function (bu) { var da = angDiff(a, bu[0]); if (Math.abs(da) < bu[1]) d += bu[2] * Math.pow(Math.cos(da / bu[1] * Math.PI / 2), 2) * (.35 + .65 * Math.abs(n2(i * .9))) * (bi + 1) / bands.length; });
+          pts.push([c + Math.cos(a) * (rr + d), c + Math.sin(a) * (rr + d)]);
+        }
+        var op = OPQ(.25 + r() * .6), w = .3 + r() * .35;
+        if (v === 3) pen.plume(pts, { seed: sd + 31 * bi + j, w: w * 2.2, taper: [.18, .18], tip: .05, amp: 0, step: 3, op: op });
+        else pen.s(curve(pts.slice(0, -1), true), w, op);
+      }
+    });
+  }
+  /* 2 · Cercles liés : des cercles fins qui se croisent ; là où ils se croisent, un nœud */
+  function ornCercles(pen, sd, v) {
+    var r = rng(hash('orncercles' + sd + '-' + v)), C = [], k;
+    if (v === 1) for (k = 0; k < 8; k++) { var a = r() * TAU, d = r() * 34; C.push([80 + Math.cos(a) * d, 80 + Math.sin(a) * d, 15 + r() * 15]); }
+    else if (v === 2) for (k = 0; k < 7; k++) C.push([26 + k * 18 + (r() - .5) * 6, 134 - k * 18 + (r() - .5) * 6, 13 + r() * 9]);
+    else { for (k = 0; k < 4; k++) C.push([40 + r() * 80, 40 + r() * 80, 26 + r() * 18]); for (k = 0; k < 3; k++) C.push([30 + r() * 100, 30 + r() * 100, 8 + r() * 6]); }
+    C.forEach(function (c, i) {
+      var part = r() < .3, a0 = r() * TAU, P = part ? Formes.arc(c[0], c[1], c[2], a0, a0 + TAU * (.55 + r() * .3), 60) : Formes.cercle(c[0], c[1], c[2], a0);
+      pen.s(handPath(P, sd + i, { amp: .25, bow: .3, over: part ? 1 : 0, step: 6, closed: !part }), .55, .85);
+      if (r() < .5) pen.at('translate(' + ((r() - .5) * 3).toFixed(2) + ' ' + ((r() - .5) * 3).toFixed(2) + ')', function () { pen.s(handPath(Formes.arc(c[0], c[1], c[2] * (1 + (r() - .5) * .06), a0 + 1, a0 + 1 + TAU * (.3 + r() * .4), 40), sd + 100 + i, { amp: .4, bow: .4, step: 6 }), .45, .25); });
+    });
+    for (var i = 0; i < C.length; i++) for (var j = i + 1; j < C.length; j++) {
+      var A = C[i], Bc = C[j], dd = dist(A, Bc); if (dd > A[2] + Bc[2] || dd < Math.abs(A[2] - Bc[2]) || dd < 1) continue;
+      var aa = (A[2] * A[2] - Bc[2] * Bc[2] + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(0, A[2] * A[2] - aa * aa)), ux = (Bc[0] - A[0]) / dd, uy = (Bc[1] - A[1]) / dd;
+      [1, -1].forEach(function (sg) { var x = A[0] + ux * aa - uy * hh * sg, y = A[1] + uy * aa + ux * hh * sg; if (x < 4 || y < 4 || x > 156 || y > 156) return; pen.remplir(Formes.ellipse(x, y, 2.4, 1.1, Math.atan2(uy, ux) + Math.PI / 2), { seed: sd + 300 + i * 20 + j, amp: .08, step: 1.5 }); });
+    }
+  }
+  /* 8 · Réseau : des lignes fines qui avancent, bifurquent, se ramifient ; un nœud à chaque fourche */
+  function ornReseau(pen, sd, v) {
+    var r = rng(hash('ornreseau' + sd + '-' + v)), W = 110, H = 200, n = 0;
+    function branche(x, y, a, L, depth, wd, cap) {
+      if (cap == null) cap = v === 3 ? a : Math.PI / 2;
+      var pts = [[x, y]], m = Math.max(3, Math.round(L / 5));
+      for (var i = 0; i < m; i++) {
+        a += (r() - .5) * .55 + angDiff(cap, a) * (depth ? .06 : .14); x += Math.cos(a) * L / m; y += Math.sin(a) * L / m;
+        if (x < 4 || x > W - 4) { a = Math.PI - a; x = Math.max(4, Math.min(W - 4, x)); }
+        if (y < 3 || y > H - 3) break;
+        pts.push([x, y]);
+        if (depth < 4 && r() < (v === 2 ? .19 : .15)) { pen.dot(x, y, .5 + r() * .7); branche(x, y, a + (r() < .5 ? 1 : -1) * (.5 + r() * .9), L * (.3 + r() * .4), depth + 1, wd * .7, v === 3 ? cap : Math.PI / 2); }
+      }
+      if (pts.length > 1) pen.trait(pts, { seed: sd + n++, amp: .35, bow: .4, over: .5, step: 5, passes: [[wd, OPQ(.6 + .35 * wd)]] });
+      if (r() < .35) pen.dot(x, y, .5 + r() * .5);
+    }
+    if (v === 1) { branche(55, 4, Math.PI / 2, 190, 0, 1); branche(40, 30, Math.PI / 2 + .1, 150, 1, .7); branche(70, 60, Math.PI / 2 - .1, 120, 1, .7); pen.tache(48, 190, 3.5, { seed: sd + 900, gouttes: 3, agitation: .2 }); }
+    else if (v === 2) { pen.tache(55, 30, 4.5, { seed: sd + 900, gouttes: 4, agitation: .2 }); for (var k = 0; k < 5; k++) branche(55, 32, Math.PI / 2 + (k - 2) * .38, 70 + r() * 90, 0, .85); }
+    else for (var k2 = 0; k2 < 3; k2++) { branche(4 + r() * 20, 20 + k2 * 70, -.2 + r() * .4, 110, 0, .8); branche(W - 4 - r() * 20, 50 + k2 * 60, Math.PI + (r() - .5) * .4, 100, 1, .6); }
+  }
+  /* 9 · Sceau technique : des arcs concentriques, des points en traînée, une longue pointe, des coulures */
+  function ornSceau(pen, sd, v) {
+    var r = rng(hash('ornsceau' + sd + '-' + v));
+    function sceau(cx, cy, k, s0) {
+      [14, 20, 27, 33, 40, 48].forEach(function (R, i) {
+        R *= k; var n = 1 + Math.floor(r() * 3);
+        for (var j = 0; j < n; j++) {
+          var a0 = r() * TAU, sp = .6 + r() * 2.2, P = Formes.arc(cx, cy, R, a0, a0 + sp, Math.max(8, Math.round(sp * R / 3))), t = r();
+          if (t < .25) pen.plume(P, { seed: s0 + i * 10 + j, w: 2.6 * k, taper: [.05, .05], tip: .8, amp: .1, step: 4 });
+          else if (t < .45) pen.s(handPath(P, s0 + i * 10 + j, { amp: .15, step: 4 }), .9, .9, '.6 3');
+          else pen.s(handPath(P, s0 + i * 10 + j, { amp: .2, bow: .2, over: .6, step: 4 }), .6 + r() * .5, .85);
+        }
+      });
+      pen.dot(cx, cy, 1.6 * k);
+      for (var q = 0; q < 3; q++) { var b = r() * TAU, R2 = (30 + r() * 15) * k; pen.remplir(Formes.tourner(Formes.rect(cx + Math.cos(b) * R2 - 1.6, cy + Math.sin(b) * R2 - 1.6, 3.2, 3.2), b, cx + Math.cos(b) * R2, cy + Math.sin(b) * R2), { seed: s0 + 200 + q, amp: .05, step: 1.5 }); }
+      var tb = -Math.PI / 2 + (r() - .5) * 1.4; pen.trainee([cx + Math.cos(tb) * 50 * k, cy + Math.sin(tb) * 50 * k], [cx + Math.cos(tb) * 72 * k, cy + Math.sin(tb) * 72 * k], { n: 6, r0: 2.2 * k, r1: .6, seed: s0 + 300 });
+    }
+    if (v === 1) { sceau(80, 80, 1, sd); var a = -Math.PI / 4 + (r() - .5) * .3; pen.plume([[80 - Math.cos(a) * 30, 80 - Math.sin(a) * 30], [80 + Math.cos(a) * 76, 80 + Math.sin(a) * 76]], { seed: sd + 900, w: 1.4, taper: [.3, .6], tip: .05, amp: .1, step: 10 }); }
+    else if (v === 2) { sceau(78, 64, .95, sd); pen.plume([[84, 2], [83, 60], [84, 150]], { seed: sd + 900, w: 1.6, taper: [.3, .5], tip: .05, amp: .15, step: 10 }); pen.coulure(66, 104, 40, { seed: sd + 901, w: 2 }); pen.coulure(96, 100, 28, { seed: sd + 902, w: 1.5, goutte: true }); }
+    else { sceau(58, 98, .7, sd); sceau(104, 52, .62, sd + 500); pen.plume([[40, 150], [128, 16]], { seed: sd + 900, w: 1, taper: [.4, .4], tip: .05, amp: .1, step: 10 }); }
+  }
+  /* 12 · Courbes de niveau : un relief imaginaire, tracé ligne à ligne, quelques courbes maîtresses plus appuyées */
+  function ornTopo(pen, sd, v) {
+    var P1 = perlin(hash('topo1' + sd + v)), P2 = perlin(hash('topo2' + sd + v)), W = 120, H = 200, pas = 2.2, gw = Math.ceil(W / pas) + 1, gh = Math.ceil(H / pas) + 1, F = new Float32Array(gw * gh), M = new Uint8Array(gw * gh), N3 = perlin(hash('topo3' + sd + v));
+    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) {
+      var x = i * pas, y = j * pas, o = j * gw + i;
+      F[o] = fbm(P1, x * .022, y * .022, 4) + .3 * fbm(P2, x * .06, y * .06, 2);
+      var e = 3 * fbm(N3, x * .05, y * .05, 2), inside;
+      if (v === 1) inside = x > 8 + e && x < W - 8 + e && y > 8 + e && y < H - 8 + e;
+      else if (v === 2) inside = Math.hypot((x - 60) / 52, (y - 100) / 70) + e * .02 < 1;
+      else inside = Math.abs(x - 60 - 26 * Math.sin(y * .045)) < 34 + e;
+      M[o] = inside ? 1 : 0;
+    }
+    var levels = 18, seg = function (a, b, va, vb, L) { var t = (L - va) / (vb - va); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+    for (var l = 0; l < levels; l++) {
+      var L = -.5 + l / (levels - 1), d = [];
+      for (j = 0; j < gh - 1; j++) for (i = 0; i < gw - 1; i++) {
+        var o0 = j * gw + i; if (!(M[o0] && M[o0 + 1] && M[o0 + gw] && M[o0 + gw + 1])) continue;
+        var p = [[i * pas, j * pas], [(i + 1) * pas, j * pas], [(i + 1) * pas, (j + 1) * pas], [i * pas, (j + 1) * pas]], vv = [F[o0], F[o0 + 1], F[o0 + gw + 1], F[o0 + gw]], pts = [];
+        for (var k = 0; k < 4; k++) { var k2 = (k + 1) % 4; if ((vv[k] < L) !== (vv[k2] < L)) pts.push(seg(p[k], p[k2], vv[k], vv[k2], L)); }
+        if (pts.length >= 2) d.push('M' + f1(pts[0][0]) + ' ' + f1(pts[0][1]) + 'L' + f1(pts[1][0]) + ' ' + f1(pts[1][1]));
+        if (pts.length === 4) d.push('M' + f1(pts[2][0]) + ' ' + f1(pts[2][1]) + 'L' + f1(pts[3][0]) + ' ' + f1(pts[3][1]));
+      }
+      if (d.length) pen.s(d.join(''), l % 5 === 2 ? 1.1 : .5, l % 5 === 2 ? .95 : .8);
+    }
+  }
+  /* 5 · Lavis : une bande d'encre très diluée, en couches qui se superposent, avec ses veines plus sombres */
+  function matLavis(A, W, H, s, seed, w, h, o) {
+    var v = o.version, r = rng(hash('lavis' + seed + '-' + v)), g = grainField(W, H, r), N1 = perlin(seed + 211), N2 = perlin(seed + 212), N3 = perlin(seed + 213), N4 = perlin(seed + 214), N5 = perlin(seed + 215), ph = r() * 6;
+    var cw = function (px, py) { return [px + 22 * fbm(N1, px * .012, py * .012, 3), py + 22 * fbm(N1, px * .012 + 7, py * .012 + 3, 3)]; };
+    var pos = function (px, py) {
+      if (v === 1) return [px, py - (h / 2 + h * .2 * Math.sin(px / w * TAU * .8 + ph))];
+      if (v === 2) { var u = (px - w / 2) * .89 + (py - h / 2) * .45, t = -(px - w / 2) * .45 + (py - h / 2) * .89; return [u + w / 2, t]; }
+      return [px, Math.hypot((px - w / 2) / 2.2, py - h / 2) - h * .1];
+    };
+    var th = h * (v === 3 ? .34 : .3), Lay = 7;
+    var F = grille(W, H, s, 2, function (px, py) {
+      var q = cw(px, py), P = pos(q[0], q[1]), a = 0, fin = sst(0, 18, Math.min(P[0], w - P[0]) + (v === 3 ? 999 : 0));
+      for (var L = 0; L < Lay; L++) { var off = fbm(N2, q[0] * .02 + L * 3.1, q[1] * .02, 3) * th * .9, wd = th * (.45 + .4 * fbm(N3, q[0] * .015 + L, q[1] * .015, 2)), dd = Math.abs(P[1] - off); a = 1 - (1 - a) * (1 - (.06 * sst(wd + 2, wd - 2, dd) + .09 * Math.exp(-Math.abs(dd - wd) / .9)) * fin); }
+      var vein = 1 - Math.abs(fbm(N4, q[0] * .03, q[1] * .03, 4)) * 9, core = sst(th * 1.3, th * .2, Math.abs(P[1])) * fin;
+      return Math.min(.9, a + .5 * sst(.8, 1, vein) * core + .14 * sst(.3, .65, fbm(N5, q[0] * .014, q[1] * .014, 3)) * core);
+    });
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var i = y * W + x, f = F(x, y); A[i] = Math.max(0, f * (1 + .25 * g[i])); }
+  }
+  /* 11 · Encre dans l'eau : des volutes denses qui roulent, et leurs filaments */
+  function matEau(A, W, H, s, seed, w, h, o) {
+    var v = o.version, r = rng(hash('eau' + seed + '-' + v)), g = grainField(W, H, r), N1 = perlin(seed + 221), N2 = perlin(seed + 222), N3 = perlin(seed + 223), N4 = perlin(seed + 224), N5 = perlin(seed + 225);
+    var cw = function (px, py) { return [px + 30 * fbm(N1, px * .014, py * .014, 3), py + 30 * fbm(N1, px * .014 + 5, py * .014 + 9, 3)]; };
+    var masque = function (q) {
+      if (v === 2) return sst(1.15, .35, Math.hypot((q[0] - w / 2) / 50, (q[1] - h * .48) / 58) + .35 * fbm(N2, q[0] * .03, q[1] * .03, 3));
+      var m = 0, cols = v === 3 ? [[-1, .6], [1, 1.4]] : [[0, 1]];
+      cols.forEach(function (c) { var cx = w / 2 + c[0] * 26 + 20 * fbm(N5, q[1] * .012 + c[1] * 4, c[1], 2), larg = 6 + q[1] * (v === 3 ? .13 : .2); m = Math.max(m, sst(1.1, .35, Math.abs(q[0] - cx) / larg + .4 * fbm(N2, q[0] * .03, q[1] * .03, 3)) * sst(0, 20, q[1])); });
+      return m;
+    };
+    var F = grille(W, H, s, 2, function (px, py) {
+      var q = cw(px, py), m = masque(q), D = fbm(N3, q[0] * .028, q[1] * .028, 5), rid = 1 - Math.abs(fbm(N4, q[0] * .05, q[1] * .05, 4)) * 10;
+      var D2 = fbm(N5, q[0] * .06, q[1] * .06, 3), coeur = sst(.25, .62, D + m - .52 + .2 * D2) * .9, volute = sst(.45, .9, 1 - Math.abs(D * 2.2 + D2)) * m * .45, voile = (.1 + .22 * sst(-.2, .4, D2)) * sst(-.4, .25, D) * m, dense = Math.max(coeur, volute);
+      return Math.min(.97, dense + voile * (1 - dense));
+    });
+    var M = grille(W, H, s, 2, function (px, py) { return masque(cw(px, py)); });
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var i = y * W + x, m2 = M(x, y), f = 0;
+      if (m2 > .02) { var q = cw(x / s, y / s), rid = 1 - Math.abs(fbm(N4, q[0] * .05, q[1] * .05, 4)) * 10; f = sst(.8, 1, rid) * sst(.02, .4, m2) * .75; }
+      var b = F(x, y); A[i] = Math.max(0, Math.max(b, f * (1 - b)) * (1 + .15 * g[i]));
+    }
+  }
+  MATIERES.lavis = matLavis; MATIERES.eau = matEau;
+
   /* ——— le catalogue ——— */
   var AUTOS = {}, AUTO_ORDRE = [];
   function auto(id, famille, nom, w, h, rendu, groupe) { AUTOS[id] = { id: id, famille: famille, groupe: groupe || famille, nom: nom, w: w, h: h, rendu: rendu }; AUTO_ORDRE.push(id); }
@@ -1926,10 +2073,20 @@
   ].forEach(function (q) { auto('illu-' + q[0], 'illustrations', q[1], 120, 120, { dessin: q[2] }); });
   [['etoiles', 'Guirlande d’étoiles', illuGuirlandeEtoiles], ['boules', 'Guirlande de boules', illuGuirlandeBoules], ['ampoules', 'Guirlande d’ampoules', illuGuirlandeAmpoules]]
     .forEach(function (q) { auto('guirlande-' + q[0], 'illustrations', q[1], 200, 80, { dessin: q[2] }, 'guirlandes'); });
-  [['v', 'Signe V', illuMainV], ['doigt', 'Doigt d’honneur', illuMainDoigt], ['pouce-haut', 'Pouce levé', illuMainPouce], ['pouce-bas', 'Pouce baissé', function (p, s) { p.at('rotate(180 60 64)', function () { illuMainPouce(p, s); }); }],
-   ['ok', 'OK', illuMainOk], ['coeur-mains', 'Cœur avec les mains', illuMainsCoeur], ['coeur-doigts', 'Petit cœur des doigts', illuMainCoeurDoigts]]
-    .forEach(function (q) { auto('main-' + q[0], 'mains', q[1], 120, 120, { dessin: q[2] }); });
-  var FAMILLES = { formes: 'Formes géométriques', fleches: 'Flèches', traits: 'Traits', taches: 'Taches', illustrations: 'Illustrations', mains: 'Mains' };
+  var ORN = [
+    ['anneaux', 'Anneaux sonores', ['complets', 'éclatés', 'ouverts'], 160, 160, function (p, sd, v) { ornAnneaux(p, sd, v); }],
+    ['cercles', 'Cercles liés', ['en grappe', 'en chaîne', 'épars'], 160, 160, function (p, sd, v) { ornCercles(p, sd, v); }],
+    ['lavis', 'Lavis', ['en vague', 'en diagonale', 'en nuage'], 220, 110, 'lavis'],
+    ['reseau', 'Réseau', ['qui descend', 'en racines', 'en toile'], 110, 200, function (p, sd, v) { ornReseau(p, sd, v); }],
+    ['sceau', 'Sceau technique', ['centré', 'avec coulures', 'double'], 160, 160, function (p, sd, v) { ornSceau(p, sd, v); }],
+    ['eau', 'Encre dans l’eau', ['qui tombe', 'qui éclot', 'deux volutes'], 150, 180, 'eau'],
+    ['topo', 'Courbes de niveau', ['en colonne', 'en rond', 'en méandre'], 120, 200, function (p, sd, v) { ornTopo(p, sd, v); }]
+  ];
+  ORN.forEach(function (q) { [1, 2, 3].forEach(function (v) {
+    var rendu = typeof q[5] === 'string' ? { matiere: q[5], o: function () { return { version: v }; } } : { dessin: function (pen, sd) { q[5](pen, sd, v); } };
+    auto('orn-' + q[0] + '-' + v, 'ornements', q[1] + ' · ' + q[2][v - 1], q[3], q[4], rendu);
+  }); });
+  var FAMILLES = { formes: 'Formes géométriques', fleches: 'Flèches', traits: 'Traits', taches: 'Taches', illustrations: 'Illustrations', ornements: 'Ornements' };
   /* Un autocollant : { id, nom, famille, w, h, layers, img } — img est une image de matière (navigateur seulement). */
   function autocollant(id, tirage, theme) {
     var A = AUTOS[id]; if (!A) return null;
