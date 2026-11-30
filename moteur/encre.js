@@ -1,7 +1,7 @@
 /* Note Book — l'encre. Fabrique des tracés à la main sous forme de calques SVG (chemin + style).
    Chaque élément a un numéro de tirage : son trait est unique et toujours le même.
    v1 : la base de l'artéfact Note Book (post-it, sceaux, icônes provisoires), mêmes tirages.
-        Depuis : contour « encre » un poil plus marqué, et quatre contours de plus (onde, ruban, aiguille, épure).
+        Depuis : contour « encre » un poil plus marqué, et quatre contours de plus (onde, ruban, aiguille, cartouche).
    v2 : la boîte à outils pour dessiner n'importe quoi à la main, sans relief (plus bas). */
 (function (g) {
   'use strict';
@@ -108,7 +108,7 @@
   var STROKE = { amp: 2.1, bow: 3.4, over: 7 };
 
   /* ——— Post-it : contour + fond + détails (ce qu'on a nommé ensemble) ——— */
-  var CONTOURS = { trait: 'Trait', encre: 'Encre', pointille: 'Pointillé', onde: 'Onde', ruban: 'Ruban', aiguille: 'Aiguille', epure: 'Épure' };
+  var CONTOURS = { trait: 'Trait', encre: 'Encre', pointille: 'Pointillé', onde: 'Onde', ruban: 'Ruban', aiguille: 'Aiguille', cartouche: 'Cartouche' };
   var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein' };
   var DETAILS = { cafe: 'Café', hachures: 'Hachures' };
 
@@ -122,7 +122,7 @@
     else if (kind === 'onde') contourOnde(pen, w, h, seed);
     else if (kind === 'ruban') contourRuban(pen, w, h, seed);
     else if (kind === 'aiguille') contourAiguille(pen, w, h, seed);
-    else if (kind === 'epure') contourEpure(pen, w, h, seed);
+    else if (kind === 'cartouche') contourCartouche(pen, w, h, seed);
     else { R(seed, 1.35, .92); R(seed + 7, .6, .3); }
   }
 
@@ -150,64 +150,94 @@
       }
     }
   }
-  /* Ruban : des fils fins qui forment un ruban qui se vrille le long de chaque côté (réf. 7).
-     Aux vrilles, les fils se resserrent et l'encre fonce ; aux coins, le ruban se pince. */
+  /* Ruban : des étoffes de fils très fins qui flottent le long des côtés, comme de la fumée (réf. 7j, 7m).
+     Les deux bords d'un ruban dérivent chacun de leur côté : là où ils se croisent, le ruban se retourne.
+     Les fils se serrent vers les bords (on voit la surface en perspective), deux ou trois rubans par côté
+     passent l'un par-dessus l'autre. Aux coins, tout se pince. */
   function contourRuban(pen, w, h, seed) {
-    var r = rng(seed + 601), C = coins(w, h, seed, 1.2), O = { amp: .25, bow: .3, over: 2, step: 10 };
+    var r = rng(hash('ruban' + seed)), C = coins(w, h, seed, 1.4), O = { amp: .3, bow: .6, over: 3, step: 8 }, OPS = [.16, .24, .32];
     for (var i = 0; i < 4; i++) {
-      var a = C[i], b = C[(i + 1) % 4], L = dist(a, b);
-      var P = 60 + r() * 60, ph = r() * TAU, W = Math.min(7.5, 3.5 + L * .012) * (.75 + r() * .45), n = 9 + Math.floor(r() * 5);
-      var cw = 1 + r() * 2.2, cp = 110 + r() * 90, cph = r() * TAU;
-      for (var k = 0; k < n; k++) {
-        var s = -1 + 2 * k / (n - 1), bord = Math.abs(s) > .8;
-        var fil = cote(a, b, function (t, Lg) { var env = Math.pow(Math.sin(Math.PI * t), .55); return env * (s * W * Math.cos(TAU * t * Lg / P + ph) + cw * Math.sin(TAU * t * Lg / cp + cph)); }, 3);
-        pen.s(handPath(fil, seed + 31 * i + k, O), bord ? .6 : .45, bord ? .85 : .5);
+      var a = C[i], b = C[(i + 1) % 4], L = dist(a, b), nR = 2 + (L > 200 && r() < .6 ? 1 : 0);
+      for (var q = 0; q < nR; q++) {
+        var nc = noise1(seed + 1000 + 97 * i + 13 * q), nw = noise1(seed + 2000 + 97 * i + 13 * q);
+        var f1 = 1 / (45 + r() * 50), f2 = 1 / (26 + r() * 34), o1 = r() * 60, o2 = r() * 60;
+        var W = Math.min(16, 5 + L * .035) * (.5 + r() * .7), D = Math.min(10, 2.5 + L * .02) * (.5 + r() * .9), n = 13 + Math.floor(r() * 9);
+        for (var k = 0; k < n; k++) {
+          var s0 = -Math.cos(Math.PI * k / (n - 1)), bord = k === 0 || k === n - 1;
+          var fil = cote(a, b, function (t, Lg) { var x = t * Lg; return Math.pow(Math.sin(Math.PI * t), .5) * (D * nc(o1 + x * f1) + s0 * W * nw(o2 + x * f2)); }, 3);
+          pen.s(handPath(fil, seed + 31 * i + 7 * q + k, O), bord ? .45 : .3, bord ? .6 : OPS[Math.floor(r() * 3)]);
+        }
       }
     }
   }
-  /* Aiguille : plus droit que trait, et les côtés filent bien au-delà des coins. */
+  /* Aiguille : plus droit que trait, les côtés filent bien au-delà des coins ; derrière, un peu d'encre :
+     des passages plus pâles qu'encre, plus droits aussi, et un écho léger. */
   function contourAiguille(pen, w, h, seed) {
-    var A = { amp: .8, bow: 1.2, over: 14 };
+    var A = { amp: .8, bow: 1.2, over: 14 }, B = { amp: 1.7, bow: 2.6, over: 6 };
+    pen.at('translate(4 5)', function () { handRect(w, h, seed + 40, B).forEach(function (d) { pen.s(d, .8, .13); }); });
+    handRect(w, h, seed + 13, B).forEach(function (d) { pen.s(d, .6, .2); });
+    handRect(w, h, seed + 7, B).forEach(function (d) { pen.s(d, .8, .38); });
     handRect(w, h, seed, A).forEach(function (d) { pen.s(d, 1.2, .95); });
-    handRect(w, h, seed + 7, { amp: .6, bow: .9, over: 6 }).forEach(function (d) { pen.s(d, .5, .22); });
   }
-  /* Épure : un cadre de dessin technique (réf. 17). Cadre fin, lignes de construction qui dépassent,
-     petits carrés pleins, ronds creux, arc pointillé, repère, équerre : le tirage choisit lesquels et où. */
-  function contourEpure(pen, w, h, seed) {
-    var r = rng(seed + 701), pick = function (n) { return Math.floor(r() * n); }, C = [[0, 0], [w, 0], [w, h], [0, h]];
-    var fin = { amp: .35, bow: .4, over: 1 }, carre = function (x, y, c) { pen.f(fillPath(Formes.rect(x - c / 2, y - c / 2, c, c), seed + pick(999), { amp: .2, step: 3 })); };
-    handRect(w, h, seed, { amp: .5, bow: .7, over: 2.5 }).forEach(function (d) { pen.s(d, .95, .9); });
-    /* 1. un ou deux côtés prolongés en lignes de construction, avec quelque chose au bout */
-    var cotes = [0, 1, 2, 3].sort(function () { return r() - .5; }).slice(0, 1 + pick(2));
-    cotes.forEach(function (i) {
-      var a = C[i], b = C[(i + 1) % 4], L = dist(a, b), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, e0 = 16 + r() * 22, e1 = 16 + r() * 22;
-      var A = [a[0] - ux * e0, a[1] - uy * e0], B = [b[0] + ux * e1, b[1] + uy * e1];
-      pen.s(handLine(A[0], A[1], B[0], B[1], seed + 90 + i, fin), .55, .6);
-      var bout = r() < .5 ? A : B, quoi = pick(3);
-      if (quoi === 0) carre(bout[0], bout[1], 5.5 + r() * 2.5);
-      else if (quoi === 1) pen.noeud(bout[0], bout[1], 3.4 + r(), { seed: seed + 120 + i, w: .8 });
-      else { var bas = bout === A ? a : b; pen.trainee(bout, mixPt(bout, bas, .6), { n: 4, r0: .7, r1: 1.7, seed: seed + 130 + i }); }
-    });
-    /* 2. des petits carrés pleins posés sur un ou deux coins */
-    var nc = 1 + pick(2);
-    for (var q = 0; q < nc; q++) { var c = C[pick(4)]; carre(c[0], c[1], 7 + r() * 3); }
-    /* 3. un rond creux quelque part sur un côté */
-    var si = pick(4), ta = .15 + r() * .7, P0 = mixPt(C[si], C[(si + 1) % 4], ta);
-    pen.noeud(P0[0], P0[1], 3.8 + r() * 1.4, { seed: seed + 150, w: .9 });
-    /* 4. un arc pointillé autour d'un coin, toujours vers l'extérieur */
-    if (r() < .75) {
-      var ci = pick(4), q0 = [Math.PI, 1.5 * Math.PI, 0, .5 * Math.PI][ci], rad = 24 + r() * 14, a0 = q0 - .5 + r() * .4, a1 = q0 + Math.PI / 2 + .1 + r() * .4;
-      pen.s(curve(Formes.arc(C[ci][0], C[ci][1], rad, a0, a1)), .7, .7, '1.6 3.8');
+  /* Cartouche : un cadre de carnet de croquis (réf. 17). Le tirage choisit sa forme : carré, rond,
+     un rond autour du carré, ou un seul côté arrondi ; puis des lignes de construction et des petits
+     symboles sur les coins et les côtés, dedans, dehors ou sur le trait. Tout est tracé à la main. */
+  function contourCartouche(pen, w, h, seed) {
+    var r = rng(hash('cartouche' + seed)), pick = function (n) { return Math.floor(r() * n); }, C = [[0, 0], [w, 0], [w, h], [0, h]];
+    var M = { amp: 1.1, bow: 1.6, over: 4, step: 14 }, G = { amp: 1.1, bow: 1.6, over: 2, step: 14 };
+    var NOUT = [[0, -1], [1, 0], [0, 1], [-1, 0]], DIAG = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    var u = r(), forme = u < .3 ? 'carre' : u < .5 ? 'rond' : u < .75 ? 'autour' : 'arrondi';
+    var trace = function (pts, sd, o) { pen.s(handPath(pts, sd, Object.assign({}, M, o)), 1, .92); pen.s(handPath(pts, sd + 7, Object.assign({}, G, o)), .5, .28); };
+    var rr = 0, cote_rond = -1, bosse = 0;
+    if (forme === 'rond') { rr = Math.min(w, h) * (.22 + r() * .14); trace(Formes.rrect(0, 0, w, h, rr), seed, { closed: true }); }
+    else if (forme === 'arrondi') {
+      cote_rond = pick(4); bosse = Math.min(30, dist(C[cote_rond], C[(cote_rond + 1) % 4]) * (.08 + r() * .08));
+      for (var j = 0; j < 4; j++) {
+        if (j === cote_rond) trace(cote(C[j], C[(j + 1) % 4], function (t) { return -bosse * Math.sin(Math.PI * t); }, 6), seed + 11 * (j + 1), { over: 3 });
+        else trace([C[j], C[(j + 1) % 4]], seed + 11 * (j + 1), {});
+      }
+    } else trace(Formes.rect(0, 0, w, h), seed, { closed: true, sharp: true });
+    if (forme === 'autour') {
+      /* le rond passe derrière le carré : ses coins en sortent ; on le trace en un ou deux gestes, avec des trous */
+      var rx = w / 2 + 8 + r() * 16, ry = h / 2 + 10 + r() * 16, E = Formes.ellipse(w / 2, h / 2, rx, ry, 0, r() * TAU, 160);
+      var debut = 0, gestes = 1 + pick(2);
+      for (var g = 0; g < gestes; g++) {
+        var len = Math.floor(160 * (gestes === 1 ? .7 + r() * .2 : .3 + r() * .15)), arc = [];
+        for (var e = 0; e < len; e++) arc.push(E[(debut + e) % 160]);
+        pen.s(handPath(arc, seed + 300 + g, { amp: .9, bow: 1.4, over: 3, step: 14 }), .7, .65);
+        debut += len + 10 + pick(20);
+      }
     }
-    /* 5. un repère en croix, dehors, près d'un coin */
-    if (r() < .6) {
-      var ri = pick(4), dx = ri === 1 || ri === 2 ? 1 : -1, dy = ri >= 2 ? 1 : -1, x = C[ri][0] + dx * (12 + r() * 14), y = C[ri][1] + dy * (10 + r() * 10), k = 4.5;
-      pen.s(handLine(x - k, y, x + k, y, seed + 170, fin) + ' ' + handLine(x, y - k, x, y + k, seed + 171, fin), .7, .75);
+    /* un point sur le cadre : coin (c) ou côté (i, t), là où le trait passe vraiment */
+    var surCote = function (i, t) {
+      var p = mixPt(C[i], C[(i + 1) % 4], t), o = NOUT[i], k = i === cote_rond ? bosse * Math.sin(Math.PI * t) : 0;
+      if (rr) { var lim = rr / dist(C[i], C[(i + 1) % 4]); if (t < lim || t > 1 - lim) t = Math.max(lim, Math.min(1 - lim, t)), p = mixPt(C[i], C[(i + 1) % 4], t); }
+      return { x: p[0] + o[0] * k, y: p[1] + o[1] * k, nx: o[0], ny: o[1] };
+    };
+    var surCoin = function (c) { var d = DIAG[c], k = rr ? rr * (1 - Math.SQRT1_2) : 0; return { x: C[c][0] - d[0] * k, y: C[c][1] - d[1] * k, nx: d[0] * Math.SQRT1_2, ny: d[1] * Math.SQRT1_2 }; };
+    /* lignes de construction : zéro, une ou deux, qui débordent du cadre */
+    var nl = pick(3);
+    for (var l = 0; l < nl; l++) {
+      var li = pick(4), A0 = surCote(li, 0), B0 = surCote(li, 1), ux = B0.x - A0.x, uy = B0.y - A0.y, ll = Math.hypot(ux, uy) || 1, e0 = 12 + r() * 26, e1 = 12 + r() * 26;
+      ux /= ll; uy /= ll;
+      if (rr || li === cote_rond) { var s1 = surCote(li, .5); A0 = { x: s1.x - ux * ll / 2, y: s1.y - uy * ll / 2 }; B0 = { x: s1.x + ux * ll / 2, y: s1.y + uy * ll / 2 }; }
+      pen.s(handLine(A0.x - ux * e0, A0.y - uy * e0, B0.x + ux * e1, B0.y + uy * e1, seed + 400 + l, { amp: .7, bow: 1.1, over: 2 }), .5, .5);
     }
-    /* 6. une équerre fine à l'intérieur d'un coin */
-    if (r() < .5) {
-      var ei = pick(4), sx = ei === 1 || ei === 2 ? -1 : 1, sy = ei >= 2 ? -1 : 1, ex = C[ei][0] + sx * 7, ey = C[ei][1] + sy * 7, l = 12 + r() * 8;
-      pen.s(jitterLine([[ex + sx * l, ey], [ex, ey], [ex, ey + sy * l]], seed + 180, .2, false), .7, .7);
+    /* les symboles : deux à cinq, chacun posé dedans, dehors ou sur le trait */
+    var nS = 2 + pick(4), SYM = ['carre', 'rond', 'point', 'croix', 'losange', 'cible', 'trainee', 'arc', 'tirets'];
+    for (var q = 0; q < nS; q++) {
+      var P = forme === 'rond' || r() < .5 ? surCote(pick(4), .12 + r() * .76) : surCoin(pick(4));
+      var ou = pick(3), dd = ou === 0 ? 0 : (8 + r() * 9) * (ou === 1 ? 1 : -1), x = P.x + P.nx * dd, y = P.y + P.ny * dd, sd = seed + 500 + q * 17;
+      var kind = SYM[pick(SYM.length)], sz = 1.2 + r() * .6, rot = (r() - .5) * .3;
+      if (kind === 'carre') pen.f(fillPath(Formes.tourner(Formes.rect(x - 3 * sz, y - 3 * sz, 6 * sz, 6 * sz), rot, x, y), sd, { amp: .45, step: 2.5 }));
+      else if (kind === 'losange') pen.f(fillPath(Formes.polygone(x, y, 4.2 * sz, 4, rot - Math.PI / 2), sd, { amp: .4, step: 2.5 }));
+      else if (kind === 'rond') pen.fs(handCircle(x, y, 3.4 * sz, sd, .35, 1.08), 'paper', .8);
+      else if (kind === 'cible') { pen.fs(handCircle(x, y, 4.4 * sz, sd, .4, 1.06), 'paper', .75); pen.tache(x, y, 1.6 * sz, { seed: sd + 1, gouttes: 0, agitation: .12 }); }
+      else if (kind === 'point') pen.tache(x, y, 1.7 * sz, { seed: sd, gouttes: 0, agitation: .14 });
+      else if (kind === 'croix') { var k2 = 4.2 * sz; pen.s(handLine(x - k2, y, x + k2, y, sd, { amp: .35, bow: .4, over: .8 }) + ' ' + handLine(x, y - k2, x, y + k2, sd + 1, { amp: .35, bow: .4, over: .8 }), .7, .8); }
+      else if (kind === 'trainee') { var dir = dd < 0 ? -1 : 1; pen.trainee([x + P.nx * dir * 3, y + P.ny * dir * 3], [x + P.nx * dir * 22, y + P.ny * dir * 22], { n: 4, r0: 1.4, r1: .5, seed: sd }); }
+      else if (kind === 'arc') { var ang = Math.atan2(P.ny, P.nx), ra = 14 + r() * 12; pen.s(curve(wobble(Formes.arc(x, y, ra, ang - .9 - r() * .5, ang + .9 + r() * .5), sd, { amp: .4, step: 6 })), .6, .6, '1.6 3.6'); }
+      else { for (var tk = -1; tk <= 1; tk++) { var tx = x - P.ny * tk * 5, ty = y + P.nx * tk * 5; pen.s(handLine(tx - P.nx * 3, ty - P.ny * 3, tx + P.nx * 3, ty + P.ny * 3, sd + tk + 2, { amp: .25, bow: .3, over: .5 }), .6, .7); } }
     }
   }
   function detail(pen, kind, w, h, seed, onInk) {
