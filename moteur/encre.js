@@ -2271,7 +2271,7 @@
               var onde = tourne(nw, K, ang, f * .3), dep = Math.min(gap * .85, f * ouv + env * f * (1 + .6 * onde + .55 * tourne(nr2, Kr, ang, f * .12)));
               q.push(G.pt(ang, G.at(ang) - .3 + dep));
             }
-            pen.s(curve(q, true), .3, OPQ(.04 + .36 * Math.pow(1 - f, 1.4) + .03 * r()));
+            pen.s(curve(q, true), .3, OPQ(.3 + .06 * r()));
           }
         } else {
           var fils = 3 + 2 * Math.min(ns, 6), agit = 1 + Math.min(ns, 8) * 1.1;
