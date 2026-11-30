@@ -2119,111 +2119,6 @@
     var ST = [[.28, .38], [.42, .6], [.62, .82], [.95, .95]];
     S.forEach(function (L, c) { if (L.length) pen.s(L.join(' '), ST[c][0], ST[c][1]); });
   }
-  /* 12 · Marbrure : comme on le dessine à la main. Une première ligne, puis on la répète à côté, encore et encore :
-     chaque ligne épouse la précédente avec un petit écart qui varie. Là où l'écart se resserre, l'encre s'accumule
-     en masses noires ; là où il s'élargit, le dessin respire ; les ondulations s'amplifient de ligne en ligne. */
-  function ornMarbrure(pen, sd, v) {
-    var r = rng(hash('marbrure4' + sd + '-' + v)), P1 = perlin(hash('mb1' + sd + v)), P2 = perlin(hash('mb2' + sd + v)), P3 = perlin(hash('mb3' + sd + v));
-    var dedans;
-    if (v === 1) dedans = function (x, y) { return x > 16 && x < 104 && y > 8 && y < 178; };
-    else if (v === 2) dedans = function (x, y) { return Math.hypot(x - 60, y - 98) < 50; };
-    else dedans = function (x, y) { return Math.hypot((x - 60) / 50, (y - 100) / 92) + .12 * fbm(P3, x * .05, y * .05, 2) < 1; };
-    /* le front part d'une première ligne à gauche et avance ; il ralentit dans les zones lentes (les lignes s'y entassent) */
-    var pas = 1, GW = 121, GH = 201, T = new Float64Array(GW * GH).fill(1e9), vit = new Float32Array(GW * GH), x, y, i;
-    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) vit[y * GW + x] = .2 + 1.4 * sst(-.15, .3, fbm(P1, x * .024, y * .024, 2) + .13 * fbm(P3, x * .055, y * .055, 2));
-    var tas = [], push = function (t, n) { tas.push([t, n]); var c = tas.length - 1; while (c > 0) { var pa = (c - 1) >> 1; if (tas[pa][0] <= tas[c][0]) break; var z = tas[pa]; tas[pa] = tas[c]; tas[c] = z; c = pa; } };
-    var pop = function () { var top = tas[0], last = tas.pop(); if (tas.length) { tas[0] = last; var c = 0; for (;;) { var l = 2 * c + 1, rr = l + 1, m = c; if (l < tas.length && tas[l][0] < tas[m][0]) m = l; if (rr < tas.length && tas[rr][0] < tas[m][0]) m = rr; if (m === c) break; var z = tas[m]; tas[m] = tas[c]; tas[c] = z; c = m; } } return top; };
-    var src = v === 2 ? 8 : 4;
-    for (y = 0; y < GH; y++) { var sx = Math.max(0, Math.round(src + 4 * fbm(P2, y * .025, 0, 2))); i = y * GW + sx; T[i] = 0; push(0, i); }
-    var V = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]];
-    while (tas.length) {
-      var it = pop(), t0 = it[0], n0 = it[1]; if (t0 > T[n0]) continue;
-      var x0 = n0 % GW, y0 = (n0 - x0) / GW;
-      for (var q = 0; q < 16; q++) {
-        var x1 = x0 + V[q][0], y1 = y0 + V[q][1]; if (x1 < 0 || y1 < 0 || x1 >= GW || y1 >= GH) continue;
-        var n1 = y1 * GW + x1, t1 = t0 + Math.hypot(V[q][0], V[q][1]) * 2 / (vit[n0] + vit[n1]);
-        if (t1 < T[n1]) { T[n1] = t1; push(t1, n1); }
-      }
-    }
-    /* le front adouci : quelques passes de flou (sinon la grille laisse des crans) */
-    for (var ps = 0; ps < 4; ps++) { var T2 = new Float64Array(T); for (y = 1; y < GH - 1; y++) for (x = 1; x < GW - 1; x++) { i = y * GW + x; if (T[i] >= 1e9 || T[i - 1] >= 1e9 || T[i + 1] >= 1e9 || T[i - GW] >= 1e9 || T[i + GW] >= 1e9) continue; T2[i] = (4 * T[i] + T[i - 1] + T[i + 1] + T[i - GW] + T[i + GW]) / 8; } T = T2; }
-    /* les lignes : chaque position du front devient une vraie ligne, suivie d'un bout à l'autre, puis tracée à la main */
-    var sp = 1.9, IN = new Uint8Array(GW * GH), BG = new Uint8Array(GW * GH);
-    var bergeOk = v === 1 ? function (x, y) { return x > 15 && x < 110 && y > 7 && y < 182; } : function (x, y) { return dedans(x, y) || dedans(x - 8, y) || dedans(x, y - 8) || dedans(x + 8, y); };
-    for (y = 0; y < GH - 1; y++) for (x = 0; x < GW - 1; x++) { IN[y * GW + x] = dedans(x + .5, y + .5) ? 1 : 0; BG[y * GW + x] = bergeOk(x + .5, y + .5) ? 1 : 0; }
-    var parNiveau = {}, noirs = [];
-    var cle = function (e, x, y) { return (e === 0 ? 'h' + x + ',' + y : e === 1 ? 'v' + (x + 1) + ',' + y : e === 2 ? 'h' + x + ',' + (y + 1) : 'v' + x + ',' + y); };
-    for (y = 0; y < GH - 1; y++) for (x = 0; x < GW - 1; x++) {
-      var o = y * GW + x; if (!IN[o]) continue;
-      var vv = [T[o], T[o + 1], T[o + GW + 1], T[o + GW]], P = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
-      var lo = Math.min(vv[0], vv[1], vv[2], vv[3]), hi = Math.max(vv[0], vv[1], vv[2], vv[3]); if (!(hi < 1e8)) continue;
-      /* trop serré : l'encre est noire, en petites taches rondes qui se fondent */
-      if ((hi - lo) / sp > 4.6) { noirs.push(circleD(x + .5 + (r() - .5) * .3, y + .5 + (r() - .5) * .3, .8 + r() * .2)); continue; }
-      for (var lv = Math.ceil(lo / sp); lv * sp <= hi; lv++) {
-        var L = lv * sp, pts = [];
-        for (var e = 0; e < 4; e++) { var e2 = (e + 1) % 4; if ((vv[e] < L) !== (vv[e2] < L)) { var u = (L - vv[e]) / (vv[e2] - vv[e]); pts.push([cle(e, x, y), [P[e][0] + (P[e2][0] - P[e][0]) * u, P[e][1] + (P[e2][1] - P[e][1]) * u]]); } }
-        if (pts.length < 2) continue;
-        (parNiveau[lv] = parNiveau[lv] || []).push([pts[0], pts[1]]);
-        if (pts.length === 4) parNiveau[lv].push([pts[2], pts[3]]);
-      }
-    }
-    var lentA = function (px, py) { var xi = Math.max(0, Math.min(GW - 1, Math.round(px))), yi = Math.max(0, Math.min(GH - 1, Math.round(py))); return vit[yi * GW + xi]; };
-    var fins = [], forts = [];
-    Object.keys(parNiveau).forEach(function (lv) {
-      var S = parNiveau[lv], parCle = {}, vu = new Uint8Array(S.length);
-      S.forEach(function (sg, j) { (parCle[sg[0][0]] = parCle[sg[0][0]] || []).push(j); (parCle[sg[1][0]] = parCle[sg[1][0]] || []).push(j); });
-      for (var j0 = 0; j0 < S.length; j0++) {
-        if (vu[j0]) continue; vu[j0] = 1;
-        var ch = [S[j0][0], S[j0][1]];
-        [0, 1].forEach(function (sens) {
-          for (;;) {
-            var bout = sens ? ch[ch.length - 1] : ch[0], nx2 = (parCle[bout[0]] || []).filter(function (k2) { return !vu[k2]; })[0];
-            if (nx2 == null) break; vu[nx2] = 1; var sg = S[nx2], autre = sg[0][0] === bout[0] ? sg[1] : sg[0];
-            if (sens) ch.push(autre); else ch.unshift(autre);
-          }
-        });
-        if (ch.length < 3) continue;
-        /* la main : le trait tremble, plus nerveux là où les lignes s'entassent ; parfois il s'interrompt */
-        var nz = noise1(hash('mbl' + sd + v + lv + '-' + j0)), nk = noise1(hash('mbk' + sd + v + lv + '-' + j0)), cum = 0, morceaux = [[]];
-        for (var q = 0; q < ch.length; q++) {
-          var pt = ch[q][1]; if (q) cum += dist(pt, ch[q - 1][1]);
-          var a0 = ch[Math.max(0, q - 1)][1], a1 = ch[Math.min(ch.length - 1, q + 1)][1], tl = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1;
-          var dens = sst(.95, .3, lentA(pt[0], pt[1])), amp = .3 + .6 * dens, off = amp * nz(cum * (.16 + .9 * dens)) + .25 * nk(cum * .05 + 9);
-          if (dens > .35 && nk(cum * .12) > .55) { if (morceaux[morceaux.length - 1].length) morceaux.push([]); continue; }
-          morceaux[morceaux.length - 1].push(f1(pt[0] - (a1[1] - a0[1]) / tl * off) + ' ' + f1(pt[1] + (a1[0] - a0[0]) / tl * off));
-        }
-        var cible = (lv % 7 === 3) ? forts : fins;
-        morceaux.forEach(function (m) { if (m.length > 2) cible.push('M' + m.join('L')); });
-      }
-    });
-    if (noirs.length) pen.f(noirs.join(''), .96);
-    pen.s(fins.join(''), .45, .94);
-    pen.s(forts.join(''), .75, .95);
-    /* la berge : un trait épais qui frisotte, au bord des masses sombres ; il a le droit de sortir du cadre */
-    var S0 = .62, bs = [], bk = {};
-    for (y = 0; y < GH - 1; y++) for (x = 0; x < GW - 1; x++) {
-      var o2 = y * GW + x; if (!BG[o2]) continue;
-      var w4 = [vit[o2], vit[o2 + 1], vit[o2 + GW + 1], vit[o2 + GW]], P2 = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], pp = [];
-      for (var e3 = 0; e3 < 4; e3++) { var e4 = (e3 + 1) % 4; if ((w4[e3] < S0) !== (w4[e4] < S0)) { var u2 = (S0 - w4[e3]) / (w4[e4] - w4[e3]); pp.push([cle(e3, x, y), [P2[e3][0] + (P2[e4][0] - P2[e3][0]) * u2, P2[e3][1] + (P2[e4][1] - P2[e3][1]) * u2]]); } }
-      if (pp.length >= 2) bs.push([pp[0], pp[1]]);
-    }
-    bs.forEach(function (sg, j) { (bk[sg[0][0]] = bk[sg[0][0]] || []).push(j); (bk[sg[1][0]] = bk[sg[1][0]] || []).push(j); });
-    var bvu = new Uint8Array(bs.length), plusBas = null, comps = [];
-    for (var b0 = 0; b0 < bs.length; b0++) {
-      if (bvu[b0]) continue; bvu[b0] = 1; var bc = [bs[b0][0], bs[b0][1]];
-      [0, 1].forEach(function (sens) { for (;;) { var bout = sens ? bc[bc.length - 1] : bc[0], n2 = (bk[bout[0]] || []).filter(function (k2) { return !bvu[k2]; })[0]; if (n2 == null) break; bvu[n2] = 1; var sg = bs[n2], autre = sg[0][0] === bout[0] ? sg[1] : sg[0]; if (sens) bc.push(autre); else bc.unshift(autre); } });
-      comps.push(bc);
-    }
-    comps.sort(function (a3, b3) { return b3.length - a3.length; });
-    comps.slice(0, v === 2 ? 2 : 3).forEach(function (bc, b0) {
-      if (bc.length < 30) return;
-      var bp = bc.map(function (c) { return c[1]; }), nb = noise1(hash('berge' + sd + v + b0)), cb = 0, fr = [];
-      bp.forEach(function (pt, q) { if (q) cb += dist(pt, bp[q - 1]); var a0 = bp[Math.max(0, q - 1)], a1 = bp[Math.min(bp.length - 1, q + 1)], tl = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, off = .9 * nb(cb * .55) + .35 * nb(cb * 2.1 + 50); fr.push([pt[0] - (a1[1] - a0[1]) / tl * off, pt[1] + (a1[0] - a0[0]) / tl * off]); if (!plusBas || pt[1] > plusBas[1]) plusBas = pt; });
-      pen.plume(fr, { seed: sd + 300 + b0, w: 2.1, taper: [.04, .04], tip: .45, pressure: .55, amp: 0, step: 3 });
-    });
-    /* la queue : en bas, la berge s'échappe et ondule */
-    if (v === 1 && plusBas && plusBas[1] > 150) { var tr = [[plusBas[0], plusBas[1]]]; var nq = noise1(hash('queue' + sd)); for (var t = 1; t <= 22; t++) tr.push([plusBas[0] + 3.2 * nq(t * .35) * Math.min(1, t / 6), plusBas[1] + t * .85]); pen.plume(tr, { seed: sd + 7, w: 2.1, taper: [0, .35], tip: .25, pressure: .5, amp: .3, step: 4 }); }
-  }
   MATIERES.liens = matLiens; MATIERES.lavis = matLavis;
 
 
@@ -2272,8 +2167,7 @@
     ['lavis', 'Voiles', ['en vague', 'en éventail', 'en arche'], 220, 110, 'lavis'],
     ['reseau', 'Réseau', ['en long', 'en île', 'en presqu’île'], 110, 200, function (p, sd, v) { ornReseau(p, sd, v); }],
     ['sceau', 'Sceau technique', ['centré', 'avec coulures', 'double'], 160, 160, function (p, sd, v) { ornSceau(p, sd, v); }],
-    ['eau', 'Encre dans l’eau', ['qui tombe', 'qui éclot', 'deux volutes'], 150, 180, 'eau'],
-    ['marbrure', 'Marbrure', ['en colonne', 'en médaillon', 'libre'], 120, 200, function (p, sd, v) { ornMarbrure(p, sd, v); }]
+    ['eau', 'Encre dans l’eau', ['qui tombe', 'qui éclot', 'deux volutes'], 150, 180, 'eau']
   ];
   ORN.forEach(function (q) { [1, 2, 3].forEach(function (v) {
     var rendu = typeof q[5] === 'string' ? { matiere: q[5], o: function () { return { version: v }; } } : { dessin: function (pen, sd) { q[5](pen, sd, v); } };
