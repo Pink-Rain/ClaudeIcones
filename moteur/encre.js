@@ -2186,68 +2186,95 @@
   }
 
   /* ═════════════════════ Le sceau d'un livre ═════════════════════
-     Un anneau par chapitre (le premier au centre), tracé à la plume : épais par endroits, presque effacé ailleurs.
-     Autour de chaque anneau, un petit trait par post-it du chapitre ; ceux d'une même page sont côte à côte.
-     Chaque sous-chapitre ajoute un anneau transparent qui accompagne celui du chapitre ; plus il y en a, plus ils tremblent.
      livre = { chapitres: [noeud] } ; noeud = { id, pages: [{ postits }], sous: [noeud] } */
   function sceauLivre(pen, livre, o) {
+    /* Le sceau d'un livre, d'après les images 1, 13 et 14 de la planche de recherche.
+       — un anneau par chapitre, le premier au centre ; tracé comme à la plume, il gonfle en fuseau là où
+         ses post-it sont plantés (image 13) et devient presque invisible ailleurs ;
+       — un trait fin par post-it, qui part de l'anneau de son chapitre vers l'extérieur et s'arrête sur
+         l'anneau suivant (pour le dernier chapitre, sur un anneau invisible) ; ceux d'une même page sont
+         côte à côte, serrés en bloc, en éventail depuis leur fuseau (images 13 et 14) ;
+       — les sous-chapitres : un faisceau d'anneaux transparents qui suit le chapitre et ondule par bouffées,
+         d'autant plus qu'il y a de sous-chapitres (image 1).
+       Tout est fixé par le tirage : un même livre donne toujours le même sceau. */
     o = Object.assign({ cx: 0, cy: 0, seed: 1, r0: 16, ecart: 15 }, o);
-    var C = o.couches || { anneaux: 1, postits: 1, sous: 1 }, cx = o.cx, cy = o.cy;
+    var C = o.couches || { anneaux: 1, postits: 1, sous: 1 }, cx = o.cx, cy = o.cy, nCh = livre.chapitres.length;
     var toutesPages = function (n, out) { (n.pages || []).forEach(function (p) { out.push(p); }); (n.sous || []).forEach(function (s2) { toutesPages(s2, out); }); return out; };
     var nbSous = function (n) { var k = 0; (n.sous || []).forEach(function (s2) { k += 1 + nbSous(s2); }); return k; };
+    var pt = function (ang, rad) { return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]; };
+    /* un bruit qui fait le tour sans couture : K ondulations par tour */
+    var tourne = function (n, K, ang, off) { var t = ((ang / TAU) % 1 + 1) % 1, v = n(t * K + (off || 0)) * (1 - t) + n((t - 1) * K + (off || 0)) * t; return v / Math.sqrt((1 - t) * (1 - t) + t * t); };
+    /* la forme de chaque anneau (le dernier reste invisible : il borne les post-it du dernier chapitre) */
+    var A = [];
+    for (var ka = 0; ka <= nCh; ka++) (function (k) {
+      var sd = hash('sceau-ch' + o.seed + '-' + k), r = rng(sd), R = o.r0 + k * o.ecart + (r() - .5) * 2, n1 = noise1(sd + 3), n2 = noise1(sd + 4);
+      A.push({ sd: sd, r: r, R: R, at: function (ang) { return R + 1.1 * tourne(n1, 10, ang, 7) + .35 * tourne(n2, Math.round(R * .75), ang); } });
+    })(ka);
     livre.chapitres.forEach(function (ch, k) {
-      var sd = hash('sceau-ch' + o.seed + '-' + k), r = rng(sd), R = o.r0 + k * o.ecart + (r() - .5) * 2, a0 = r() * TAU;
-      /* l'anneau : un geste de plume, qui appuie et relâche */
-      if (C.anneaux) {
-        var nr = noise1(sd + 3), pts = [], tour = TAU * (1.01 + r() * .05), n = Math.max(40, Math.round(R * 2.2));
-        for (var i = 0; i <= n; i++) { var a = a0 + tour * i / n, rr = R + .9 * nr(i * .22); pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
-        pen.plume(pts, { seed: sd + 5, w: 1.9, taper: [.12, .25], tip: .04, pressure: 1.4, pmin: .04, pfreq: .03, amp: .25, step: 8 });
+      var G = A[k], sd = G.sd, r = G.r, R = G.R, suivant = A[k + 1];
+      /* 1. placer les post-it : une page = un bloc de traits côte à côte, du vide entre les pages */
+      var P = toutesPages(ch, []).filter(function (p) { return p.postits > 0; }), total = 0, blocs = [];
+      P.forEach(function (p) { total += p.postits; });
+      if (total) {
+        var pas = .95 / R, trous = P.map(function () { return (5 + r() * r() * 40) / R; }), besoin = total * pas;
+        trous.forEach(function (t) { besoin += t; });
+        var k2 = Math.min(1, TAU * .97 / besoin), a = r() * TAU;
+        P.forEach(function (p, pi) {
+          var angs = [];
+          for (var t = 0; t < p.postits; t++) { angs.push(a + (r() - .5) * pas * .25); a += pas * k2; }
+          blocs.push({ angs: angs, c: (angs[0] + angs[angs.length - 1]) / 2, demi: (angs[angs.length - 1] - angs[0]) / 2, n: p.postits });
+          a += trous[pi] * k2;
+        });
       }
-      /* les sous-chapitres : des anneaux transparents, d'autant plus tremblants qu'ils sont nombreux */
+      /* l'épaisseur de l'anneau : une pression de plume qui va du presque rien au plein,
+         et un fuseau autour de chaque page (plus elle a de post-it, plus il est gros) */
+      var np = noise1(sd + 9), epais = function (ang) {
+        var v = Math.max(0, tourne(np, 14, ang, 3)); var w = .1 + 1.5 * v * v;
+        blocs.forEach(function (b) {
+          var d = Math.abs(angDiff(ang, b.c)) * R, L = b.demi * R + 4 + Math.sqrt(b.n) * 2.2;
+          if (d < L) w += Math.min(3.4, .7 + Math.sqrt(b.n) * .55) * Math.pow(1 - d / L, 1.7);
+        });
+        return w;
+      };
+      /* 2. les sous-chapitres : un faisceau de fils transparents (image 1) */
       var ns = nbSous(ch);
       if (C.sous && ns) {
-        var agit = .5 + Math.min(6, ns) * .55;
-        for (var j = 0; j < Math.min(ns, 7); j++) {
-          var nj = noise1(sd + 40 + j), nb = noise1(sd + 80 + j), dr = (j % 2 ? 1 : -1) * (1.3 + j * .7), bj = r() * TAU, q = [], m = Math.max(60, Math.round(R * 3));
-          for (var i2 = 0; i2 <= m; i2++) {
-            var a2 = bj + TAU * 1.02 * i2 / m, burst = Math.max(0, nb(i2 * .05)) * agit, rr2 = R + dr + agit * .45 * nj(i2 * .3) + burst * nj(i2 * 1.1 + 9);
-            q.push([cx + Math.cos(a2) * rr2, cy + Math.sin(a2) * rr2]);
+        var fils = 3 + 2 * Math.min(ns, 6), agit = 1 + Math.min(ns, 8) * 1.1, nb = noise1(sd + 80), nw = noise1(sd + 81), m = Math.max(120, Math.round(R * 7));
+        for (var j = 0; j < fils; j++) {
+          var q = [], base = (j - (fils - 1) / 2) * .6, part = .55 + .45 * (j / Math.max(1, fils - 1)), ph = r() * .6;
+          for (var i = 0; i < m; i++) {
+            var ang = TAU * i / m, env = Math.pow(Math.max(0, tourne(nb, 15, ang, 1)), 1.6) * agit;
+            var onde = .5 + .5 * tourne(nw, Math.round(R * 1.3), ang, j * .22 + ph), dep = Math.min(o.ecart * .75, env * part * (.4 + 1.6 * onde));
+            q.push(pt(ang, G.at(ang) + base + dep));
           }
-          pen.s(curve(q), .45, OPQ(.16 + r() * .12));
+          pen.s(curve(q, true), .28, OPQ(.14 + .16 * r()));
         }
       }
-      /* les post-it (image 14) : un trait chacun, planté sur l'anneau de son chapitre comme une dent de peigne.
-         Ceux d'une même page se serrent côte à côte jusqu'à faire un bloc ; entre deux pages, du vide.
-         Chaque page pousse dehors, dedans, ou des deux côtés ; les longueurs varient comme un relevé. */
-      if (C.postits) {
-        var P = toutesPages(ch, []).filter(function (p) { return p.postits > 0; }), total = 0;
-        P.forEach(function (p) { total += p.postits; });
-        if (total) {
-          var pas = 1.05 / R, trous = P.map(function () { return (4 + r() * r() * 34) / R; }), besoin = total * pas;
-          trous.forEach(function (t) { besoin += t; });
-          var k2 = Math.min(1, TAU * .97 / besoin), a = r() * TAU, nl = noise1(sd + 17), u = 0;
-          P.forEach(function (p, pi) {
-            var x = r(), sens = x < .45 ? 1 : x < .8 ? -1 : 0, Lmax = o.ecart * (.5 + r() * .45), longs = r() < .5;
-            for (var t = 0; t < p.postits; t++, u++) {
-              var ang = a + (r() - .5) * pas * .2, h = .35 + .65 * Math.max(0, Math.min(1, .55 + .7 * nl(u * .45) + (r() - .5) * .35));
-              var l = Lmax * h, fin = longs && r() < .07;
-              if (fin) l = o.ecart * (1 + r() * .6);
-              var dirs = sens === 0 ? [1, -1] : [sens];
-              dirs.forEach(function (sg, di) {
-                var ll = sens === 0 ? l * (di ? .4 + r() * .5 : 1) : l, d0 = R - sg * .4;
-                if (sg < 0) ll = Math.min(ll, d0 * .6);
-                var d1 = d0 + sg * ll, tq = (r() - .5) * .25 / R;
-                var m0 = [cx + Math.cos(ang) * d0, cy + Math.sin(ang) * d0], m1 = [cx + Math.cos(ang + tq) * (d0 + d1) / 2, cy + Math.sin(ang + tq) * (d0 + d1) / 2], m2 = [cx + Math.cos(ang) * d1, cy + Math.sin(ang) * d1];
-                pen.plume([m0, m1, m2], { seed: sd + 200 + u * 3 + di, w: fin ? .3 : .5 + r() * .14, taper: [0, .12], tip: .6, pressure: .12, amp: 0, step: 20 });
-              });
-              a += pas * k2;
-            }
-            a += trous[pi] * k2;
+      /* 3. les post-it : un trait fin chacun, de l'anneau du chapitre jusqu'à l'anneau suivant */
+      if (C.postits && blocs.length) {
+        var d = [];
+        blocs.forEach(function (b, bi) {
+          b.angs.forEach(function (ang, t) {
+            var a0 = b.c + (ang - b.c) * .55, r0 = G.at(a0), r1 = suivant.at(ang) + .2, p0 = pt(a0, r0), p1 = pt(ang, r1);
+            d.push(handLine(p0[0], p0[1], p1[0], p1[1], sd + 300 + bi * 97 + t, { amp: .12, bow: .25, over: 0 }));
           });
+        });
+        pen.s(d.join(' '), .38, .92);
+      }
+      /* 4. l'anneau du chapitre, posé par-dessus : une forme pleine d'épaisseur variable */
+      if (C.anneaux) {
+        var M = Math.max(160, Math.round(R * 9)), ext = [], int = [];
+        for (var i3 = 0; i3 < M; i3++) {
+          var a3 = TAU * i3 / M, rr = G.at(a3), w = (C.postits ? epais(a3) : .1 + 1.5 * Math.pow(Math.max(0, tourne(np, 14, a3, 3)), 2)) / 2;
+          ext.push(pt(a3, rr + w)); int.unshift(pt(a3, rr - w));
         }
+        pen.f(curve(ext, true) + ' ' + curve(int, true));
+        /* un fil d'encre qui suit le geste, pour que l'anneau ne disparaisse jamais tout à fait */
+        var fil = []; for (var i4 = 0; i4 < M; i4 += 2) fil.push(pt(TAU * i4 / M, G.at(TAU * i4 / M)));
+        pen.s(curve(fil, true), .22, .55);
       }
     });
-    return { rayon: o.r0 + livre.chapitres.length * o.ecart };
+    return { rayon: A[nCh].R };
   }
   /* Un livre d'exemple, fabriqué par le tirage : nChap chapitres, une profondeur, des pages, des liens, un brouillon. */
   function livreExemple(spec) {
