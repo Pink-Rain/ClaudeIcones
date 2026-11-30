@@ -6,12 +6,13 @@ L'app n'embarque aucun moteur graphique. Elle affiche ces fichiers, colorés par
 - Les fichiers sont produits par le moteur d'encre du dépôt ClaudeIcones (`moteur/encre.js`), avec la commande
   `node moteur/export-notebook.cjs`. **Ne pas les retoucher à la main** : quand la DA change, on relance l'export.
 - `manifest.json` décrit tout : thèmes, proportions, listes, chemins. L'app le lit (ou en recopie les valeurs).
-- `exemple.html` est un exemple complet et testé (à ouvrir depuis un serveur) : un post-it de chaque sorte, en Papier et en Nuit.
+- `exemple.html` est un exemple complet et testé (à ouvrir depuis un serveur) : un post-it de chaque sorte, en Papier et en Nuit,
+  avec des autocollants posés, étirés et tournés.
 
 ## Le principe : le numéro de tirage
 
 À sa création, chaque élément (post-it, autocollant) reçoit au hasard un **numéro de tirage**, un entier enregistré avec lui.
-Il ne change plus jamais. Chaque élément du dossier existe en **24 variantes** (`01` à `24`) :
+Il ne change plus jamais. Chaque contour et chaque fond existe en **24 variantes** (`01` à `24`), chaque autocollant en **12** :
 
 ```js
 const variante = (tirage, decalage = 0) => String(((tirage + decalage) % 24 + 24) % 24 + 1).padStart(2, '0');
@@ -77,11 +78,55 @@ en pourcentage du post-it).
   différente par ligne (`variante(tirage, k)`). Une fois sur deux (`tirage % 2`), une marge :
   `fonds/ecolier/marge/{nn}.svg`, 8 px de large, toute la hauteur, à 8 px du bord gauche.
 
-### Autocollants — `autocollants/{autocollant}/{nn}.svg`
-`oeil`, `cle`, `etoile`, `cafe`, `hachures` (provisoires). Ils ont des parties **couleur papier** (la pastille) :
-on les insère donc **dans la page** (le texte du SVG dans le DOM, pas en masque ni en `<img>`), dans un conteneur
-avec `color: var(--encre)` ; le SVG utilise `currentColor` et `var(--papier)`. Ils se redimensionnent librement
-(le dessin garde ses proportions). Les types d'autocollants et leur taille réglable sont en cours de conception.
+### Autocollants — `autocollants/{famille}/{id}/{nn}.{svg|webp}`
+
+Six familles : `formes`, `fleches`, `traits`, `taches`, `illustrations`, `ornements`. La liste complète est dans
+`manifest.json` → `autocollants` : pour chaque `id`, son `nom`, sa `famille`, sa taille d'origine (`largeur`, `hauteur`,
+en px), son `format` et sa règle de `redimension`. Chaque autocollant existe en **12 tirages** (`tirages_autocollants`).
+
+Un autocollant posé sur un post-it s'enregistre ainsi :
+
+```json
+{ "id": "tache-cafe-1", "tirage": 8, "x": 92, "y": 8, "largeur": 70, "hauteur": 70, "angle": -12 }
+```
+
+- `tirage` : choisi au hasard à la pose, puis fixe (même principe que les post-it) ; variante = `tirage % 12 + 1`.
+- `x`, `y` : le **centre** de l'autocollant, en % de la largeur et de la hauteur du post-it (il suit le post-it quand
+  celui-ci change de taille). Il peut déborder du post-it.
+- `largeur`, `hauteur` : en px. À la pose, la taille d'origine du manifest.
+- `angle` : en degrés, libre.
+
+**Afficher** : une boîte en `position: absolute`, centrée sur (`x`, `y`), tournée autour de son centre :
+
+```css
+.autocollant { position: absolute; color: var(--encre); transform: translate(-50%, -50%) rotate(var(--angle)); transform-origin: center; }
+.autocollant svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.autocollant.matiere { background: var(--encre); -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat; }
+```
+
+- `format: "svg"` : on insère **le texte du SVG dans la boîte** (pas en `<img>`) : il utilise `currentColor` et
+  `var(--papier)`, donc il suit le thème. Le dessin peut dépasser un peu de sa boîte (`overflow: visible`).
+- `format: "webp"` (taches de matière, formes à l'aquarelle, quelques ornements) : la boîte reçoit la classe
+  `matiere` et `--src: url(...)` ; l'image sert de masque, la couleur vient de `var(--encre)`.
+
+**Redimensionner et tourner** (quand l'autocollant est sélectionné) : un cadre fin autour de la boîte, avec des poignées.
+
+| Poignée | Effet | Pour |
+|---|---|---|
+| Coins (diagonale) | agrandit / réduit en **gardant les proportions** ; le coin opposé reste fixe | tous |
+| Haut et bas | change seulement la **hauteur** | `redimension: "libre"` |
+| Gauche et droite | change seulement la **largeur** | `redimension: "libre"` |
+| Rond au-dessus du cadre | **tourne** autour du centre ; aimanté tous les 15° (Maj pour tourner librement) | tous |
+
+- `"libre"` : formes, flèches, traits, taches. Étirés, leur trait garde son épaisseur (les SVG ont
+  `vector-effect: non-scaling-stroke`) : un rond devient un ovale tracé avec la même plume.
+- `"proportions"` : illustrations, ornements. Pas de poignées sur les côtés : on ne les déforme pas.
+- Échelle permise : de `echelle.min` (0,4) à `echelle.max` (4) fois la taille d'origine, sur chaque côté.
+- Les poignées se calculent dans le repère tourné de l'autocollant (on fait tourner la souris dans l'autre sens
+  avant de mesurer), sinon étirer un autocollant penché tire de travers.
+- Sur téléphone : pincer à deux doigts = coins (proportions) ; tourner à deux doigts = rotation.
+- Un autocollant posé sur un post-it au fond **plein** reste à `var(--encre)` : il ne se voit que là où il dépasse.
+  À trancher plus tard (l'inverser en `var(--papier)` sur un fond plein, par exemple).
 
 ## À savoir
 

@@ -540,6 +540,8 @@
      Les coordonnées sont libres ; les styles disent à quelle échelle on dessine
      (« vivant » pour les post-it et les grandes formes, « icone » pour une grille de 24). */
   var TAU = Math.PI * 2;
+  /* la finesse des tracés : 1 à l'écran ; plus grand pour un export plus léger (moins de points, même dessin) */
+  var DETAIL = 1;
   function sstep(t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
   function dist(a, b) { return Math.hypot(b[0] - a[0], b[1] - a[1]); }
   function polyLen(pts) { var L = 0; for (var i = 1; i < pts.length; i++) L += dist(pts[i - 1], pts[i]); return L; }
@@ -677,7 +679,7 @@
          tip (largeur des pointes, en part de w), pressure (la main appuie plus ou moins), + amp, bow, over, step. */
   function plumePath(pts, seed, o) {
     o = Object.assign({ w: 3, taper: [0.2, 0.4], tip: 0.06, pressure: 0.25 }, o);
-    var sp = crSample(wobble(pts, seed, o), Math.max(0.4, o.w * 0.5)), n2 = noise1(seed + 5), pf = o.pfreq || 0.7 / (o.step || 22);
+    var sp = crSample(wobble(pts, seed, o), Math.max(0.4, o.w * 0.5) * DETAIL), n2 = noise1(seed + 5), pf = o.pfreq || 0.7 / (o.step || 22);
     var cum = [0]; for (var i = 1; i < sp.length; i++) cum.push(cum[i - 1] + dist(sp[i - 1], sp[i]));
     var L = cum[cum.length - 1] || 1, left = [], right = [], ang = [];
     sp.forEach(function (p, i) {
@@ -1892,7 +1894,7 @@
   var angDiff = function (a, b) { return ((a - b) % TAU + 3 * Math.PI) % TAU - Math.PI; };
   /* 1 · Anneaux sonores : des bandes d'anneaux en traits très fins, qui se déchirent par endroits comme un son */
   function ornAnneaux(pen, sd, v) {
-    var r = rng(hash('ornanneaux' + sd + '-' + v)), c = 80, N = 280, bursts = [], nb = v === 2 ? 2 : v === 1 ? 4 : 3;
+    var r = rng(hash('ornanneaux' + sd + '-' + v)), c = 80, N = Math.round(280 / DETAIL), bursts = [], nb = v === 2 ? 2 : v === 1 ? 4 : 3;
     for (var k = 0; k < nb; k++) bursts.push([r() * TAU, .2 + r() * .4, (v === 2 ? 10 : 4) + r() * 6]);
     var bands = v === 3 ? [[36, 7], [50, 9], [61, 5]] : [[28, 6], [40, 8], [52, 10], [63, 7]], a0 = v === 3 ? r() * TAU : 0, span = v === 3 ? TAU * .8 : TAU;
     bands.forEach(function (b, bi) {
@@ -2191,6 +2193,6 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
-    contour: contour, handBlob: handBlob, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
+    contour: contour, handBlob: handBlob, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

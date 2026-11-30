@@ -27,8 +27,10 @@
   .encre.marge { top: 0; bottom: 0; width: 8px; left: 8px; }
   /* contours, plein, voile : le cadre déborde du post-it (valeurs « cadre » du manifest) */
 
-  .autocollant { position: absolute; color: var(--encre); }
-  .autocollant svg { width: 100%; height: 100%; display: block; }
+  /* Un autocollant : une boîte placée sur le post-it, avec sa taille et son angle. */
+  .autocollant { position: absolute; color: var(--encre); transform: translate(-50%, -50%) rotate(var(--angle, 0deg)); transform-origin: center; }
+  .autocollant svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .autocollant.matiere { background: var(--encre); -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat; }
 </style>
 </head>
 <body>
@@ -67,13 +69,16 @@
     }
     html += calque('', `contours/${contour}/${p}/${v}.svg`, cadre(p));
     boite.insertAdjacentHTML('afterbegin', html);
-    if (autocollant) {
-      const a = document.createElement('div');
-      a.className = 'autocollant';
-      a.style.cssText = 'width:48px;height:48px;right:-16px;top:-20px';
-      a.innerHTML = await svgTexte(`autocollants/${autocollant}/${variante(tirage)}.svg`);
-      boite.append(a);
-    }
+    if (autocollant) await poser(boite, autocollant);
+  }
+  /* poser un autocollant : { id, tirage, x, y (centre, en % du post-it), largeur, hauteur (px), angle (degrés) } */
+  async function poser(boite, a) {
+    const A = M.autocollants[a.id], v = String(((a.tirage % M.tirages_autocollants) + M.tirages_autocollants) % M.tirages_autocollants + 1).padStart(2, '0');
+    const src = `autocollants/${A.famille}/${a.id}/${v}.${A.format}`, el = document.createElement('div');
+    el.className = 'autocollant' + (A.format === 'webp' ? ' matiere' : '');
+    el.style.cssText = `left:${a.x}%;top:${a.y}%;width:${a.largeur || A.largeur}px;height:${a.hauteur || A.hauteur}px;--angle:${a.angle || 0}deg`;
+    if (A.format === 'webp') el.style.setProperty('--src', `url(${src})`); else el.innerHTML = await svgTexte(src);
+    boite.append(el);
   }
   const T = 'Les Aubrac ne se disputent jamais à voix haute. Tout passe par les objets : une tasse posée trop fort, une porte laissée ouverte.';
   for (const id of ['papier', 'nuit']) {
@@ -81,9 +86,13 @@
     await postit(z, { contour: 'encre', fond: 'aquarelle', tirage: 3, largeur: 340, texte: T });
     await postit(z, { contour: 'ruban', fond: 'grain', tirage: 11, largeur: 420, texte: T });
     await postit(z, { contour: 'onde', fond: 'ecolier', tirage: 5, largeur: 300, texte: T });
-    await postit(z, { contour: 'aiguille', fond: 'sale', tirage: 8, largeur: 380, texte: T, autocollant: 'cafe' });
+    await postit(z, { contour: 'aiguille', fond: 'sale', tirage: 8, largeur: 380, texte: T, autocollant: { id: 'tache-cafe-1', tirage: 8, x: 92, y: 8, largeur: 70, hauteur: 70, angle: -12 } });
     await postit(z, { contour: 'trait', fond: 'plein', tirage: 2, largeur: 260, texte: 'Le fond plein : le texte passe en couleur papier.' });
-    await postit(z, { contour: 'pointille', fond: 'voile', tirage: 17, largeur: 360, texte: T, autocollant: 'etoile' });
+    await postit(z, { contour: 'pointille', fond: 'voile', tirage: 17, largeur: 360, texte: T, autocollant: { id: 'forme-etoile-encre', tirage: 17, x: 96, y: 4, largeur: 44, hauteur: 44, angle: 14 } });
+    await postit(z, { contour: 'trait', fond: 'aucun', tirage: 4, largeur: 320, texte: 'Un trait étiré en largeur, une flèche tournée, une illustration agrandie.', autocollant: { id: 'trait-onde', tirage: 4, x: 50, y: 98, largeur: 300, hauteur: 26 } });
+    const dernier = z.lastElementChild;
+    await poser(dernier, { id: 'fleche-crochet-encre', tirage: 2, x: 100, y: 40, largeur: 60, hauteur: 60, angle: 35 });
+    await poser(dernier, { id: 'illu-tulipe', tirage: 3, x: -2, y: 30, largeur: 70, hauteur: 70, angle: -8 });
   }
 })();
 </script>
