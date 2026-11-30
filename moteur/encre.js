@@ -2185,6 +2185,102 @@
     return out;
   }
 
+  /* ═════════════════════ Le sceau d'un livre (essai) ═════════════════════
+     Il se lit du centre vers l'extérieur ; une donnée par signe :
+     l'angle = l'ordre du livre (le chapitre 1 commence en haut, chaque partie a la place de ce qu'elle contient),
+     les anneaux = la profondeur (chapitres, sous-chapitres, plus bas), les traits rayonnants = les pages
+     (longueur = nombre de post-it), les cordes au centre = les liens, le tremblement = la vie récente,
+     les points flottants au centre = le brouillon du livre. La taille du sceau = la quantité totale.
+     livre = { chapitres: [noeud], liens: [[id, id]], brouillon: n } ; noeud = { id, pages: [{ postits, recent }], sous: [noeud] }
+     (recent : 1 = aujourd'hui, 0 = il y a longtemps). */
+  function sceauLivre(pen, livre, o) {
+    o = Object.assign({ cx: 0, cy: 0, seed: 1, couches: { anneaux: 1, profondeur: 1, pages: 1, liens: 1, vie: 1, brouillon: 1 }, rayon: null }, o);
+    var C = o.couches || { anneaux: 1, profondeur: 1, pages: 1, liens: 1, vie: 1, brouillon: 1 }, r = rng(hash('sceau' + o.seed)), cx = o.cx, cy = o.cy;
+    var poids = function (n) { var w = 0; (n.pages || []).forEach(function (p) { w += 1 + p.postits * .35; }); (n.sous || []).forEach(function (s2) { w += poids(s2); }); return n._w = Math.max(1, w); };
+    var total = 0, nbPages = 0; livre.chapitres.forEach(function (c) { total += poids(c); });
+    var compte = function (n) { nbPages += (n.pages || []).length; (n.sous || []).forEach(compte); }; livre.chapitres.forEach(compte);
+    var R = o.rayon || Math.min(96, 34 + 7 * Math.sqrt(nbPages));
+    var RAY = [R * .4, R * .56, R * .7], R0 = R * .78;
+    /* placer : chaque noeud reçoit un secteur [a, b] ; ses pages d'abord, ses sous-parties ensuite */
+    var noeuds = {}, pages = [], a0 = -Math.PI / 2 + (r() - .5) * .5, gap = .07;
+    var place = function (n, a, b, d) {
+      n._a = a; n._b = b; n._d = Math.min(d, 2); noeuds[n.id] = n;
+      var sg = Math.min(.025, (b - a) * .05), span = b - a, wp = 0; (n.pages || []).forEach(function (p) { wp += 1 + p.postits * .35; });
+      var x = a;
+      (n.pages || []).forEach(function (p) { var w = (1 + p.postits * .35) / n._w * span; pages.push({ a: x + w / 2, p: p, n: n }); x += w; });
+      var reste = b - x; (n.sous || []).forEach(function (s2) { var w = s2._w / Math.max(1e-6, n._w - wp) * reste; place(s2, x + sg / 2, x + w - sg / 2, d + 1); x += w; });
+    };
+    var usable = TAU - gap * livre.chapitres.length, x0 = a0;
+    livre.chapitres.forEach(function (c) { var w = c._w / total * usable; place(c, x0 + gap / 2, x0 + w + gap / 2, 0); x0 += w + gap; });
+    /* la vie : une agitation qui dépend de l'angle, forte là où des pages ont bougé récemment */
+    var vie = function (ang) { if (!C.vie) return 0; var v = 0; pages.forEach(function (q) { var da = angDiff(ang, q.a); v += q.p.recent * q.p.recent * Math.exp(-da * da / .05); }); return Math.min(1.2, v); };
+    var nv = noise1(hash('sceauvie' + o.seed));
+    var arc = function (rad, a, b, couche, poidsTrait) {
+      var n = Math.max(6, Math.round((b - a) * rad / 1.5)), lignes = 3;
+      for (var l = 0; l < lignes; l++) {
+        var pts = [];
+        for (var i = 0; i <= n; i++) {
+          var ang = a + (b - a) * i / n, ag = vie(ang), off = (l - 1) * (.7 + ag * 1.2) + ag * (4 + couche * 2.6) * (nv(ang * rad * .16 + l * 7 + couche * 13) + .35 * nv(ang * rad * .5 + l * 5)) + .35 * nv(ang * rad * .08 + l * 3);
+          pts.push([cx + Math.cos(ang) * (rad + off), cy + Math.sin(ang) * (rad + off)]);
+        }
+        pen.s(curve(pts), l === 1 ? poidsTrait : poidsTrait * .45, l === 1 ? .92 : .4);
+      }
+    };
+    /* les anneaux et l'arbre */
+    Object.keys(noeuds).forEach(function (id) {
+      var n = noeuds[id]; if (n._d > 0 && !C.profondeur) return; if (!C.anneaux) return;
+      var rad = RAY[n._d]; arc(rad, n._a, n._b, n._d, [1.4, 1, .75][n._d]);
+      if (n._d > 0 && C.profondeur) {
+        var am = n._a, rp = RAY[n._d - 1];
+        pen.s(handLine(cx + Math.cos(am) * rp, cy + Math.sin(am) * rp, cx + Math.cos(am) * rad, cy + Math.sin(am) * rad, hash(id + o.seed), { amp: .2, bow: .3, over: .3 }), .55, .8);
+        pen.dot(cx + Math.cos(am) * rad, cy + Math.sin(am) * rad, 1.4);
+      } else pen.dot(cx + Math.cos(n._a) * rad, cy + Math.sin(n._a) * rad, 1.8);
+    });
+    /* les pages : des traits qui rayonnent hors du dernier anneau */
+    if (C.pages) {
+      var d = [];
+      pages.forEach(function (q, i) {
+        var l = Math.min(R * .3, R * .035 + 1.4 * Math.sqrt(q.p.postits) * R / 60), ang = q.a + (r() - .5) * .004, r1 = R0 + l;
+        d.push(handLine(cx + Math.cos(ang) * R0, cy + Math.sin(ang) * R0, cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1, hash(o.seed + 'p' + i), { amp: .1, bow: .15, over: .2 }));
+      });
+      pen.s(d.join(' '), .6, .9);
+    }
+    /* les liens : des cordes qui passent par le centre, et s'épaississent si plusieurs vont au même endroit */
+    if (C.liens) {
+      var nb = {};
+      (livre.liens || []).forEach(function (L) { var k = L.slice().sort().join('|'); nb[k] = (nb[k] || 0) + 1; });
+      Object.keys(nb).forEach(function (k, i) {
+        var ab = k.split('|'), A = noeuds[ab[0]], Bn = noeuds[ab[1]]; if (!A || !Bn) return;
+        var aa = (A._a + A._b) / 2, ab2 = (Bn._a + Bn._b) / 2, ra = RAY[0] * .96;
+        var P0 = [cx + Math.cos(aa) * ra, cy + Math.sin(aa) * ra], P3 = [cx + Math.cos(ab2) * ra, cy + Math.sin(ab2) * ra], k2 = .28;
+        var c1 = [cx + (P0[0] - cx) * k2, cy + (P0[1] - cy) * k2], c2 = [cx + (P3[0] - cx) * k2, cy + (P3[1] - cy) * k2];
+        pen.trait(Formes.bezier(P0, c1, c2, P3, 24), { seed: hash(k + o.seed), amp: .25, bow: .3, over: .3, step: 6, passes: [[.4 + .35 * nb[k], .7]] });
+        pen.dot(P0[0], P0[1], .9); pen.dot(P3[0], P3[1], .9);
+      });
+    }
+    /* le brouillon : quelques points qui flottent au centre, pas encore rangés */
+    if (C.brouillon) for (var b = 0; b < (livre.brouillon || 0); b++) { var t = r() * TAU, dd = Math.sqrt(r()) * RAY[0] * .55; pen.dot(cx + Math.cos(t) * dd, cy + Math.sin(t) * dd, .7 + r() * .6, .55); }
+    return { rayon: R + R * .32 };
+  }
+  /* Un livre d'exemple, fabriqué par le tirage : nChap chapitres, une profondeur, des pages, des liens, un brouillon. */
+  function livreExemple(spec) {
+    var r = rng(hash('livre' + spec.seed)), id = 0, tous = [];
+    var noeud = function (d) {
+      var n = { id: 'n' + (id++), pages: [], sous: [] }, np = Math.max(0, Math.round((spec.pages || 3) * (.4 + r() * 1.2)));
+      for (var i = 0; i < np; i++) n.pages.push({ postits: Math.round(r() * r() * (spec.postits || 8)), recent: 0 });
+      if (d < (spec.profondeur || 1) && r() < .75) { var ns = 1 + Math.floor(r() * 3); for (var j = 0; j < ns; j++) n.sous.push(noeud(d + 1)); }
+      tous.push(n); return n;
+    };
+    var livre = { chapitres: [], liens: [], brouillon: spec.brouillon || 0 };
+    for (var c = 0; c < spec.chapitres; c++) livre.chapitres.push(noeud(0));
+    for (var l = 0; l < (spec.liens || 0); l++) { var A = tous[Math.floor(r() * tous.length)], B2 = tous[Math.floor(r() * tous.length)]; if (A !== B2) livre.liens.push([A.id, B2.id]); }
+    /* la vie : quelques zones touchées récemment */
+    var toutesPages = []; tous.forEach(function (n) { n.pages.forEach(function (p) { toutesPages.push(p); }); });
+    var zones = spec.zones || 0;
+    for (var z = 0; z < zones && toutesPages.length; z++) { var k = Math.floor(r() * toutesPages.length); for (var m = -2; m <= 2; m++) { var p = toutesPages[(k + m + toutesPages.length) % toutesPages.length]; p.recent = Math.max(p.recent, (spec.vie == null ? 1 : spec.vie) * (1 - Math.abs(m) * .22)); } }
+    return livre;
+  }
+
   g.Encre = {
     THEMES: THEMES, STROKE: STROKE, CONTOURS: CONTOURS, FONDS: FONDS, DETAILS: DETAILS, SIGIL_M1: SIGIL_M1,
     hash: hash, rng: rng, Pen: Pen, note: note, sigil: sigil, icon: icon, sticker: sticker, check: check, draw: draw,
@@ -2193,6 +2289,6 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
-    contour: contour, handBlob: handBlob, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
+    contour: contour, handBlob: handBlob, sceauLivre: sceauLivre, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
