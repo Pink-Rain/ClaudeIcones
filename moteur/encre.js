@@ -2,8 +2,8 @@
    Chaque élément a un numéro de tirage : son trait est unique et toujours le même.
    v1 : la base de l'artéfact Note Book (post-it, sceaux, icônes provisoires), mêmes tirages.
         Depuis : contour « encre » un poil plus marqué, et trois contours de plus (onde, ruban, aiguille), des fonds dessinés
-        (papier maison, voile, écolier) et des fonds de matière calculés au pixel (grain, aquarelle,
-        papier épais, sale : une image sous les calques, note().img).
+        (voile, écolier) et des fonds de matière calculés au pixel (grain, aquarelle,
+        sale : une image sous les calques, note().img).
    v2 : la boîte à outils pour dessiner n'importe quoi à la main, sans relief (plus bas). */
 (function (g) {
   'use strict';
@@ -111,7 +111,7 @@
 
   /* ——— Post-it : contour + fond + détails (ce qu'on a nommé ensemble) ——— */
   var CONTOURS = { trait: 'Trait', encre: 'Encre', pointille: 'Pointillé', onde: 'Onde', ruban: 'Ruban', aiguille: 'Aiguille' };
-  var FONDS = { aucun: 'Aucun', grain: 'Grain', maison: 'Papier maison', plein: 'Plein', aquarelle: 'Aquarelle', voile: 'Voile', ecolier: 'Écolier', epais: 'Papier épais', sale: 'Sale' };
+  var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein', aquarelle: 'Aquarelle', voile: 'Voile', ecolier: 'Écolier', sale: 'Sale' };
   var DETAILS = { cafe: 'Café', hachures: 'Hachures' };
 
   function contour(pen, kind, w, h, seed, o) {
@@ -206,59 +206,6 @@
     return orient(out);
   }
   var OPQ = function (v) { return Math.round(v * 1000) / 1000; };
-  /* Papier maison : une poussière d'encre dessinée, en amas et en clairières, avec quelques fibres. */
-  function fondMaison(pen, w, h, seed) {
-    var r = rng(hash('grain' + seed)), nz = noise1(hash('grain-amas' + seed)), N = Math.round(w * h / 42), CL = [[.5, .26], [.75, .36], [1.15, .5]], buckets = {};
-    for (var i = 0; i < N; i++) {
-      var x = r() * w, y = r() * h, dens = .35 + .65 * Math.max(0, .5 + nz(x * .02 + y * .031) + .5 * nz(50 + x * .07 - y * .05));
-      if (r() > dens) continue;
-      var c = r() < .78 ? 0 : r() < .8 ? 1 : 2, key = c; (buckets[key] = buckets[key] || []).push('M' + f1(x) + ' ' + f1(y) + 'h.01');
-    }
-    Object.keys(buckets).forEach(function (k) { pen.s(buckets[k].join(''), CL[k][0], CL[k][1]); });
-    var nf = 3 + Math.floor(w * h / 9000);
-    for (var j = 0; j < nf; j++) { var fx = r() * w, fy = r() * h, a = r() * TAU, L = 3 + r() * 6; pen.s(curve([[fx, fy], [fx + Math.cos(a) * L * .5 + (r() - .5) * 2, fy + Math.sin(a) * L * .5 + (r() - .5) * 2], [fx + Math.cos(a) * L, fy + Math.sin(a) * L]]), .35, .3); }
-  }
-  /* Voile (réf. 7u) : des bandes translucides qui ondulent autour d'une même ligne, comme des enveloppes de son superposées. */
-  function fondVoile(pen, w, h, seed) {
-    var r = rng(hash('voile' + seed)), cy = h * (.46 + r() * .08), nb = 4 + Math.floor(r() * 3), tilt = (r() - .5) * h * .12;
-    for (var k = 0; k < nb; k++) {
-      var cent = k === nb - 1, A = h * (cent ? .06 + r() * .06 : .2 + r() * .26), B = h * (cent ? .06 + r() * .06 : .18 + r() * .28), P = 26 + r() * 60, ph = r() * TAU, ph2 = r() * TAU;
-      var nz = noise1(hash('voile' + seed + '-' + k)), top = [], bot = [], n = Math.ceil(w / 4);
-      for (var i = 0; i <= n; i++) {
-        var t = i / n, x = t * w, env = Math.pow(Math.sin(Math.PI * (.04 + t * .92)), .35), m = .55 + .45 * nz(x * .02), y0 = cy + tilt * (t - .5);
-        top.push([x, Math.max(4, y0 - env * A * m * (.6 + .4 * Math.sin(TAU * x / P + ph)))]);
-        bot.push([x, Math.min(h - 4, y0 + env * B * m * (.6 + .4 * Math.sin(TAU * x / (P * 1.13) + ph2)))]);
-      }
-      pen.f(curve(orient(top.concat(bot.reverse())), true), OPQ(cent ? .06 + r() * .025 : .032 + r() * .03));
-    }
-  }
-  /* Écolier : des lignes tracées à la main, à l'horizontale, calées sous les lignes de texte ; parfois une marge. */
-  function fondEcolier(pen, w, h, seed, o) {
-    var r = rng(hash('ecolier' + seed)), gap = (o && o.interligne) || 24.65, y = (o && o.premiere) || 40, k = 0;
-    var trait = function (x0, y0, x1, y1, sd) {
-      /* une ligne à la plume : elle appuie et relâche, monte ou descend un peu, et parfois la main se lève en route */
-      var coupe = r() < .3 ? x0 + (x1 - x0) * (.3 + r() * .4) : null, op = OPQ(.2 + r() * .1), pas = [[x0, y0, coupe == null ? x1 : coupe + (r() - .3) * 4]];
-      if (coupe != null) pas.push([coupe + (r() - .6) * 5, y0 + (r() - .5) * 1.4, x1]);
-      pas.forEach(function (p, j) {
-        var ya = p[1], yb = p[1] + (y1 - y0) * (p[2] - p[0]) / Math.max(1, x1 - x0) + (r() - .5) * 1.2;
-        pen.plume([[p[0], ya], [(p[0] + p[2]) / 2, (ya + yb) / 2 + (r() - .5) * 1.6], [p[2], yb]], { seed: sd + j, w: .75 + r() * .35, taper: [.04 + r() * .06, .08 + r() * .1], tip: .3, pressure: .45, amp: .7, bow: 1.2, over: 1.5, step: 18, op: op });
-      });
-    };
-    for (; y < h - 7; y += gap, k++) { var x0 = 4 + r() * 10, x1 = w - 4 - r() * 10; trait(x0, y + (r() - .5) * 1.5, x1, y + (r() - .5) * 2.5, hash('ligne' + seed + '-' + k)); }
-    if (r() < .5) { var mx = 11 + r() * 4, m0 = 4 + r() * 8, m1 = h - 4 - r() * 8; pen.plume([[mx, m0], [mx + (r() - .5) * 1.5, (m0 + m1) / 2], [mx + (r() - .5) * 2, m1]], { seed: hash('marge' + seed), w: .8, taper: [.05, .1], tip: .3, pressure: .4, amp: .6, bow: 1, over: 1, step: 18, op: .17 }); }
-  }
-  /* Papier maison : une poussière d'encre dessinée, en amas et en clairières, avec quelques fibres. */
-  function fondMaison(pen, w, h, seed) {
-    var r = rng(hash('grain' + seed)), nz = noise1(hash('grain-amas' + seed)), N = Math.round(w * h / 42), CL = [[.5, .26], [.75, .36], [1.15, .5]], buckets = {};
-    for (var i = 0; i < N; i++) {
-      var x = r() * w, y = r() * h, dens = .35 + .65 * Math.max(0, .5 + nz(x * .02 + y * .031) + .5 * nz(50 + x * .07 - y * .05));
-      if (r() > dens) continue;
-      var c = r() < .78 ? 0 : r() < .8 ? 1 : 2, key = c; (buckets[key] = buckets[key] || []).push('M' + f1(x) + ' ' + f1(y) + 'h.01');
-    }
-    Object.keys(buckets).forEach(function (k) { pen.s(buckets[k].join(''), CL[k][0], CL[k][1]); });
-    var nf = 3 + Math.floor(w * h / 9000);
-    for (var j = 0; j < nf; j++) { var fx = r() * w, fy = r() * h, a = r() * TAU, L = 3 + r() * 6; pen.s(curve([[fx, fy], [fx + Math.cos(a) * L * .5 + (r() - .5) * 2, fy + Math.sin(a) * L * .5 + (r() - .5) * 2], [fx + Math.cos(a) * L, fy + Math.sin(a) * L]]), .35, .3); }
-  }
   /* Voile (réf. 7u) : des bandes translucides qui ondulent autour d'une même ligne, comme des enveloppes de son superposées. */
   function fondVoile(pen, w, h, seed) {
     var r = rng(hash('voile' + seed)), cy = h * (.46 + r() * .08), nb = 4 + Math.floor(r() * 3), tilt = (r() - .5) * h * .12;
@@ -279,7 +226,7 @@
     for (; y < h - 7; y += gap, k++) { var x0 = 5 + r() * 9, x1 = w - 5 - r() * 9; pen.s(handLine(x0, y + (r() - .5) * 1.2, x1, y + (r() - .5) * 1.2, hash('ligne' + seed + '-' + k), L), .6, OPQ(.18 + r() * .08)); }
     if (r() < .5) { var mx = 11 + r() * 4; pen.s(handLine(mx, 5 + r() * 6, mx + (r() - .5) * 1.5, h - 5 - r() * 6, hash('marge' + seed), L), .6, .16); }
   }
-  var FOND_DESSIN = { maison: fondMaison, voile: fondVoile, ecolier: fondEcolier };
+  var FOND_DESSIN = { voile: fondVoile, ecolier: fondEcolier };
   /* ═════════════════════ La matière : des fonds calculés au pixel ═════════════════════
      Les fonds qui sont de la matière (grain, aquarelle, papier épais, sale) ne se dessinent pas avec des formes :
      ils se calculent point par point, avec du bruit, des déformations et des seuils, comme le papier et l'eau.
@@ -320,23 +267,36 @@
   }
   function rgbOf(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 
-  /* Grain : le grain d'un vrai papier, fin et serré, un peu marbré ; quelques poussières plus sombres. */
+  /* Grain : un grain de papier fin et léger, qui vit : des amas et des clairières, de petites poussières
+     agglutinées, quelques fibres. Entre un vrai grain de papier et une poussière d'encre dessinée. */
   function matGrain(A, W, H, s, seed) {
-    var r = rng(hash('vraigrain' + seed)), g = grainField(W, H, r), M = perlin(seed + 11);
+    var r = rng(hash('vraigrain' + seed)), g = grainField(W, H, r), M = perlin(seed + 11), Cl = perlin(seed + 13), P = perlin(seed + 12);
+    var amas = grille(W, H, s, 3, function (px, py) { return sst(-.3, .35, fbm(Cl, px * .028, py * .028, 3)); });
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
-      var i = y * W + x, mot = fbm(M, x / s * .025, y / s * .025, 3), v = g[i] * (.8 + .45 * mot);
-      A[i] = Math.max(0, .03 + .05 * v + .015 * mot);
+      var i = y * W + x, cl = amas(x, y), mot = fbm(M, x / s * .025, y / s * .025, 2);
+      A[i] = Math.max(0, .014 + .012 * cl + .038 * g[i] * (.5 + .5 * cl) + .01 * mot);
     }
-    var nd = Math.round(W * H / 14000), P = perlin(seed + 12);
+    /* les poussières : plus nombreuses dans les amas, jamais rondes */
+    var nd = Math.round(W * H / 2600);
     for (var k = 0; k < nd; k++) {
-      /* une poussière : quelques pixels agglutinés, jamais un rond */
-      var cx = r() * W, cy = r() * H, rad = (.35 + r() * .6) * s, op = .18 + r() * .22, ang = r() * TAU, el = 1 + r() * 1.8;
+      var cx = r() * W, cy = r() * H; if (r() > .25 + .75 * amas(Math.min(W - 1, cx), Math.min(H - 1, cy))) continue;
+      var rad = (.3 + r() * .45) * s, op = .16 + r() * .24, ang = r() * TAU, el = 1 + r() * 1.6;
       for (var yy = Math.max(0, Math.floor(cy - rad * el - 2)); yy < Math.min(H, cy + rad * el + 2); yy++) for (var xx = Math.max(0, Math.floor(cx - rad * el - 2)); xx < Math.min(W, cx + rad * el + 2); xx++) {
-        var dx = xx - cx, dy = yy - cy, u = (dx * Math.cos(ang) + dy * Math.sin(ang)) / el, v = -dx * Math.sin(ang) + dy * Math.cos(ang), d = Math.hypot(u, v) / rad + .7 * P(xx * .7, yy * .7);
+        var dx = xx - cx, dy = yy - cy, u = (dx * Math.cos(ang) + dy * Math.sin(ang)) / el, v = -dx * Math.sin(ang) + dy * Math.cos(ang), d = Math.hypot(u, v) / rad + .6 * P(xx * .7, yy * .7);
         if (d < 1) A[yy * W + xx] = Math.max(A[yy * W + xx], op * (1 - d * d));
       }
     }
+    /* quelques fibres : de petits cheveux courbes, très pâles */
+    var nf = 2 + Math.round(W * H / (s * s * 9000));
+    for (var f = 0; f < nf; f++) {
+      var fx = r() * W, fy = r() * H, a0 = r() * TAU, cour = (r() - .5) * .25, L = (3 + r() * 6) * s, opf = .14 + r() * .12;
+      for (var st = 0; st < L; st += .5) {
+        var aa = a0 + cour * st / s, X = Math.round(fx), Y = Math.round(fy); fx += Math.cos(aa) * .5; fy += Math.sin(aa) * .5;
+        if (X >= 0 && Y >= 0 && X < W && Y < H) A[Y * W + X] = Math.max(A[Y * W + X], opf);
+      }
+    }
   }
+
   /* Aquarelle : un lavis qui prend la forme du post-it, posé d'un seul geste humide. Dedans, la densité varie
      comme des nuages ; des zones restent blanches (le papier réservé) ; là où l'eau s'est arrêtée en séchant,
      une ligne de marée fine et dentelée ; le bord extérieur fuse un peu et fonce ; le pigment granule. */
@@ -366,29 +326,6 @@
       A[i] = Math.max(0, (1 - reserve) * forme * (dens * (D + fl) * gran + .12 * maree + .06 * bordExt));
     }
   }
-  /* Papier épais : un papier aquarelle à grain moyen. Des petites bosses rondes et serrées (des cellules),
-     éclairées de biais ; on n'en garde qu'une ombre très douce, pour que l'œil ait envie d'y poser de la peinture. */
-  function matEpais(A, W, H, s, seed) {
-    var r = rng(hash('epais' + seed)), c = 6.5 * s, GW = Math.ceil(W / c) + 3, GH = Math.ceil(H / c) + 3, PX = new Float32Array(GW * GH), PY = new Float32Array(GW * GH), RR = new Float32Array(GW * GH);
-    for (var k = 0; k < GW * GH; k++) { PX[k] = r(); PY[k] = r(); RR[k] = .7 + r() * .6; }
-    var M = perlin(seed + 21), hgt = new Float32Array(W * H), sm = new Float32Array(W * H), x, y;
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      /* chaque cellule est une bosse ronde et molle (pas d'arête entre elles) ; la feuille ondule doucement */
-      var gx = x / c, gy = y / c, cx = Math.floor(gx), cy = Math.floor(gy), hv = 0;
-      for (var j = -1; j <= 1; j++) for (var i2 = -1; i2 <= 1; i2++) {
-        var X = cx + i2, Y = cy + j; if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue;
-        var o = Y * GW + X, dx = X + PX[o] - gx, dy = Y + PY[o] - gy; hv += RR[o] * Math.exp(-(dx * dx + dy * dy) * 3.2);
-      }
-      hgt[y * W + x] = hv + .5 * fbm(M, x / s * .02, y / s * .02, 2);
-    }
-    /* un léger flou : le papier boit la lumière, rien n'est tranchant */
-    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { var q = y * W + x; sm[q] = (hgt[q] * 4 + hgt[q - 1] + hgt[q + 1] + hgt[q - W] + hgt[q + W]) / 8; }
-    for (y = 2; y < H - 2; y++) for (x = 2; x < W - 2; x++) {
-      var hx = sm[y * W + x + 1] - sm[y * W + x - 1], hy = sm[(y + 1) * W + x] - sm[(y - 1) * W + x], ombre = -(hx + hy) * s;
-      A[y * W + x] = Math.max(0, Math.min(.05, ombre * .05)) + .008;
-    }
-  }
-
   /* Sale : quelques salissures choisies par le tirage, chacune avec sa matière : auréole d'eau ou de thé au
      dedans moucheté et à la ligne de marée, frottis de fusain fibreux, coup de pinceau sec qui se déchire,
      éclaboussures, rayures, pli, bords jaunis. Jamais une forme nette : tout est passé au bruit. */
@@ -474,7 +411,7 @@
     for (var z = 0; z < W * H; z++) A[z] = Math.max(0, A[z] + .012 + .012 * g[z] + .01 * fbm(Nm, (z % W) / s * .02, Math.floor(z / W) / s * .02, 2));
   }
 
-  var MATIERES = { grain: matGrain, aquarelle: matAquarelle, epais: matEpais, sale: matSale }, CACHE_MAT = {};
+  var MATIERES = { grain: matGrain, aquarelle: matAquarelle, sale: matSale }, CACHE_MAT = {};
   /* L'image d'un fond de matière, en adresse data: (WebP, sinon PNG). null hors navigateur. */
   function matiere(kind, w, h, seed, theme, s) {
     if (!MATIERES[kind] || typeof document === 'undefined') return null;
