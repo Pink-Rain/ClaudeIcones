@@ -1699,10 +1699,10 @@
     hachuresMain(pen, [[66, 35], [78, 35], [74, 46], [68, 50]], { seed: sd + 31, gap: 2.3, w: .45, op: .55 });
     /* les chapelets */
     [[44, -1, 64], [49, -.5, 78], [55, -.15, 54], [63, .2, 82], [70, .55, 70], [76, 1, 58]].forEach(function (c, i) {
-      var x0 = c[0], L = c[2], fil0 = B([x0, 46], [x0 + c[1] * 10, 56], [x0 + c[1] * 14 + (r() - .5) * 6, 46 + L * .6], [x0 + c[1] * 12 + (r() - .5) * 8, 46 + L]);
+      var x0 = c[0], L = c[2], fil0 = B([x0, 31], [x0 + c[1] * 7, 34], [x0 + c[1] * 13 + (r() - .5) * 6, 36 + L * .5], [x0 + c[1] * 12 + (r() - .5) * 8, 36 + L]);
       ilf(pen, fil0, sd + 40 + i, { passes: [[.4, .6]] });
       var E = echantillonne(fil0, .5), n = Math.floor(E.L / 4.4);
-      for (var t = 1; t <= n; t++) { var q = E.pts[Math.min(E.pts.length - 1, Math.round(t * 4.4 / .5))], rr = 2.2 - .5 * t / n; perle(q.x + (t % 2 ? .6 : -.6), q.y, rr, j++); }
+      for (var t = 0; t <= n; t++) { var q = E.pts[Math.min(E.pts.length - 1, Math.round(t * 4.4 / .5))], rr = 2.2 - .5 * t / n; perle(q.x + (t % 2 ? .6 : -.6), q.y, rr, j++); }
     });
   }
   function illuSansevieria(pen, sd) {
@@ -1743,21 +1743,23 @@
     ilf(pen, B([0, L * .05], [L * .04, L * .35], [L * .02, L * .6], [0, L * .82], 8).map(T), sd + 1, { passes: [[.4, .55]] });
   }
   function illuPothos(pen, sd) {
-    var r = rng(hash('pothos' + sd));
-    var tiges = [[-1, 30, 104, 0], [-1, 22, 80, 1], [1, 34, 112, 2], [1, 24, 74, 3], [-1, 12, 58, 4]];
-    /* les tiges, derrière le pot */
-    var feuilles = [];
+    /* un seul pied, dans la terre du pot : ses tiges montent, passent par-dessus le bord, puis tombent */
+    var r = rng(hash('pothos' + sd)), feuilles = [];
+    var tiges = [[-1, 26, 86, 0], [-1, 20, 64, 1], [1, 28, 92, 2], [1, 20, 60, 3], [-1, 30, 46, 4]];
     tiges.forEach(function (t) {
-      var c = t[0], x0 = 60 + c * 10, tige = B([x0, 30], [x0 + c * t[1], 28], [60 + c * (t[1] + 6), 30 + t[2] * .45], [60 + c * (t[1] + 2 + (r() - .5) * 8), 30 + t[2]]);
+      var c = t[0], x0 = 60 + c * (2 + t[3]), bord = [60 + c * (20 + t[3] * .6), 28 - t[3] * .4], dehors = [60 + c * (t[1] + 2), 34];
+      var monte = B([x0, 36], [x0 + c * 3, 20 - t[3]], [bord[0] - c * 8, 17 - t[3] * .5], bord, 14);
+      var tombe = B(bord, [dehors[0] + c * 4, 30], [60 + c * (t[1] + 6), 34 + t[2] * .45], [60 + c * (t[1] + 2 + (r() - .5) * 8), 34 + t[2]], 24).slice(1);
+      var tige = monte.concat(tombe);
       pen.plume(tige, { seed: sd + 10 + t[3], w: 1.05, taper: [0, .6], amp: .3, step: 8 });
-      var E = echantillonne(tige, 1), n = 4 + Math.floor(t[2] / 26);
-      for (var i = 1; i <= n; i++) { var q = E.pts[Math.min(E.pts.length - 1, Math.floor(E.pts.length * (i - .3) / n))], cote = i % 2 ? 1 : -1, ang = Math.atan2(q.ny * cote, q.nx * cote) * .55 + Math.PI / 2 * .45 + (r() - .5) * .4, k = .5 - .22 * i / n; feuilles.push([q.x + Math.cos(ang) * 1.5, q.y + Math.sin(ang) * 1.5, ang, k, sd + 100 + 20 * t[3] + i, (i + t[3]) % 5 === 0]); }
+      var E = echantillonne(tombe, 1), n = 3 + Math.floor(t[2] / 24);
+      for (var i = 1; i <= n; i++) { var q = E.pts[Math.min(E.pts.length - 1, Math.floor(E.pts.length * (i - .4) / n))], cote = i % 2 ? 1 : -1, ang = Math.atan2(q.ny * cote, q.nx * cote) * .55 + Math.PI / 2 * .45 + (r() - .5) * .4, k = .48 - .2 * i / n; feuilles.push([q.x + Math.cos(ang) * 1.5, q.y + Math.sin(ang) * 1.5, ang, k, sd + 100 + 20 * t[3] + i, (i + t[3]) % 5 === 0]); }
     });
+    /* le cœur du pied : quelques feuilles qui sortent de la terre */
+    [[-2.2, .42, 52], [-.9, .44, 66], [-1.6, .4, 59]].forEach(function (f, i) { feuillePothos(pen, f[2], 34, f[0], f[1], sd + 90 + i, i === 1); });
+    piece(pen, [[42, 30], [78, 30], [74, 56], [46, 56]], sd + 80);
+    ilf(pen, [[43, 35], [77, 35]], sd + 81);
     feuilles.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (f) { feuillePothos(pen, f[0], f[1], f[2], f[3], f[4], f[5]); });
-    /* le pot, posé, et les premières feuilles qui débordent */
-    piece(pen, [[42, 22], [78, 22], [74, 46], [46, 46]], sd + 80);
-    ilf(pen, [[43, 27], [77, 27]], sd + 81);
-    [[-1.35, .4, 46], [1.3, .42, 74], [-.5, .36, 54]].forEach(function (f, i) { feuillePothos(pen, f[2], 23, Math.PI / 2 + f[0], f[1], sd + 90 + i, i === 2); });
   }
   function illuSucculente(pen, sd) {
     var r = rng(hash('succulente' + sd)), cx = 60, cy = 74;
@@ -1801,43 +1803,88 @@
     for (k = 0; k < 3; k++) { var x = 46 + k * 12, top = 20 + r() * 14; pen.plume(B([x, 112], [x + 2, 80], [x + 6, 50], [x + 4, top]), { seed: sd + 50 + k, w: 1, taper: [0, .3], amp: .2, step: 10 }); for (var j = 0; j < 7; j++) { var yy = top + j * 3.4; [-1, 1].forEach(function (c) { pen.remplir(petale(x + 4 - .2 * j, yy, -Math.PI / 2 + c * .6, 5, 1.6), { seed: sd + 100 + 20 * k + j + (c + 1) * 5, amp: .1, step: 2 }); }); } }
   }
 
-  /* ——— mains : un trait fin et libre, qui ne se referme pas, parfois repassé (comme les références) ——— */
+  /* ——— mains, d'après les références : un trait noir fin, et un second trait léger qui le suit en dérivant ———
+     Chaque trait reste ouvert (on ne referme pas la main), les bouts s'effacent. */
   function ligneMain(pen, pts, sd, w) {
-    pen.plume(pts, { seed: sd, w: w || .85, taper: [.12, .22], tip: .25, pressure: .3, amp: .18, step: 6 });
-    if (!w || w > .7) pen.plume(pts.slice(Math.floor(pts.length * .2), Math.ceil(pts.length * .75) + 1), { seed: sd + 77, w: .4, taper: [.3, .3], tip: .1, pressure: .4, amp: .7, bow: .6, step: 8, op: .45 });
+    var r = rng(hash('main' + sd)), fin = w && w < .7;
+    pen.plume(pts, { seed: sd, w: w || .95, taper: [.1, .18], tip: .25, pressure: .3, amp: .15, step: 6 });
+    if (fin) return;
+    var dx = (r() - .5) * 3, dy = (r() - .5) * 3, a = Math.floor(pts.length * r() * .25), b = pts.length - Math.floor(pts.length * r() * .2);
+    pen.at('translate(' + dx.toFixed(2) + ' ' + dy.toFixed(2) + ')', function () {
+      pen.plume(pts.slice(a, Math.max(a + 2, b)), { seed: sd + 77, w: .6, taper: [.25, .25], tip: .2, pressure: .45, amp: 1.1, bow: 1.4, over: 2, step: 9, op: .4 });
+    });
   }
+  function mainTraits(pen, S, sd, F) { S.forEach(function (t, k) { ligneMain(pen, t, sd + k); }); (F || []).forEach(function (t, k) { ligneMain(pen, t, sd + 40 + k, .5); }); }
+  /* le poing vu de profil, pouce en l'air */
   function illuMainPouce(pen, sd) {
-    [
-      [[44, 118], [45, 102], [47, 86], [49, 72], [50, 62], [48, 48], [46, 34], [46, 22], [48, 13], [51, 9], [54, 11], [55, 18], [55, 30], [57, 42], [61, 49]],
-      [[60, 49], [72, 48], [82, 50], [88, 54], [89, 59], [85, 62], [77, 62], [69, 61]],
-      [[69, 63], [81, 64], [88, 67], [90, 72], [86, 75], [76, 75], [69, 74]],
-      [[70, 76.5], [80, 77], [86, 80], [86, 85], [81, 87], [72, 87]],
-      [[69, 89], [77, 90], [80, 93], [78, 97], [70, 98], [63, 97], [60, 104], [58, 112], [58, 118]]
-    ].forEach(function (S, k) { ligneMain(pen, S, sd + k); });
-    ligneMain(pen, [[50, 14], [53, 16], [54, 20]], sd + 20, .5); ligneMain(pen, [[53, 52], [57, 56]], sd + 21, .55);
+    mainTraits(pen, [
+      [[46, 118], [45, 106], [44, 94], [44, 80], [45, 66], [46, 54], [45, 42], [45, 30], [46, 20], [48, 13], [52, 10], [56, 12], [57, 18], [57, 28], [58, 38], [60, 46], [64, 50]],
+      [[63, 50], [72, 48], [80, 49], [86, 52], [88, 57], [86, 62], [80, 64], [70, 63], [64, 61]],
+      [[66, 64], [78, 65], [86, 67], [89, 72], [87, 77], [80, 79], [70, 78]],
+      [[68, 80], [78, 81], [84, 83], [85, 88], [81, 91], [72, 91]],
+      [[68, 92], [75, 93], [78, 96], [76, 100], [70, 101], [63, 100], [60, 104], [58, 111], [58, 118]]
+    ], sd, [[[49, 15], [52, 13.5], [54.5, 15.5]], [[52, 50], [58, 54]], [[48, 70], [52, 74]]]);
   }
+  /* paume face à nous : index et majeur levés, l'annulaire et l'auriculaire repliés sous le pouce */
   function illuMainV(pen, sd) {
-    [
-      [[48, 118], [46, 104], [44, 92], [44, 80], [46, 72], [50, 65], [45, 48], [40, 30], [36, 17], [37, 11], [41, 10], [43, 15], [47, 30], [52, 46], [55, 59], [57, 61.5], [58, 58], [61, 42], [64, 26], [67, 14], [70, 9], [73, 10], [74, 15], [72, 28], [70, 42], [69, 55]],
-      [[69, 56], [75, 57], [80, 60], [81, 65], [77, 67], [71, 66]],
-      [[78, 68], [84, 70], [85, 75], [82, 77], [77, 76]],
-      [[83, 77], [82, 88], [79, 100], [77, 118]],
-      [[45, 75], [53, 73], [63, 74], [71, 77], [73, 81], [69, 83], [61, 83], [53, 84]]
-    ].forEach(function (S, k) { ligneMain(pen, S, sd + k); });
-    ligneMain(pen, [[39, 26], [43, 25]], sd + 20, .5); ligneMain(pen, [[65, 25], [70, 26]], sd + 21, .5);
+    mainTraits(pen, [
+      [[50, 118], [48, 108], [44, 98], [42, 88], [42, 78], [44, 68], [42, 56], [40, 44], [38, 32], [37, 24], [38, 19], [41, 17], [44, 18], [46, 23], [48, 34], [51, 46], [54, 58], [55.5, 60.5], [57, 58], [59, 46], [62, 34], [65, 23], [67, 17], [70, 15], [73, 17], [73, 22], [72, 34], [70, 46], [68, 58], [68, 62]],
+      [[68, 62], [74, 60], [79, 62], [80, 67], [78, 72], [73, 74]],
+      [[78, 70], [82, 70], [85, 73], [85, 78], [82, 82], [78, 83]],
+      [[84, 80], [84, 90], [81, 101], [77, 110], [75, 118]],
+      [[42, 86], [50, 82], [60, 80], [68, 79], [73, 81], [73, 85], [69, 87], [60, 88], [50, 91]]
+    ], sd, [[[39, 36], [45, 35]], [[65, 35], [71, 36]], [[54, 101], [66, 98]]]);
   }
-  /* la main tendue, paume vers le ciel, comme dans les références */
-  function illuMainTendue(pen, sd) {
-    [
-      [[4, 72], [22, 72], [40, 71], [56, 70], [70, 68], [86, 64], [100, 58], [108, 54], [112, 53]],
-      [[4, 60], [18, 59], [32, 57], [40, 55]],
-      [[40, 55], [46, 50], [53, 45], [59, 42], [63, 43], [62, 47], [56, 52], [51, 58]],
-      [[56, 56], [72, 52], [88, 46], [100, 41], [106, 40], [107, 43], [100, 47], [86, 53]],
-      [[86, 55], [98, 51], [108, 48], [112, 49], [109, 53], [98, 56]],
-      [[94, 58], [104, 56], [109, 56], [107, 59], [99, 61]],
-      [[98, 62], [104, 61.5], [106, 63], [103, 64.5], [97, 65.5]]
-    ].forEach(function (S, k) { ligneMain(pen, S, sd + k); });
-    ligneMain(pen, [[50, 64], [60, 62], [70, 61]], sd + 20, .5);
+  /* paume face à nous : le majeur levé, les autres repliés */
+  function illuMainDoigt(pen, sd) {
+    mainTraits(pen, [
+      [[50, 118], [48, 108], [44, 98], [42, 88], [42, 78], [43, 70], [44, 65], [48, 61], [53, 61], [56, 64], [56, 69], [53, 72], [48, 73]],
+      [[56, 63], [57, 50], [58, 36], [59, 24], [61, 16], [64, 13], [67, 15], [68, 22], [68, 36], [68, 50], [67, 61]],
+      [[67, 61], [72, 59], [77, 61], [78, 66], [75, 70], [70, 71]],
+      [[76, 67], [81, 68], [83, 72], [82, 77], [78, 79]],
+      [[83, 77], [83, 89], [80, 101], [76, 110], [74, 118]],
+      [[42, 84], [52, 80], [62, 80], [70, 82], [73, 86], [69, 89], [58, 90], [48, 93]]
+    ], sd, [[[59, 36], [66, 37]], [[60, 24], [66, 25]], [[54, 102], [66, 99]]]);
+  }
+  /* paume face à nous : le pouce et l'index se touchent en rond, les trois autres doigts levés et un peu ouverts */
+  function illuMainOk(pen, sd) {
+    var d = Math.PI / 180, A = function (r, a0, a1) { return Formes.arc(37, 55, r, a0 * d, a1 * d, 14); };
+    mainTraits(pen, [
+      /* l'index : le haut de l'anneau, du bord de la paume jusqu'à son bout, contre le pouce */
+      [[52, 64], [52, 58]].concat(A(15, -8, -192)),
+      [[46, 66], [46, 60]].concat(A(7.5, -12, -200)),
+      /* le pouce : le bas de l'anneau, depuis la paume */
+      [[50, 118], [48, 106], [42, 96], [34, 86]].concat(A(15, 120, 172)),
+      A(7.5, 175, 70).concat([[44, 70], [47, 74]]),
+      [[53, 62], [53, 48], [54, 34], [55, 22], [57, 16], [60, 15], [63, 17], [64, 24], [64, 36], [64, 48], [63, 60]],
+      [[64, 60], [65, 46], [67, 34], [69, 27], [72, 25], [74, 28], [74, 38], [73, 50], [72, 61]],
+      [[73, 62], [75, 50], [77, 42], [80, 37], [83, 37], [84, 41], [82, 53], [80, 65], [81, 78], [79, 92], [75, 104], [73, 118]]
+    ], sd, [[[54, 30], [62, 31]], [[66, 38], [73, 39]], [[52, 100], [66, 97]], [[22, 52], [23.5, 57]]]);
+  }
+  /* deux mains vues de dos : les doigts repliés font le haut du cœur, les pouces la pointe */
+  function illuMainsCoeur(pen, sd) {
+    var demi = function (m) {
+      var M = function (P) { return P.map(function (p) { return [m ? 120 - p[0] : p[0], p[1]]; }); };
+      return [
+        M([[59, 37], [53, 27], [43, 22], [33, 25], [27, 35], [27, 47], [31, 57], [37, 64], [37, 76], [32, 92], [26, 106], [22, 118]]),
+        M([[58, 43], [51, 35], [43, 33], [37, 38], [36, 47], [40, 56], [46, 64], [53, 74], [58, 83], [60, 89]]),
+        M([[39, 70], [45, 79], [52, 88], [58, 94], [60, 95]]),
+        M([[39, 74], [38, 88], [36, 104], [34, 118]])
+      ];
+    };
+    mainTraits(pen, demi(false).concat(demi(true)), sd, [[[47, 22], [46, 30]], [[37, 25], [38, 33]], [[29, 33], [34, 38]], [[73, 22], [74, 30]], [[83, 25], [82, 33]], [[91, 33], [86, 38]]]);
+  }
+  /* le petit cœur : l'index et le pouce se croisent au bout, les autres doigts repliés */
+  function illuMainCoeurDoigts(pen, sd) {
+    mainTraits(pen, [
+      [[46, 118], [45, 104], [44, 90], [45, 76], [47, 64], [46, 52], [44, 40], [44, 31], [46, 25], [50, 23], [53, 26], [53, 34], [55, 46], [58, 56]],
+      [[71, 58], [66, 47], [60, 38], [54, 32], [51, 29], [52, 26], [55, 27], [61, 33], [68, 42], [74, 52], [76, 57]],
+      [[60, 58], [72, 58], [80, 61], [82, 66], [78, 70], [68, 69]],
+      [[66, 72], [76, 73], [81, 77], [79, 82], [70, 82]],
+      [[66, 85], [73, 86], [76, 90], [73, 94], [65, 94], [60, 100], [58, 110], [58, 118]]
+    ], sd, [[[47, 30], [51, 29]], [[48, 70], [52, 74]]]);
+    pen.remplir(coeurPts(42, 10, .42), { seed: sd + 90, amp: .2, step: 2.5 });
+    [[[32, 8], [29, 5]], [[52, 8], [55, 5]], [[42, 1], [42, -3]]].forEach(function (t, k) { ligneMain(pen, t, sd + 95 + k, .5); });
   }
 
   /* ——— le catalogue ——— */
@@ -1879,7 +1926,8 @@
   ].forEach(function (q) { auto('illu-' + q[0], 'illustrations', q[1], 120, 120, { dessin: q[2] }); });
   [['etoiles', 'Guirlande d’étoiles', illuGuirlandeEtoiles], ['boules', 'Guirlande de boules', illuGuirlandeBoules], ['ampoules', 'Guirlande d’ampoules', illuGuirlandeAmpoules]]
     .forEach(function (q) { auto('guirlande-' + q[0], 'illustrations', q[1], 200, 80, { dessin: q[2] }, 'guirlandes'); });
-  [['pouce-haut', 'Pouce levé', illuMainPouce], ['v', 'Signe V', illuMainV], ['tendue', 'Main tendue', illuMainTendue]]
+  [['v', 'Signe V', illuMainV], ['doigt', 'Doigt d’honneur', illuMainDoigt], ['pouce-haut', 'Pouce levé', illuMainPouce], ['pouce-bas', 'Pouce baissé', function (p, s) { p.at('rotate(180 60 64)', function () { illuMainPouce(p, s); }); }],
+   ['ok', 'OK', illuMainOk], ['coeur-mains', 'Cœur avec les mains', illuMainsCoeur], ['coeur-doigts', 'Petit cœur des doigts', illuMainCoeurDoigts]]
     .forEach(function (q) { auto('main-' + q[0], 'mains', q[1], 120, 120, { dessin: q[2] }); });
   var FAMILLES = { formes: 'Formes géométriques', fleches: 'Flèches', traits: 'Traits', taches: 'Taches', illustrations: 'Illustrations', mains: 'Mains' };
   /* Un autocollant : { id, nom, famille, w, h, layers, img } — img est une image de matière (navigateur seulement). */
