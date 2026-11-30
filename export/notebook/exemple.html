@@ -31,11 +31,18 @@
   .autocollant { position: absolute; color: var(--encre); transform: translate(-50%, -50%) rotate(var(--angle, 0deg)); transform-origin: center; }
   .autocollant svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .autocollant.matiere { background: var(--encre); -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat; }
+
+  /* Le sceau d'un livre : dessiné à la couleur du texte (currentColor), jamais mis à l'échelle. */
+  .livre { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--encre); }
+  .livre svg, .livre canvas { display: block; }
 </style>
 </head>
 <body>
 <div class="zone" id="papier"></div>
 <div class="zone nuit" id="nuit"></div>
+<div class="zone" id="biblio-papier"></div>
+<div class="zone nuit" id="biblio-nuit"></div>
+<script src="sceau/sceau.js"></script>
 <script>
 (async function () {
   const M = await (await fetch('manifest.json')).json();
@@ -93,6 +100,33 @@
     const dernier = z.lastElementChild;
     await poser(dernier, { id: 'fleche-crochet-encre', tirage: 2, x: 100, y: 40, largeur: 60, hauteur: 60, angle: 35 });
     await poser(dernier, { id: 'illu-tulipe', tirage: 3, x: -2, y: 30, largeur: 70, hauteur: 70, angle: -8 });
+  }
+
+  /* La bibliothèque : le sceau de chaque livre, calculé depuis son contenu.
+     Un livre = des chapitres ; un chapitre = des pages et des sous-chapitres ; une page = des post-it (avec leur largeur). */
+  const page = (...largeurs) => ({ postits: largeurs.map((l) => ({ largeur: l })) });
+  const LIVRES = [
+    { titre: 'La Marée basse', tirage: 40, livre: { chapitres: [
+      { pages: [page(1, 1, 2, 1), page(3, 1), page(1, 2, 2, 1, 1)], sous: [{ pages: [page(1, 1)], sous: [] }] },
+      { pages: [page(2, 2, 1), page(1)], sous: [] },
+      { pages: [page(1, 1, 1, 3, 1, 1), page(2), page(1, 1), page(3, 3)], sous: [{ pages: [], sous: [] }, { pages: [page(1)], sous: [] }, { pages: [], sous: [] }] },
+      { pages: [page(1, 2), page(1, 1, 1, 1)], sous: [] }
+    ] } },
+    { titre: 'Jardin', tirage: 41, livre: { chapitres: [
+      { pages: [page(1, 1, 1), page(2, 1)], sous: [] },
+      { pages: [page(3), page(1, 1, 2, 2, 1)], sous: [{ pages: [page(1)], sous: [] }] }
+    ] } }
+  ];
+  for (const id of ['biblio-papier', 'biblio-nuit']) {
+    const z = document.getElementById(id);
+    LIVRES.forEach((L, i) => {
+      const el = document.createElement('figure');
+      el.className = 'livre';
+      z.append(el);   /* dans la page d'abord : le canvas prend la couleur d'encre du thème */
+      if (i === 0) el.innerHTML = NoteBookSceau.sceau(L.livre, { tirage: L.tirage }).svg;    /* en SVG */
+      else { const c = document.createElement('canvas'); el.append(c); NoteBookSceau.dessiner(c, L.livre, { tirage: L.tirage }); } /* ou dans un canvas */
+      el.insertAdjacentHTML('beforeend', `<figcaption>${L.titre}</figcaption>`);
+    });
   }
 })();
 </script>

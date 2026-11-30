@@ -29,6 +29,16 @@
     }
     return d + (closed ? ' Z' : '');
   }
+  /* Un tracé très dense (points à moins d'un pixel) : une ligne brisée en coordonnées relatives, au dixième.
+     À l'œil c'est la même courbe que curve(), en quatre fois moins lourd. */
+  function polyD(pts, closed) {
+    var px = Math.round(pts[0][0] * 10), py = Math.round(pts[0][1] * 10), d = 'M' + px / 10 + ' ' + py / 10 + 'l';
+    for (var i = 1; i < pts.length; i++) {
+      var x = Math.round(pts[i][0] * 10), y = Math.round(pts[i][1] * 10), dx = (x - px) / 10, dy = (y - py) / 10;
+      d += (i > 1 && dx >= 0 ? ' ' : '') + dx + (dy >= 0 ? ' ' : '') + dy; px = x; py = y;
+    }
+    return d + (closed ? 'z' : '');
+  }
   function handLine(x0, y0, x1, y1, seed, o) {
     var r = rng(seed), n = noise1(seed + 1);
     var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
@@ -2197,12 +2207,12 @@
          en éventail depuis leur fuseau (images 13 et 14) ; la largeur du post-it donne l'épaisseur du trait
          (1 très fin, 2 normal, 3 un peu plus épais) ;
        — les sous-chapitres : des fils transparents qui suivent le chapitre et ondulent, d'autant plus qu'il
-         y a de sous-chapitres. o.faisceau : 'fils' (quelques fils) ou 'voile' (un voile de fils, image 1).
-       o.decentre (0 à 1) : les anneaux ne partagent plus tout à fait le même centre.
+         y a de sous-chapitres. o.faisceau : 'voile' (adopté : un voile de fils, image 1) ou 'fils'.
+       o.decentre (0 à 1, adopté : 1) : les anneaux ne partagent plus tout à fait le même centre.
        Tout est fixé par le tirage : un même livre donne toujours le même sceau.
        livre = { chapitres: [noeud] } ; noeud = { pages: [page], sous: [noeud] } ;
        page = { postits: n, largeurs: [1|2|3, …] } ou { postits: [{ largeur }, …] } */
-    o = Object.assign({ cx: 0, cy: 0, seed: 1, r0: 16, decentre: 0, faisceau: 'fils' }, o);
+    o = Object.assign({ cx: 0, cy: 0, seed: 1, r0: 16, decentre: 1, faisceau: 'voile' }, o);
     var C = o.couches || { anneaux: 1, postits: 1, sous: 1 }, nCh = livre.chapitres.length;
     var toutesPages = function (n, out) { (n.pages || []).forEach(function (p) { out.push(p); }); (n.sous || []).forEach(function (s2) { toutesPages(s2, out); }); return out; };
     var nbSous = function (n) { var k = 0; (n.sous || []).forEach(function (s2) { k += 1 + nbSous(s2); }); return k; };
@@ -2271,7 +2281,7 @@
               var onde = tourne(nw, K, ang, f * .3), dep = Math.min(gap * .85, f * ouv + env * f * (1 + .6 * onde + .55 * tourne(nr2, Kr, ang, f * .12)));
               q.push(G.pt(ang, G.at(ang) - .3 + dep));
             }
-            pen.s(curve(q, true), .3, OPQ(.3 + .06 * r()));
+            pen.s(polyD(q, true), .3, OPQ(.3 + .06 * r()));
           }
         } else {
           var fils = 3 + 2 * Math.min(ns, 6), agit = 1 + Math.min(ns, 8) * 1.1;
@@ -2282,7 +2292,7 @@
               var onde2 = .5 + .5 * tourne(nw, Math.round(R * 1.3), ang2, j2 * .22 + ph), dep2 = Math.min(gap * .75, env2 * part * (.4 + 1.6 * onde2));
               q2.push(G.pt(ang2, G.at(ang2) + base + dep2));
             }
-            pen.s(curve(q2, true), .28, OPQ(.14 + .16 * r()));
+            pen.s(polyD(q2, true), .28, OPQ(.14 + .16 * r()));
           }
         }
       }
@@ -2301,10 +2311,10 @@
       if (C.anneaux) {
         var M = Math.max(160, Math.round(R * 9)), ext = [], int = [];
         for (var i3 = 0; i3 < M; i3++) { var a3 = TAU * i3 / M, rr = G.at(a3), w = epais(a3) / 2; ext.push(G.pt(a3, rr + w)); int.unshift(G.pt(a3, rr - w)); }
-        pen.f(curve(ext, true) + ' ' + curve(int, true));
+        pen.f(polyD(ext, true) + polyD(int, true));
         /* un fil d'encre qui suit le geste, pour que l'anneau ne disparaisse jamais tout à fait */
         var fil = []; for (var i4 = 0; i4 < M; i4 += 2) fil.push(G.pt(TAU * i4 / M, G.at(TAU * i4 / M)));
-        pen.s(curve(fil, true), .22, .55);
+        pen.s(polyD(fil, true), .22, .55);
       }
     });
     return { rayon: A[nCh].R + 2 };

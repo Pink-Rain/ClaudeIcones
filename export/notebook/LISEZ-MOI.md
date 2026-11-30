@@ -2,12 +2,13 @@
 
 Ce dossier contient tout le dessin à la main de Note Book, **déjà dessiné** : contours de post-it, fonds, autocollants.
 L'app n'embarque aucun moteur graphique. Elle affiche ces fichiers, colorés par le thème, avec quelques lignes de CSS.
+Seule exception : le **sceau d'un livre** (bibliothèque), calculé depuis le contenu, livré en un petit fichier de code sans dépendance (`sceau/`).
 
 - Les fichiers sont produits par le moteur d'encre du dépôt ClaudeIcones (`moteur/encre.js`), avec la commande
   `node moteur/export-notebook.cjs`. **Ne pas les retoucher à la main** : quand la DA change, on relance l'export.
 - `manifest.json` décrit tout : thèmes, proportions, listes, chemins. L'app le lit (ou en recopie les valeurs).
 - `exemple.html` est un exemple complet et testé (à ouvrir depuis un serveur) : un post-it de chaque sorte, en Papier et en Nuit,
-  avec des autocollants posés, étirés et tournés.
+  avec des autocollants posés, étirés et tournés, et deux sceaux de livre (en SVG et en canvas).
 
 ## Le principe : le numéro de tirage
 
@@ -128,6 +129,69 @@ Un autocollant posé sur un post-it s'enregistre ainsi :
 - Un autocollant posé sur un post-it au fond **plein** reste à `var(--encre)` : il ne se voit que là où il dépasse.
   À trancher plus tard (l'inverser en `var(--papier)` sur un fond plein, par exemple).
 
+## Le sceau d'un livre (bibliothèque) — `sceau/sceau.js` ou `sceau/sceau.mjs`
+
+Dans la bibliothèque, chaque livre est représenté par son **sceau**. Il se calcule à partir du **contenu** du livre,
+donc il ne peut pas être pré-dessiné : c'est le seul élément livré sous forme de code. `sceau/sceau.js` (balise
+`<script>` ou `require`, il crée `NoteBookSceau`) et `sceau/sceau.mjs` (`import`) sont le même code, sans aucune
+dépendance (~13 Ko), généré depuis le moteur. **Ne pas le retoucher** : on relance `node moteur/export-sceau.cjs`.
+
+### Ce que le sceau montre
+
+- **Un anneau par chapitre**, dans l'ordre : le premier au centre. Tracé à la plume : plein par endroits, presque
+  invisible ailleurs ; il gonfle en fuseau là où partent les post-it.
+- **L'espace après un anneau** dépend du nombre de pages du chapitre (sous-chapitres compris) : `6 + 4 × √pages`,
+  30 au plus. Le dernier chapitre est fermé par un anneau invisible.
+- **Un trait par post-it**, de l'anneau de son chapitre jusqu'à l'anneau suivant. Ceux d'une même page sont côte à côte.
+  Épaisseur selon la **largeur** du post-it : 1 très fin, 2 normal, 3 un peu plus épais.
+- **Un voile de fils** suit chaque chapitre qui a des sous-chapitres et ondule par bouffées, d'autant plus qu'il en a.
+- Les anneaux ne sont **pas tout à fait concentriques** (c'est voulu).
+
+### Les données à lui donner
+
+```js
+const livre = {
+  chapitres: [                       // dans l'ordre du livre
+    {
+      pages: [                       // dans l'ordre
+        { postits: [{ largeur: 1 }, { largeur: 2 }, { largeur: 1 }] },   // largeur en colonnes : 1, 2 ou 3
+        { postits: [{ largeur: 3 }] }
+      ],
+      sous: [                        // les sous-chapitres, même forme (pages, sous), à n'importe quelle profondeur
+        { pages: [{ postits: [{ largeur: 1 }] }], sous: [] }
+      ]
+    }
+  ]
+};
+```
+
+Les pages d'un chapitre sont lues dans l'ordre : ses pages à lui, puis celles de ses sous-chapitres (récursivement).
+Seuls comptent la **structure** et la **largeur** des post-it : le texte n'entre pas en jeu.
+
+Le livre a son **numéro de tirage** (un entier tiré au hasard à sa création, enregistré avec lui, comme pour les post-it) :
+deux livres au même contenu ont ainsi des sceaux différents, et un livre retrouve toujours le sien.
+
+### L'afficher
+
+```js
+// En SVG (une chaîne) : il prend la couleur du texte, donc celle du thème avec « color: var(--encre) ».
+const { svg, taille } = NoteBookSceau.sceau(livre, { tirage: livre.tirage });
+element.innerHTML = svg;
+
+// Ou dans un <canvas> : plus léger quand la bibliothèque a beaucoup de livres.
+// Le canvas doit déjà être dans la page (il prend sa couleur CSS) ; le redessiner quand le thème change.
+const taille2 = NoteBookSceau.dessiner(canvas, livre, { tirage: livre.tirage });   // ou { couleur: '#fbfbf8' }
+
+NoteBookSceau.rayon(livre);   // le rayon (sans dessiner), pour réserver la place
+```
+
+- **Jamais mis à l'échelle** : le sceau s'affiche à sa taille (`taille` × `taille` pixels CSS). Sa taille, c'est son contenu.
+- **Chaque livre a une place fixe** dans la bibliothèque : on ne la recalcule pas quand un sceau grandit.
+- Le calcul prend quelques dizaines de millisecondes pour un gros livre : le refaire quand le contenu change
+  (ajout, déplacement, largeur d'un post-it ; nouvelle page ; nouveau chapitre), pas à chaque affichage.
+  On peut garder le résultat en cache, avec pour clé le tirage et la structure.
+- Un gros sceau en SVG pèse quelques centaines de Ko : au-delà d'une dizaine de livres à l'écran, préférer le canvas.
+
 ## À savoir
 
 - **Même origine** : les masques CSS ne marchent qu'avec des fichiers servis par l'app elle-même (Electron, WebView
@@ -137,4 +201,4 @@ Un autocollant posé sur un post-it s'enregistre ainsi :
   plutôt qu'en masque (chemins avec `pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset` de 1 à 0).
   À faire seulement si l'utilisateur n'a pas coupé les animations (et respecter `prefers-reduced-motion`).
 - Polices : IM Fell English (titres), IM Fell DW Pica (texte), IBM Plex Mono (petites informations).
-- La DA complète et ses décisions sont dans l'artéfact « Note Book — Design » (pages DA et choix, Post-it, Autocollants).
+- La DA complète et ses décisions sont dans l'artéfact « Note Book — Design » (pages DA et choix, Post-it, Autocollants, Bibliothèque).
