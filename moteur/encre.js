@@ -2348,6 +2348,149 @@
     return livre;
   }
 
+  /* ═════════════════════ La page de garde ═════════════════════
+     Une image guide (une photo ou un dessin, passé en niveaux de gris) devient une carte de densité : là où il y a
+     du sujet, il y a de l'encre. Le rendu en tire des points (image 18), des fils (image 19) ou des mèches (image 20),
+     dans un ordre fixé par le tirage du livre : une esquisse dès le premier jour, puis chaque post-it allume les
+     éléments suivants. Rien ne bouge jamais : un livre plus rempli est la même image, plus dense. */
+  var GW = 360, GH = 640, GUIDES = {}, ELEM_CACHE = {};
+  var gardeCanvas = function (w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  /* Une image (photo, dessin) devient un guide.
+     o.focus : [x, y] de 0 à 1, le point qui reste au centre quand on recadre en portrait ;
+     o.sujet : 'sombre' (défaut : ce qui est sombre sur la photo prend l'encre) ou 'clair' ; o.fond (0 à 1) : retire les grandes nappes ;
+     o.bas, o.haut : les centiles qui deviennent « rien » et « plein » (défaut 4 et 99,5) ; o.gamma ; o.nettete (0 à 1). */
+  function gardeGuideImage(id, source, o) {
+    o = Object.assign({ nom: id, focus: [.5, .5], sujet: 'sombre', bas: 4, haut: 99.5, gamma: 1, nettete: .6, fond: 0, zoom: 1 }, o);
+    var c = gardeCanvas(GW, GH), ctx = c.getContext('2d'), sw = source.naturalWidth || source.width, sh = source.naturalHeight || source.height;
+    var k = Math.max(GW / sw, GH / sh) * o.zoom, dw = sw * k, dh = sh * k;
+    var dx = Math.max(GW - dw, Math.min(0, GW / 2 - o.focus[0] * dw)), dy = Math.max(GH - dh, Math.min(0, GH / 2 - o.focus[1] * dh));
+    ctx.fillStyle = o.sujet === 'clair' ? '#000' : '#fff'; ctx.fillRect(0, 0, GW, GH); ctx.drawImage(source, dx, dy, dw, dh);
+    var px = ctx.getImageData(0, 0, GW, GH).data, n = GW * GH, d = new Float32Array(n), i;
+    for (i = 0; i < n; i++) { var l = (px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11) / 255; d[i] = o.sujet === 'clair' ? l : 1 - l; }
+    /* fond : on retire les grandes nappes (un ciel en dégradé, une eau unie), pour ne garder que les formes */
+    if (o.fond) { var gr = gardeFlou(d, GW, GH, 22); for (i = 0; i < n; i++) d[i] = d[i] - o.fond * gr[i]; }
+    /* netteté : on renforce les bords (un masque flou), pour que les points dessinent les formes */
+    if (o.nettete) { var fl = gardeFlou(d, GW, GH, 3); for (i = 0; i < n; i++) d[i] = d[i] + o.nettete * (d[i] - fl[i]); }
+    /* niveaux : les centiles bas et haut deviennent 0 et 1 */
+    var tri = Array.prototype.slice.call(d).sort(function (a, b) { return a - b; }), v0 = tri[Math.floor(n * o.bas / 100)], v1 = tri[Math.min(n - 1, Math.floor(n * o.haut / 100))];
+    for (i = 0; i < n; i++) d[i] = Math.pow(Math.max(0, Math.min(1, (d[i] - v0) / Math.max(1e-6, v1 - v0))), o.gamma);
+    ELEM_CACHE = {};
+    return GUIDES[id] = gardeLire(d, GW, GH, o.nom);
+  }
+  /* un flou de boîte rapide (rayon r, deux passes) */
+  function gardeFlou(d, w, h, r) {
+    var a = new Float32Array(d), b = new Float32Array(d.length), x, y, s, k;
+    for (var passe = 0; passe < 2; passe++) {
+      for (y = 0; y < h; y++) { s = 0; for (k = -r; k <= r; k++) s += a[y * w + Math.max(0, Math.min(w - 1, k))]; for (x = 0; x < w; x++) { b[y * w + x] = s / (2 * r + 1); s += a[y * w + Math.min(w - 1, x + r + 1)] - a[y * w + Math.max(0, x - r)]; } }
+      for (x = 0; x < w; x++) { s = 0; for (k = -r; k <= r; k++) s += b[Math.max(0, Math.min(h - 1, k)) * w + x]; for (y = 0; y < h; y++) { a[y * w + x] = s / (2 * r + 1); s += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x]; } }
+    }
+    return a;
+  }
+  /* Un guide emballé (pour le livrer sans la photo) : la densité sur 16 niveaux, en base64. */
+  function gardeEmballer(id) {
+    var G = GUIDES[id], n = G.w * G.h, o = new Uint8Array(Math.ceil(n / 2)), s = '';
+    for (var i = 0; i < n; i++) { var q = Math.round(G.d[i] * 15); o[i >> 1] |= i & 1 ? q : q << 4; }
+    for (var j = 0; j < o.length; j++) s += String.fromCharCode(o[j]);
+    return { nom: G.nom, w: G.w, h: G.h, b64: btoa(s) };
+  }
+  function gardeGuideDonnees(id, D) {
+    var s = atob(D.b64), n = D.w * D.h, d = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var c = s.charCodeAt(i >> 1); d[i] = (i & 1 ? c & 15 : c >> 4) / 15; }
+    ELEM_CACHE = {};
+    return GUIDES[id] = gardeLire(d, D.w, D.h, D.nom);
+  }
+  /* la carte de densité, et le sens des traits : le long des formes (le gradient tourné d'un quart de tour) */
+  function gardeLire(d, w, h, nom) {
+    var fl = gardeFlou(d, w, h, 4), ang = new Float32Array(w * h);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var v = function (xx, yy) { return fl[Math.max(0, Math.min(h - 1, yy)) * w + Math.max(0, Math.min(w - 1, xx))]; };
+      var gx = v(x + 2, y) - v(x - 2, y), gy = v(x, y + 2) - v(x, y - 2), m = Math.hypot(gx, gy), kk = Math.min(1, m / .06);
+      var tx = -gy, ty = gx; if (ty < 0 || (ty === 0 && tx < 0)) { tx = -tx; ty = -ty; }
+      var mx = (m > 1e-6 ? tx / m : 0) * kk, my = (m > 1e-6 ? ty / m : 0) * kk + (1 - kk);
+      ang[y * w + x] = Math.atan2(my, mx);
+    }
+    return { nom: nom, w: w, h: h, d: d,
+      at: function (x, y) { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x]; },
+      sens: function (x, y) { x = Math.max(0, Math.min(w - 1, Math.round(x))); y = Math.max(0, Math.min(h - 1, Math.round(y))); return ang[y * w + x]; },
+      url: function (theme) {
+        var T = typeof theme === 'object' ? theme : (THEMES[theme] || THEMES.nuit), c = gardeCanvas(w, h), ctx = c.getContext('2d'), im = ctx.createImageData(w, h), p = im.data;
+        var hx = function (s) { return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)]; }, P = hx(T.paper), I = hx(T.ink);
+        for (var i = 0; i < w * h; i++) for (var j = 0; j < 3; j++) { p[i * 4 + j] = P[j] + (I[j] - P[j]) * d[i]; p[i * 4 + 3] = 255; }
+        ctx.putImageData(im, 0, 0); return c.toDataURL('image/png');
+      } };
+  }
+  function gardeGuide(id) { return GUIDES[id] || null; }
+
+  /* Les éléments d'une page de garde, dans leur ordre d'apparition (fixé par le tirage du livre) :
+     points (image 18), fils (image 19 : de petits traits droits qui suivent les formes)
+     ou mèches (image 20 : de longs fils souples qui coulent dans l'image). */
+  var GARDE_N = { points: 24000, fils: 6000, meches: 1800 };
+  function gardeElements(id, style, tirage) {
+    var cle = id + '|' + style + '|' + tirage; if (ELEM_CACHE[cle]) return ELEM_CACHE[cle];
+    var G = gardeGuide(id), r = rng(hash('garde-' + cle)), nz = noise1(hash('garde-nz-' + cle)), N = GARDE_N[style], out = [];
+    var tire = function (g) { for (var k = 0; k < 600; k++) { var x = r() * G.w, y = r() * G.h, v = G.at(x, y); if (r() < Math.pow(v, g)) return [x, y, v]; } return null; };
+    var rate = 0;
+    while (out.length < N && rate < 50) {
+      var p;
+      if (style === 'points') {
+        p = tire(1.15); if (!p) { rate++; continue; }
+        out.push({ t: 0, x: p[0], y: p[1], r: (.32 + .5 * r()) * (.75 + .25 * p[2]), a: .4 + .6 * Math.min(1, p[2] * 1.3) * (.6 + .4 * r()) });
+      } else if (style === 'fils') {
+        p = tire(1.3); if (!p) { rate++; continue; }
+        var an = G.sens(p[0], p[1]) + (r() - .5) * .25, L = (3 + 13 * p[2]) * (.55 + .7 * r());
+        out.push({ t: 1, x1: p[0] - Math.cos(an) * L / 2, y1: p[1] - Math.sin(an) * L / 2, x2: p[0] + Math.cos(an) * L / 2, y2: p[1] + Math.sin(an) * L / 2, w: .35 + .3 * r(), a: .35 + .6 * p[2] });
+      } else {
+        p = tire(1.45); if (!p) { rate++; continue; }
+        var seg = [];
+        [1, -1].forEach(function (sg) {
+          var x = p[0], y = p[1], an0 = G.sens(x, y), ax = Math.cos(an0) * sg, ay = Math.sin(an0) * sg, q = [], ph = r() * 50;
+          for (var s = 0; s < 30; s++) {
+            var a2 = G.sens(x, y) + .45 * nz(ph + s * .15), bx = Math.cos(a2), by = Math.sin(a2);
+            if (bx * ax + by * ay < 0) { bx = -bx; by = -by; }
+            ax = ax * .6 + bx * .4; ay = ay * .6 + by * .4; var m = Math.hypot(ax, ay) || 1; ax /= m; ay /= m;
+            x += ax * 2.2; y += ay * 2.2; if (G.at(x, y) < .08 || x < 0 || y < 0 || x > G.w || y > G.h) break; q.push([x, y]);
+          }
+          seg.push(q);
+        });
+        var pts = seg[1].reverse().concat([[p[0], p[1]]], seg[0]);
+        if (pts.length < 4) continue;
+        out.push({ t: 2, pts: pts, w: .28 + .3 * r(), a: .16 + .3 * p[2] + .08 * r() });
+      }
+    }
+    return ELEM_CACHE[cle] = out;
+  }
+  /* Combien d'éléments sont allumés pour un livre de n post-it : une esquisse dès le premier jour (8 %),
+     puis une courbe généreuse au début (les dix premiers post-it changent beaucoup, le centième un peu). */
+  var GARDE_K = .08, GARDE_PAS = 90;
+  function gardeAllumes(N, n) { var K = Math.round(N * GARDE_K); return K + Math.round((N - K) * (1 - Math.exp(-n / GARDE_PAS))); }
+  /* À quel post-it appartient l'élément i (0 = l'esquisse, qui n'appartient à personne) */
+  function gardeProprietaire(N, i) { var K = Math.round(N * GARDE_K); if (i < K) return 0; return Math.ceil(-GARDE_PAS * Math.log(1 - (i - K + .5) / (N - K))); }
+  /* gardeRendu(id, o) → { url (PNG transparent, à l'encre du thème), allumes, total }
+     o : style ('points' | 'fils' | 'meches'), tirage, chapitres (le nombre de post-it de chaque chapitre, dans l'ordre),
+     eclaire (le numéro du chapitre à éclairer, ou -1), theme, echelle (2 par défaut). */
+  function gardeRendu(id, o) {
+    o = Object.assign({ style: 'points', tirage: 1, chapitres: [], eclaire: -1, theme: 'papier', echelle: 2 }, o);
+    var G = gardeGuide(id), E = gardeElements(id, o.style, o.tirage), N = E.length, total = 0, bornes = [];
+    o.chapitres.forEach(function (n) { total += n; bornes.push(total); });
+    var allumes = gardeAllumes(N, total), T = typeof o.theme === 'object' ? o.theme : (THEMES[o.theme] || THEMES.papier);
+    var c = gardeCanvas(G.w * o.echelle, G.h * o.echelle), ctx = c.getContext('2d');
+    ctx.scale(o.echelle, o.echelle); ctx.fillStyle = T.ink; ctx.strokeStyle = T.ink; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var i = 0; i < allumes; i++) {
+      var e = E[i], a = e.a;
+      if (o.eclaire >= 0) {
+        var pr = gardeProprietaire(N, i), ch = -1;
+        if (pr > 0) for (var k = 0; k < bornes.length; k++) if (pr <= bornes[k]) { ch = k; break; }
+        a *= ch === o.eclaire ? 1 : .14;
+      }
+      ctx.globalAlpha = a;
+      if (e.t === 0) { ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill(); }
+      else if (e.t === 1) { ctx.lineWidth = e.w; ctx.beginPath(); ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2); ctx.stroke(); }
+      else { ctx.lineWidth = e.w; ctx.beginPath(); e.pts.forEach(function (p, j) { if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
+    }
+    return { url: c.toDataURL('image/png'), allumes: allumes, total: N, postits: total };
+  }
+
   g.Encre = {
     THEMES: THEMES, STROKE: STROKE, CONTOURS: CONTOURS, FONDS: FONDS, DETAILS: DETAILS, SIGIL_M1: SIGIL_M1,
     hash: hash, rng: rng, Pen: Pen, note: note, sigil: sigil, icon: icon, sticker: sticker, check: check, draw: draw,
@@ -2356,6 +2499,7 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
+    gardeGuideImage: gardeGuideImage, gardeGuideDonnees: gardeGuideDonnees, gardeEmballer: gardeEmballer, gardeGuide: gardeGuide, gardeRendu: gardeRendu, gardeElements: gardeElements, GARDE_N: GARDE_N,
     contour: contour, handBlob: handBlob, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
