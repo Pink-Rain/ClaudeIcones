@@ -229,7 +229,7 @@
         top.push([x, Math.max(4, y0 - env * A * m * (.6 + .4 * Math.sin(TAU * x / P + ph)))]);
         bot.push([x, Math.min(h - 4, y0 + env * B * m * (.6 + .4 * Math.sin(TAU * x / (P * 1.13) + ph2)))]);
       }
-      pen.f(curve(orient(top.concat(bot.reverse())), true), OPQ(cent ? .08 + r() * .03 : .032 + r() * .03));
+      pen.f(curve(orient(top.concat(bot.reverse())), true), OPQ(cent ? .06 + r() * .025 : .032 + r() * .03));
     }
   }
   /* Écolier : des lignes tracées à la main, à l'horizontale, calées sous les lignes de texte ; parfois une marge. */
@@ -270,7 +270,7 @@
         top.push([x, Math.max(4, y0 - env * A * m * (.6 + .4 * Math.sin(TAU * x / P + ph)))]);
         bot.push([x, Math.min(h - 4, y0 + env * B * m * (.6 + .4 * Math.sin(TAU * x / (P * 1.13) + ph2)))]);
       }
-      pen.f(curve(orient(top.concat(bot.reverse())), true), OPQ(cent ? .08 + r() * .03 : .032 + r() * .03));
+      pen.f(curve(orient(top.concat(bot.reverse())), true), OPQ(cent ? .06 + r() * .025 : .032 + r() * .03));
     }
   }
   /* Écolier : des lignes tracées à la main, à l'horizontale, calées sous les lignes de texte ; parfois une marge. */
@@ -350,6 +350,7 @@
     var Rs = grille(W, H, s, 3, function (px, py) { var q = cw(px, py); return fbm(N4, q[0] * .0075, q[1] * .0075, 4) - seuil; });
     var Mo = grille(W, H, s, 3, function (px, py) { return fbm(N7, px * .02, py * .02, 3); });
     var Be = grille(W, H, s, 3, function (px, py) { var q = cw(px, py); return 3.4 * fbm(N2, q[0] * .055, q[1] * .055, 3); });
+    var Fi = grille(W, H, s, 2, function (px, py) { return .02 * fbm(N5, px * .2, py * .2, 3); });
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
       var px = x / s, py = y / s, i = y * W + x;
       /* la forme : le post-it, au bord qui fuse et ondule ; le pigment s'y accumule */
@@ -359,7 +360,7 @@
       /* nuages de pigment, et des fleurs plus foncées aux bords doux */
       var D = Math.max(.08, C(x, y)), fl = sst(.1, .32, Fl(x, y)) * .7;
       /* le papier réservé : peu de zones, grandes ; leur bord est tantôt net (avec une marée), tantôt fondu */
-      var mou = sst(-.1, .25, Mo(x, y)), t = Rs(x, y) + .02 * fbm(N5, px * .2, py * .2, 3), larg = .006 + .07 * mou;
+      var mou = sst(-.1, .25, Mo(x, y)), t = Rs(x, y) + Fi(x, y), larg = .006 + .07 * mou;
       var reserve = sst(-larg * .3, larg, t), maree = (1 - reserve) * Math.exp(-Math.max(0, -t) / .012) * (1 - mou);
       var gran = 1 + .26 * g[i] * (.6 + .4 * D);
       A[i] = Math.max(0, (1 - reserve) * forme * (dens * (D + fl) * gran + .12 * maree + .06 * bordExt));
@@ -368,16 +369,23 @@
   /* Papier épais : un papier aquarelle à grain moyen. Des petites bosses rondes et serrées (des cellules),
      éclairées de biais ; on n'en garde qu'une ombre très douce, pour que l'œil ait envie d'y poser de la peinture. */
   function matEpais(A, W, H, s, seed) {
-    var M = perlin(seed + 21), F = perlin(seed + 22), B = perlin(seed + 23), hgt = new Float32Array(W * H), x, y;
+    var r = rng(hash('epais' + seed)), c = 6.5 * s, GW = Math.ceil(W / c) + 3, GH = Math.ceil(H / c) + 3, PX = new Float32Array(GW * GH), PY = new Float32Array(GW * GH), RR = new Float32Array(GW * GH);
+    for (var k = 0; k < GW * GH; k++) { PX[k] = r(); PY[k] = r(); RR[k] = .7 + r() * .6; }
+    var M = perlin(seed + 21), hgt = new Float32Array(W * H), sm = new Float32Array(W * H), x, y;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      var px = x / s, py = y / s;
-      /* des bosses molles et irrégulières, un peu de fibre, une ondulation lente de la feuille */
-      hgt[y * W + x] = .9 * fbm(B, px * .13, py * .13, 2) + .25 * fbm(F, px * .45, py * .45, 2) + .6 * fbm(M, px * .02, py * .02, 2);
+      /* chaque cellule est une bosse ronde et molle (pas d'arête entre elles) ; la feuille ondule doucement */
+      var gx = x / c, gy = y / c, cx = Math.floor(gx), cy = Math.floor(gy), hv = 0;
+      for (var j = -1; j <= 1; j++) for (var i2 = -1; i2 <= 1; i2++) {
+        var X = cx + i2, Y = cy + j; if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue;
+        var o = Y * GW + X, dx = X + PX[o] - gx, dy = Y + PY[o] - gy; hv += RR[o] * Math.exp(-(dx * dx + dy * dy) * 3.2);
+      }
+      hgt[y * W + x] = hv + .5 * fbm(M, x / s * .02, y / s * .02, 2);
     }
-    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
-      var hx = hgt[y * W + x + 1] - hgt[y * W + x - 1], hy = hgt[(y + 1) * W + x] - hgt[(y - 1) * W + x];
-      var ombre = -(hx + hy) * s * 1.1;
-      A[y * W + x] = Math.max(0, Math.min(.055, ombre * .09)) + .01;
+    /* un léger flou : le papier boit la lumière, rien n'est tranchant */
+    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { var q = y * W + x; sm[q] = (hgt[q] * 4 + hgt[q - 1] + hgt[q + 1] + hgt[q - W] + hgt[q + W]) / 8; }
+    for (y = 2; y < H - 2; y++) for (x = 2; x < W - 2; x++) {
+      var hx = sm[y * W + x + 1] - sm[y * W + x - 1], hy = sm[(y + 1) * W + x] - sm[(y - 1) * W + x], ombre = -(hx + hy) * s;
+      A[y * W + x] = Math.max(0, Math.min(.05, ombre * .05)) + .008;
     }
   }
 
@@ -393,7 +401,7 @@
     liste.forEach(function (kind, n) {
       var sd = seed * 7 + n * 101, N = perlin(sd), N2 = perlin(sd + 1), x, y, i;
       if (kind === 'aureole') {
-        var R = Math.min(w, h) * (n ? .1 + r() * .1 : .2 + r() * .22), cx = R * .6 + r() * (w - R * 1.2), cy = R * .6 + r() * (h - R * 1.2), op = .05 + r() * .05;
+        var R = Math.min(w, h) * (n ? .1 + r() * .1 : .22 + r() * .22), cx = R * .6 + r() * (w - R * 1.2), cy = R * .6 + r() * (h - R * 1.2), op = .06 + r() * .06;
         var x0 = Math.max(0, Math.floor((cx - R * 1.6) * s)), x1 = Math.min(W, Math.ceil((cx + R * 1.6) * s)), y0 = Math.max(0, Math.floor((cy - R * 1.6) * s)), y1 = Math.min(H, Math.ceil((cy + R * 1.6) * s));
         for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
           var px = x / s, py = y / s, dx = (px - cx) / R, dy = (py - cy) / R;
@@ -412,7 +420,7 @@
         }
       } else if (kind === 'pinceau') {
         var p0 = [w * (r() * .3), h * (.2 + r() * .6)], p3 = [w * (.6 + r() * .4), h * (.2 + r() * .6)], c1 = [w * (.2 + r() * .3), h * (r() * 1.2 - .1)], c2 = [w * (.4 + r() * .3), h * (r() * 1.2 - .1)];
-        var path = Formes.bezier(p0, c1, c2, p3, 70), larg = 5 + r() * 9, opP = .1 + r() * .1, cum = [0];
+        var path = Formes.bezier(p0, c1, c2, p3, 70), larg = 7 + r() * 10, opP = .14 + r() * .12, cum = [0];
         for (var q = 1; q < path.length; q++) cum.push(cum[q - 1] + dist(path[q - 1], path[q]));
         var Lt = cum[cum.length - 1], bb = Formes.boite(path);
         for (y = Math.max(0, Math.floor((bb.y0 - larg) * s)); y < Math.min(H, (bb.y1 + larg) * s); y++) for (x = Math.max(0, Math.floor((bb.x0 - larg) * s)); x < Math.min(W, (bb.x1 + larg) * s); x++) {
@@ -428,7 +436,7 @@
           add(i, sec * opP * (1 + .5 * g[i]) * sst(lw, lw * .6, Math.abs(bv)));
         }
       } else if (kind === 'eclaboussures') {
-        var ex = w * (.1 + r() * .8), ey = h * (.15 + r() * .7), nb = 4 + Math.floor(r() * 7), opE = .2 + r() * .15;
+        var ex = w * (.1 + r() * .8), ey = h * (.15 + r() * .7), nb = 5 + Math.floor(r() * 9), opE = .22 + r() * .16;
         for (var e2 = 0; e2 < nb; e2++) {
           var a2 = r() * TAU, dist2 = r() * r() * Math.min(w, h) * .3, rr2 = (e2 ? .4 + r() * 1.4 : 1.6 + r() * 1.8);
           var gx = ex + Math.cos(a2) * dist2, gy = ey + Math.sin(a2) * dist2;
