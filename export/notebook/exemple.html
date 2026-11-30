@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Note Book — exemple d'utilisation des fichiers d'encre</title>
+<!-- À ouvrir depuis un serveur (même origine que les fichiers) : les masques CSS ne marchent pas en file://. -->
+<style>
+  :root { --papier: #fbfbf8; --encre: #0e0e0f; }
+  .nuit { --papier: #0e0e0f; --encre: #fbfbf8; }
+  .cafe { --papier: #ece2cf; --encre: #3a2618; }
+  body { margin: 0; font: 17px/1.45 Georgia, serif; }
+  .zone { background: var(--papier); color: var(--encre); padding: 48px; display: flex; gap: 56px; flex-wrap: wrap; }
+
+  /* Un post-it : une boîte en position relative ; les calques d'encre sont posés dessus, le texte au-dessus. */
+  .postit { position: relative; width: var(--largeur); }
+  .postit > p { position: relative; margin: 0; padding: 20px 22px; }
+  .postit.plein > p { color: var(--papier); }
+
+  /* Tout calque d'encre : un aplat à la couleur d'encre du thème, découpé par le fichier (masque). */
+  .encre {
+    position: absolute; pointer-events: none; background: var(--encre);
+    -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat;
+  }
+  .encre.remplit { inset: 0; }                              /* aquarelle, sale */
+  .encre.grain { inset: 0; -webkit-mask-size: 400px 400px; mask-size: 400px 400px; -webkit-mask-repeat: repeat; mask-repeat: repeat; }
+  .encre.ligne { left: 0; right: 0; height: 8px; }          /* écolier : une ligne sous chaque ligne de texte */
+  .encre.marge { top: 0; bottom: 0; width: 8px; left: 8px; }
+  /* contours, plein, voile : le cadre déborde du post-it (valeurs « cadre » du manifest) */
+
+  .autocollant { position: absolute; color: var(--encre); }
+  .autocollant svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="zone" id="papier"></div>
+<div class="zone nuit" id="nuit"></div>
+<script>
+(async function () {
+  const M = await (await fetch('manifest.json')).json();
+  const nn = (n) => String(n).padStart(2, '0');
+  /* la variante d'un élément : toujours la même pour un même tirage */
+  const variante = (tirage, decalage = 0) => nn(((tirage + decalage) % M.tirages + M.tirages) % M.tirages + 1);
+  /* la proportion la plus proche de celle du post-it */
+  const proportion = (l, h) => Object.entries(M.proportions)
+    .sort((a, b) => Math.abs(Math.log(l / h / a[1].rapport)) - Math.abs(Math.log(l / h / b[1].rapport)))[0];
+  const calque = (classe, src, style = '') => `<div class="encre ${classe}" style="--src:url(${src});${style}"></div>`;
+  const cadre = (p) => { const c = M.proportions[p].cadre; return `left:${c.left};top:${c.top};width:${c.width};height:${c.height}`; };
+  const svgCache = {};
+  const svgTexte = async (src) => svgCache[src] || (svgCache[src] = await (await fetch(src)).text());
+
+  async function postit(el, { contour, fond, tirage, largeur, texte, autocollant }) {
+    const boite = document.createElement('div');
+    boite.className = 'postit' + (fond === 'plein' ? ' plein' : '');
+    boite.style.setProperty('--largeur', largeur + 'px');
+    boite.innerHTML = `<p>${texte}</p>`;
+    el.append(boite);
+    const { width: l, height: h } = boite.getBoundingClientRect();
+    const [p] = proportion(l, h), v = variante(tirage);
+    let html = '';
+    if (fond === 'grain') html += calque('grain', `fonds/grain/${v}.webp`);
+    if (fond === 'aquarelle' || fond === 'sale') html += calque('remplit', `fonds/${fond}/${p}/${v}.webp`);
+    if (fond === 'plein' || fond === 'voile') html += calque('', `fonds/${fond}/${p}/${v}.svg`, cadre(p));
+    if (fond === 'ecolier' || fond === 'ecolier-plume') {
+      const interligne = 17 * 1.45, premiere = 20 + interligne - 6;
+      for (let k = 0; premiere + k * interligne < h - 8; k++) html += calque('ligne', `fonds/${fond}/lignes/${variante(tirage, k)}.svg`, `top:${premiere + k * interligne - 4}px`);
+      if (tirage % 2) html += calque('marge', `fonds/${fond}/marge/${v}.svg`);
+    }
+    html += calque('', `contours/${contour}/${p}/${v}.svg`, cadre(p));
+    boite.insertAdjacentHTML('afterbegin', html);
+    if (autocollant) {
+      const a = document.createElement('div');
+      a.className = 'autocollant';
+      a.style.cssText = 'width:48px;height:48px;right:-16px;top:-20px';
+      a.innerHTML = await svgTexte(`autocollants/${autocollant}/${variante(tirage)}.svg`);
+      boite.append(a);
+    }
+  }
+  const T = 'Les Aubrac ne se disputent jamais à voix haute. Tout passe par les objets : une tasse posée trop fort, une porte laissée ouverte.';
+  for (const id of ['papier', 'nuit']) {
+    const z = document.getElementById(id);
+    await postit(z, { contour: 'encre', fond: 'aquarelle', tirage: 3, largeur: 340, texte: T });
+    await postit(z, { contour: 'ruban', fond: 'grain', tirage: 11, largeur: 420, texte: T });
+    await postit(z, { contour: 'onde', fond: 'ecolier', tirage: 5, largeur: 300, texte: T });
+    await postit(z, { contour: 'aiguille', fond: 'sale', tirage: 8, largeur: 380, texte: T, autocollant: 'cafe' });
+    await postit(z, { contour: 'trait', fond: 'plein', tirage: 2, largeur: 260, texte: 'Le fond plein : le texte passe en couleur papier.' });
+    await postit(z, { contour: 'pointille', fond: 'voile', tirage: 17, largeur: 360, texte: T, autocollant: 'etoile' });
+  }
+})();
+</script>
+</body>
+</html>

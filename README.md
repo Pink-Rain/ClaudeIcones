@@ -63,6 +63,11 @@ const svg = Encre.svg((pen, F) => {
 }, { w: 24, h: 24, size: 48, theme: 'papier', seed: Encre.hash('mon-icone') });
 ```
 
+## Export pour l'app Note Book (`export/notebook/`)
+Tout le dessin de Note Book, déjà dessiné (24 tirages par élément, 4 proportions), pour que l'app n'embarque pas le moteur :
+contours, fonds, autocollants, `manifest.json`, `LISEZ-MOI.md` (le mode d'emploi pour l'app) et `exemple.html`.
+Régénérer : `node moteur/export-notebook.cjs` (Chromium + Playwright).
+
 ## Voir et régénérer les planches
 Ouvrir les pages HTML dans Chrome/Chromium (fichier local) :
 - `base.html` — tokens de base (`?only=gold,vividRed&size=230`)

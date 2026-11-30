@@ -1,0 +1,98 @@
+{
+  "genere": "2026-11-30",
+  "tirages": 24,
+  "themes": {
+    "papier": {
+      "papier": "#fbfbf8",
+      "encre": "#0e0e0f"
+    },
+    "nuit": {
+      "papier": "#0e0e0f",
+      "encre": "#fbfbf8"
+    },
+    "cafe": {
+      "papier": "#ece2cf",
+      "encre": "#3a2618"
+    }
+  },
+  "proportions": {
+    "haut": {
+      "largeur": 180,
+      "hauteur": 300,
+      "rapport": 0.6,
+      "cadre": {
+        "left": "-22.222%",
+        "top": "-13.333%",
+        "width": "144.444%",
+        "height": "126.667%"
+      }
+    },
+    "carre": {
+      "largeur": 240,
+      "hauteur": 240,
+      "rapport": 1,
+      "cadre": {
+        "left": "-16.667%",
+        "top": "-16.667%",
+        "width": "133.333%",
+        "height": "133.333%"
+      }
+    },
+    "large": {
+      "largeur": 360,
+      "hauteur": 180,
+      "rapport": 2,
+      "cadre": {
+        "left": "-11.111%",
+        "top": "-22.222%",
+        "width": "122.222%",
+        "height": "144.444%"
+      }
+    },
+    "tres-large": {
+      "largeur": 480,
+      "hauteur": 140,
+      "rapport": 3.429,
+      "cadre": {
+        "left": "-8.333%",
+        "top": "-28.571%",
+        "width": "116.667%",
+        "height": "157.143%"
+      }
+    }
+  },
+  "contours": {
+    "trait": "Trait",
+    "encre": "Encre",
+    "pointille": "Pointillé",
+    "onde": "Onde",
+    "ruban": "Ruban",
+    "aiguille": "Aiguille"
+  },
+  "fonds": {
+    "aucun": "Aucun",
+    "plein": "Plein",
+    "voile": "Voile",
+    "ecolier": "Écolier",
+    "ecolier-plume": "Écolier à la plume",
+    "grain": "Grain",
+    "aquarelle": "Aquarelle",
+    "sale": "Sale"
+  },
+  "autocollants": {
+    "oeil": "Œil",
+    "cle": "Clé",
+    "etoile": "Étoile",
+    "cafe": "Café",
+    "hachures": "Hachures"
+  },
+  "chemins": {
+    "contour": "contours/{contour}/{proportion}/{nn}.svg",
+    "fond_dessine": "fonds/{plein|voile}/{proportion}/{nn}.svg",
+    "fond_grain": "fonds/grain/{nn}.webp",
+    "fond_matiere": "fonds/{aquarelle|sale}/{proportion}/{nn}.webp",
+    "ecolier_ligne": "fonds/{ecolier|ecolier-plume}/lignes/{nn}.svg",
+    "ecolier_marge": "fonds/{ecolier|ecolier-plume}/marge/{nn}.svg",
+    "autocollant": "autocollants/{autocollant}/{nn}.svg"
+  }
+}

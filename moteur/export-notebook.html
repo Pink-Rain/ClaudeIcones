@@ -1,0 +1,102 @@
+<!doctype html><html><head><meta charset="utf-8"><title>export</title></head><body>
+<pre id="etat">…</pre>
+<script src="encre.js"></script>
+<script>
+/* Export Note Book : fabrique tous les fichiers dont l'app a besoin, sans moteur.
+   Lancé par export-notebook.cjs ; les fichiers sont rangés dans window.__fichiers { chemin: texte ou data: }. */
+(async function () {
+  const E = window.Encre, N = 24, P = 40;
+  const nn = (i) => String(i).padStart(2, '0');
+  const PROPS = {
+    haut: { w: 180, h: 300 }, carre: { w: 240, h: 240 }, large: { w: 360, h: 180 }, 'tres-large': { w: 480, h: 140 }
+  };
+  const COUL = { ink: 'currentColor', paper: 'var(--papier, #fbfbf8)' };
+  const F = {};
+  const attr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  /* calques → SVG ; etire : la forme s'étire avec le post-it mais le trait garde son épaisseur */
+  function svg(layers, vb, etire) {
+    let o = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb.join(' ') + '" preserveAspectRatio="' + (etire ? 'none' : 'xMidYMid meet') + '" overflow="visible">';
+    layers.forEach((l) => {
+      o += '<path d="' + attr(l.d) + '" fill="' + attr(l.fill) + '" stroke="' + attr(l.stroke) + '"';
+      if (l.stroke !== 'none') o += ' stroke-width="' + l.sw + '" stroke-linecap="round" stroke-linejoin="round"' + (l.dash && l.dash !== 'none' ? ' stroke-dasharray="' + l.dash + '"' : '') + (etire ? ' vector-effect="non-scaling-stroke"' : '');
+      if (l.op !== 1) o += ' opacity="' + l.op + '"';
+      if (l.tf && l.tf !== 'translate(0 0)') o += ' transform="' + attr(l.tf) + '"';
+      o += '/>';
+    });
+    return o + '</svg>\n';
+  }
+  const graine = (texte) => E.hash('notebook|' + texte);
+  const etat = (t) => { document.getElementById('etat').textContent = t; };
+
+  /* contours */
+  for (const k of Object.keys(E.CONTOURS)) for (const p of Object.keys(PROPS)) for (let i = 1; i <= N; i++) {
+    const { w, h } = PROPS[p], pen = new E.Pen();
+    E.contour(pen, k, w, h, graine(k + p + i), E.STROKE);
+    F['contours/' + k + '/' + p + '/' + nn(i) + '.svg'] = svg(pen.layers(COUL), [-P, -P, w + 2 * P, h + 2 * P], true);
+  }
+  etat('contours');
+  /* fonds dessinés à la taille du post-it : plein, voile */
+  for (const p of Object.keys(PROPS)) for (let i = 1; i <= N; i++) {
+    const { w, h } = PROPS[p];
+    let pen = new E.Pen(); pen.f(E.handBlob(w, h, graine('plein' + p + i), E.STROKE.amp * 1.2));
+    F['fonds/plein/' + p + '/' + nn(i) + '.svg'] = svg(pen.layers(COUL), [-P, -P, w + 2 * P, h + 2 * P], true);
+    pen = new E.Pen(); E.FOND_DESSIN.voile(pen, w, h, graine('voile' + p + i));
+    F['fonds/voile/' + p + '/' + nn(i) + '.svg'] = svg(pen.layers(COUL), [-P, -P, w + 2 * P, h + 2 * P], true);
+  }
+  /* écolier : une ligne à la fois (l'app les répète sous chaque ligne de texte), et la marge */
+  const nombres = (d) => (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+  for (const [nom, cle] of [['ecolier', 'ecolier'], ['ecolier-plume', 'ecolier_plume']]) for (let i = 1; i <= N; i++) {
+    const pen = new E.Pen();
+    E.FOND_DESSIN[cle](pen, 300, 15, graine(nom + i), { premiere: 4, interligne: 1000 });
+    pen.items = pen.items.filter((it) => { const v = nombres(it.d), ys = v.filter((_, j) => j % 2); return Math.max(...ys) - Math.min(...ys) < 8; });
+    F['fonds/' + nom + '/lignes/' + nn(i) + '.svg'] = svg(pen.layers(COUL), [0, 0, 300, 8], true);
+    const pm = new E.Pen(), r = E.rng(graine(nom + 'marge' + i));
+    if (cle === 'ecolier') pm.s(E.handLine(4, 4, 4 + (r() - .5) * 1.5, 296, graine(nom + 'm' + i), { amp: .7, bow: 1.3, over: 2 }), .6, .16);
+    else pm.plume([[4, 4], [4 + (r() - .5) * 1.5, 150], [4 + (r() - .5) * 2, 296]], { seed: graine(nom + 'm' + i), w: .8, taper: [.05, .1], tip: .3, pressure: .4, amp: .6, bow: 1, over: 1, step: 18, op: .17 });
+    F['fonds/' + nom + '/marge/' + nn(i) + '.svg'] = svg(pm.layers(COUL), [0, 0, 8, 300], true);
+  }
+  etat('fonds dessinés');
+  /* fonds de matière : des masques (seule la transparence compte, l'app y met la couleur d'encre du thème).
+     Le grain ne suit pas la forme du post-it : un carré par tirage, recadré (jamais étiré).
+     L'aquarelle et la tache suivent le post-it : une image par proportion, étirée. */
+  for (let i = 1; i <= N; i++) {
+    F['fonds/grain/' + nn(i) + '.webp'] = E.matiere('grain', 400, 400, graine('grain' + i), 'papier', 1.5, .82);
+    etat('grain ' + i); await new Promise((r) => setTimeout(r, 0));
+  }
+  for (const k of ['aquarelle', 'sale']) for (const p of Object.keys(PROPS)) for (let i = 1; i <= N; i++) {
+    const { w, h } = PROPS[p];
+    F['fonds/' + k + '/' + p + '/' + nn(i) + '.webp'] = E.matiere(k, w, h, graine(k + p + i), 'papier', 1.5, .82);
+    etat(k + ' ' + p + ' ' + i); await new Promise((r) => setTimeout(r, 0));
+  }
+  /* autocollants */
+  for (const k of Object.keys(E.AUTOCOLLANTS)) for (let i = 1; i <= N; i++) {
+    const pen = new E.Pen(); E.sticker(pen, k, graine('autocollant' + k + i));
+    F['autocollants/' + k + '/' + nn(i) + '.svg'] = svg(pen.layers(COUL), [-4, -4, 48, 48], false);
+  }
+  const proportions = {};
+  for (const [p, { w, h }] of Object.entries(PROPS)) proportions[p] = {
+    largeur: w, hauteur: h, rapport: +(w / h).toFixed(3),
+    cadre: { left: (-P / w * 100).toFixed(3) + '%', top: (-P / h * 100).toFixed(3) + '%', width: ((w + 2 * P) / w * 100).toFixed(3) + '%', height: ((h + 2 * P) / h * 100).toFixed(3) + '%' }
+  };
+  F['manifest.json'] = JSON.stringify({
+    genere: new Date().toISOString().slice(0, 10), tirages: N,
+    themes: { papier: { papier: E.THEMES.papier.paper, encre: E.THEMES.papier.ink }, nuit: { papier: E.THEMES.nuit.paper, encre: E.THEMES.nuit.ink }, cafe: { papier: E.THEMES.cafe.paper, encre: E.THEMES.cafe.ink } },
+    proportions,
+    contours: E.CONTOURS,
+    fonds: { aucun: 'Aucun', plein: 'Plein', voile: 'Voile', ecolier: 'Écolier', 'ecolier-plume': 'Écolier à la plume', grain: 'Grain', aquarelle: 'Aquarelle', sale: 'Sale' },
+    autocollants: E.AUTOCOLLANTS,
+    chemins: {
+      contour: 'contours/{contour}/{proportion}/{nn}.svg',
+      fond_dessine: 'fonds/{plein|voile}/{proportion}/{nn}.svg',
+      fond_grain: 'fonds/grain/{nn}.webp',
+      fond_matiere: 'fonds/{aquarelle|sale}/{proportion}/{nn}.webp',
+      ecolier_ligne: 'fonds/{ecolier|ecolier-plume}/lignes/{nn}.svg',
+      ecolier_marge: 'fonds/{ecolier|ecolier-plume}/marge/{nn}.svg',
+      autocollant: 'autocollants/{autocollant}/{nn}.svg'
+    }
+  }, null, 2) + '\n';
+  window.__fichiers = F;
+  etat('fini : ' + Object.keys(F).length + ' fichiers');
+  document.title = 'fini';
+})();
+</script></body></html>

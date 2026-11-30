@@ -111,7 +111,7 @@
 
   /* ——— Post-it : contour + fond + détails (ce qu'on a nommé ensemble) ——— */
   var CONTOURS = { trait: 'Trait', encre: 'Encre', pointille: 'Pointillé', onde: 'Onde', ruban: 'Ruban', aiguille: 'Aiguille' };
-  var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein', aquarelle: 'Aquarelle', voile: 'Voile', ecolier: 'Écolier', sale: 'Sale' };
+  var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein', aquarelle: 'Aquarelle', voile: 'Voile', ecolier: 'Écolier', ecolier_plume: 'Écolier à la plume', sale: 'Sale' };
   var DETAILS = { cafe: 'Café', hachures: 'Hachures' };
 
   function contour(pen, kind, w, h, seed, o) {
@@ -156,7 +156,7 @@
      Les fils se serrent vers les bords (on voit la surface en perspective), deux ou trois rubans par côté
      passent l'un par-dessus l'autre. Aux coins, tout se pince. */
   function contourRuban(pen, w, h, seed) {
-    var r = rng(hash('ruban' + seed)), C = coins(w, h, seed, 1.4), O = { amp: .3, bow: .6, over: 3, step: 8 }, OPS = [.16, .24, .32];
+    var r = rng(hash('ruban' + seed)), C = coins(w, h, seed, 1.4), O = { amp: .3, bow: .6, over: 3, step: 16 }, OPS = [.16, .24, .32];
     for (var i = 0; i < 4; i++) {
       var a = C[i], b = C[(i + 1) % 4], L = dist(a, b), nR = 2 + (L > 200 && r() < .6 ? 1 : 0);
       for (var q = 0; q < nR; q++) {
@@ -165,7 +165,7 @@
         var W = Math.min(16, 5 + L * .035) * (.5 + r() * .7), D = Math.min(10, 2.5 + L * .02) * (.5 + r() * .9), n = 13 + Math.floor(r() * 9);
         for (var k = 0; k < n; k++) {
           var s0 = -Math.cos(Math.PI * k / (n - 1)), bord = k === 0 || k === n - 1;
-          var fil = cote(a, b, function (t, Lg) { var x = t * Lg; return Math.pow(Math.sin(Math.PI * t), .5) * (D * nc(o1 + x * f1) + s0 * W * nw(o2 + x * f2)); }, 3);
+          var fil = cote(a, b, function (t, Lg) { var x = t * Lg; return Math.pow(Math.sin(Math.PI * t), .5) * (D * nc(o1 + x * f1) + s0 * W * nw(o2 + x * f2)); }, 12);
           pen.s(handPath(fil, seed + 31 * i + 7 * q + k, O), bord ? .45 : .3, bord ? .6 : OPS[Math.floor(r() * 3)]);
         }
       }
@@ -226,7 +226,22 @@
     for (; y < h - 7; y += gap, k++) { var x0 = 5 + r() * 9, x1 = w - 5 - r() * 9; pen.s(handLine(x0, y + (r() - .5) * 1.2, x1, y + (r() - .5) * 1.2, hash('ligne' + seed + '-' + k), L), .6, OPQ(.18 + r() * .08)); }
     if (r() < .5) { var mx = 11 + r() * 4; pen.s(handLine(mx, 5 + r() * 6, mx + (r() - .5) * 1.5, h - 5 - r() * 6, hash('marge' + seed), L), .6, .16); }
   }
-  var FOND_DESSIN = { voile: fondVoile, ecolier: fondEcolier };
+  /* Écolier à la plume : la même chose, mais chaque ligne est un trait de plume qui appuie et relâche ; parfois la main se lève. */
+  function fondEcolierPlume(pen, w, h, seed, o) {
+    var r = rng(hash('ecolier' + seed)), gap = (o && o.interligne) || 24.65, y = (o && o.premiere) || 40, k = 0;
+    var trait = function (x0, y0, x1, y1, sd) {
+      /* une ligne à la plume : elle appuie et relâche, monte ou descend un peu, et parfois la main se lève en route */
+      var coupe = r() < .3 ? x0 + (x1 - x0) * (.3 + r() * .4) : null, op = OPQ(.2 + r() * .1), pas = [[x0, y0, coupe == null ? x1 : coupe + (r() - .3) * 4]];
+      if (coupe != null) pas.push([coupe + (r() - .6) * 5, y0 + (r() - .5) * 1.4, x1]);
+      pas.forEach(function (p, j) {
+        var ya = p[1], yb = p[1] + (y1 - y0) * (p[2] - p[0]) / Math.max(1, x1 - x0) + (r() - .5) * 1.2;
+        pen.plume([[p[0], ya], [(p[0] + p[2]) / 2, (ya + yb) / 2 + (r() - .5) * 1.6], [p[2], yb]], { seed: sd + j, w: .75 + r() * .35, taper: [.04 + r() * .06, .08 + r() * .1], tip: .3, pressure: .45, amp: .7, bow: 1.2, over: 1.5, step: 18, op: op });
+      });
+    };
+    for (; y < h - 7; y += gap, k++) { var x0 = 4 + r() * 10, x1 = w - 4 - r() * 10; trait(x0, y + (r() - .5) * 1.5, x1, y + (r() - .5) * 2.5, hash('ligne' + seed + '-' + k)); }
+    if (r() < .5) { var mx = 11 + r() * 4, m0 = 4 + r() * 8, m1 = h - 4 - r() * 8; pen.plume([[mx, m0], [mx + (r() - .5) * 1.5, (m0 + m1) / 2], [mx + (r() - .5) * 2, m1]], { seed: hash('marge' + seed), w: .8, taper: [.05, .1], tip: .3, pressure: .4, amp: .6, bow: 1, over: 1, step: 18, op: .17 }); }
+  }
+  var FOND_DESSIN = { voile: fondVoile, ecolier: fondEcolier, ecolier_plume: fondEcolierPlume };
   /* ═════════════════════ La matière : des fonds calculés au pixel ═════════════════════
      Les fonds qui sont de la matière (grain, aquarelle, papier épais, sale) ne se dessinent pas avec des formes :
      ils se calculent point par point, avec du bruit, des déformations et des seuils, comme le papier et l'eau.
@@ -413,10 +428,10 @@
 
   var MATIERES = { grain: matGrain, aquarelle: matAquarelle, sale: matSale }, CACHE_MAT = {};
   /* L'image d'un fond de matière, en adresse data: (WebP, sinon PNG). null hors navigateur. */
-  function matiere(kind, w, h, seed, theme, s) {
+  function matiere(kind, w, h, seed, theme, s, q) {
     if (!MATIERES[kind] || typeof document === 'undefined') return null;
     s = s || 2;
-    var T = THEMES[theme] || THEMES.papier, key = [kind, w, h, seed, T.ink, s].join('|');
+    var T = THEMES[theme] || THEMES.papier, key = [kind, w, h, seed, T.ink, s, q].join('|');
     if (CACHE_MAT[key]) return CACHE_MAT[key];
     var W = Math.round(w * s), H = Math.round(h * s), A = new Float32Array(W * H);
     MATIERES[kind](A, W, H, s, seed, w, h);
@@ -424,7 +439,7 @@
     var ctx = cv.getContext('2d'), im = ctx.createImageData(W, H), c = rgbOf(T.ink);
     for (var i = 0; i < W * H; i++) { var o = i * 4; im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = Math.round(Math.max(0, Math.min(1, A[i])) * 255); }
     ctx.putImageData(im, 0, 0);
-    var url = cv.toDataURL('image/webp', .9);
+    var url = cv.toDataURL('image/webp', q || .9);
     if (url.indexOf('data:image/webp') !== 0) url = cv.toDataURL('image/png');
     return (CACHE_MAT[key] = url);
   }
@@ -488,6 +503,7 @@
     }
   }
   function sticker(pen, kind, seed) {
+    if (kind === 'cafe' || kind === 'hachures') return autocollantDetail(pen, kind, seed);
     pen.fs(handCircle(20, 20, 18, seed + 5, .8, 1.0), 'paper', .9);
     var parts = [];
     if (kind === 'oeil') parts = [[[[6, 20], [13, 13.5], [20, 12], [27, 13.5], [34, 20]], true], [[[6, 20], [13, 26.5], [20, 28], [27, 26.5], [34, 20]], true]];
@@ -495,6 +511,18 @@
     if (kind === 'etoile') { var p = []; for (var i = 0; i <= 10; i++) { var b = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? 5.5 : 12.5; p.push([20 + Math.cos(b) * rad, 20 + Math.sin(b) * rad]); } parts = [[p, false]]; }
     for (var pass = 0; pass < 2; pass++) parts.forEach(function (pt) { pen.s(jitterLine(pt[0], seed + pass * 31 + pt[0].length, pass ? .7 : .35, pt[1]), pass ? .8 : 1.7, pass ? .35 : 1); });
     if (kind === 'oeil') pen.dot(20, 20, 3.6);
+  }
+  /* Les détails devenus autocollants, dans la même boîte de 40 : la trace d'une tasse, un coin hachuré. */
+  function autocollantDetail(pen, kind, seed) {
+    if (kind === 'cafe') {
+      var r = rng(seed + 99), rad = 14.5 + r() * 2.5, cx = 20 + (r() - .5) * 2, cy = 20 + (r() - .5) * 2;
+      [[handCircle(cx, cy, rad, seed + 100, 1.2, 1), 3.4, .07], [handCircle(cx, cy, rad - 1.1, seed + 101, .9, .82), .7, .22], [handCircle(cx + 1, cy + .5, rad * .7, seed + 102, 1.4, .5), .4, .12]]
+        .forEach(function (it) { pen.items.push({ d: it[0], fill: 'none', stroke: pen.col, sw: it[1], op: it[2], dash: 'none', tf: pen.tf }); });
+      for (var i = 0; i < 4; i++) { var a = r() * 6.28, dd = rad + 3 + r() * 6; pen.f(circleD(cx + Math.cos(a) * dd, cy + Math.sin(a) * dd, .35 + r() * .9), .2); }
+    } else {
+      var Lg = 34, step = 4.2, k0 = Math.floor(Lg / step);
+      for (var j = 0; j < k0; j++) pen.items.push({ d: handLine(40 - Lg + j * step, 3, 37, Lg - j * step + 3, seed + 60 + j, { amp: .3, bow: .4, over: .8 }), fill: 'none', stroke: pen.col, sw: .7, op: .6, dash: 'none', tf: pen.tf });
+    }
   }
   function check(pen, done, seed) {
     handRect(14, 14, seed, { amp: .5, bow: .6, over: 1.4 }).forEach(function (d) { pen.s(d, 1.1, .85); });
@@ -912,6 +940,7 @@
     /* v2 */
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
-    toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas
+    toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
+    contour: contour, handBlob: handBlob, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
