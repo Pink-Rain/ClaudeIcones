@@ -72,10 +72,10 @@ en pourcentage du post-it).
 - `grain` — `fonds/grain/{nn}.webp` : il ne suit pas la forme, on le **répète** sans l'étirer :
   `inset: 0; mask-size: 400px 400px; mask-repeat: repeat` (avec les préfixes `-webkit-`).
 - `aquarelle`, `sale` — `fonds/{fond}/{proportion}/{nn}.webp` : `inset: 0`, étiré à 100 % × 100 %.
-- `ecolier` et `ecolier-plume` (les deux versions sont encore en comparaison) — une ligne à la fois :
-  `fonds/{fond}/lignes/{nn}.svg`, un calque de 8 px de haut sur toute la largeur, posé sous chaque ligne de texte
-  (centré environ 6 px sous la ligne de base), une variante différente par ligne (`variante(tirage, k)`).
-  Une fois sur deux (`tirage % 2`), une marge : `fonds/{fond}/marge/{nn}.svg`, 8 px de large, toute la hauteur, à 8 px du bord gauche.
+- `ecolier` — des lignes à la plume, une à la fois : `fonds/ecolier/lignes/{nn}.svg`, un calque de 8 px de haut sur
+  toute la largeur, posé sous chaque ligne de texte (centré environ 6 px sous la ligne de base), une variante
+  différente par ligne (`variante(tirage, k)`). Une fois sur deux (`tirage % 2`), une marge :
+  `fonds/ecolier/marge/{nn}.svg`, 8 px de large, toute la hauteur, à 8 px du bord gauche.
 
 ### Autocollants — `autocollants/{autocollant}/{nn}.svg`
 `oeil`, `cle`, `etoile`, `cafe`, `hachures` (provisoires). Ils ont des parties **couleur papier** (la pastille) :

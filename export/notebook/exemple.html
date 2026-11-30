@@ -60,7 +60,7 @@
     if (fond === 'grain') html += calque('grain', `fonds/grain/${v}.webp`);
     if (fond === 'aquarelle' || fond === 'sale') html += calque('remplit', `fonds/${fond}/${p}/${v}.webp`);
     if (fond === 'plein' || fond === 'voile') html += calque('', `fonds/${fond}/${p}/${v}.svg`, cadre(p));
-    if (fond === 'ecolier' || fond === 'ecolier-plume') {
+    if (fond === 'ecolier') {
       const interligne = 17 * 1.45, premiere = 20 + interligne - 6;
       for (let k = 0; premiere + k * interligne < h - 8; k++) html += calque('ligne', `fonds/${fond}/lignes/${variante(tirage, k)}.svg`, `top:${premiere + k * interligne - 4}px`);
       if (tirage % 2) html += calque('marge', `fonds/${fond}/marge/${v}.svg`);

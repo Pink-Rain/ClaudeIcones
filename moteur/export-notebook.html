@@ -45,14 +45,13 @@
   }
   /* écolier : une ligne à la fois (l'app les répète sous chaque ligne de texte), et la marge */
   const nombres = (d) => (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
-  for (const [nom, cle] of [['ecolier', 'ecolier'], ['ecolier-plume', 'ecolier_plume']]) for (let i = 1; i <= N; i++) {
+  for (const [nom, cle] of [['ecolier', 'ecolier']]) for (let i = 1; i <= N; i++) {
     const pen = new E.Pen();
     E.FOND_DESSIN[cle](pen, 300, 15, graine(nom + i), { premiere: 4, interligne: 1000 });
     pen.items = pen.items.filter((it) => { const v = nombres(it.d), ys = v.filter((_, j) => j % 2); return Math.max(...ys) - Math.min(...ys) < 8; });
     F['fonds/' + nom + '/lignes/' + nn(i) + '.svg'] = svg(pen.layers(COUL), [0, 0, 300, 8], true);
     const pm = new E.Pen(), r = E.rng(graine(nom + 'marge' + i));
-    if (cle === 'ecolier') pm.s(E.handLine(4, 4, 4 + (r() - .5) * 1.5, 296, graine(nom + 'm' + i), { amp: .7, bow: 1.3, over: 2 }), .6, .16);
-    else pm.plume([[4, 4], [4 + (r() - .5) * 1.5, 150], [4 + (r() - .5) * 2, 296]], { seed: graine(nom + 'm' + i), w: .8, taper: [.05, .1], tip: .3, pressure: .4, amp: .6, bow: 1, over: 1, step: 18, op: .17 });
+    pm.plume([[4, 4], [4 + (r() - .5) * 1.5, 150], [4 + (r() - .5) * 2, 296]], { seed: graine(nom + 'm' + i), w: .8, taper: [.05, .1], tip: .3, pressure: .4, amp: .6, bow: 1, over: 1, step: 18, op: .17 });
     F['fonds/' + nom + '/marge/' + nn(i) + '.svg'] = svg(pm.layers(COUL), [0, 0, 8, 300], true);
   }
   etat('fonds dessinés');
@@ -83,15 +82,15 @@
     themes: { papier: { papier: E.THEMES.papier.paper, encre: E.THEMES.papier.ink }, nuit: { papier: E.THEMES.nuit.paper, encre: E.THEMES.nuit.ink }, cafe: { papier: E.THEMES.cafe.paper, encre: E.THEMES.cafe.ink } },
     proportions,
     contours: E.CONTOURS,
-    fonds: { aucun: 'Aucun', plein: 'Plein', voile: 'Voile', ecolier: 'Écolier', 'ecolier-plume': 'Écolier à la plume', grain: 'Grain', aquarelle: 'Aquarelle', sale: 'Sale' },
+    fonds: { aucun: 'Aucun', plein: 'Plein', voile: 'Voile', ecolier: 'Écolier', grain: 'Grain', aquarelle: 'Aquarelle', sale: 'Sale' },
     autocollants: E.AUTOCOLLANTS,
     chemins: {
       contour: 'contours/{contour}/{proportion}/{nn}.svg',
       fond_dessine: 'fonds/{plein|voile}/{proportion}/{nn}.svg',
       fond_grain: 'fonds/grain/{nn}.webp',
       fond_matiere: 'fonds/{aquarelle|sale}/{proportion}/{nn}.webp',
-      ecolier_ligne: 'fonds/{ecolier|ecolier-plume}/lignes/{nn}.svg',
-      ecolier_marge: 'fonds/{ecolier|ecolier-plume}/marge/{nn}.svg',
+      ecolier_ligne: 'fonds/ecolier/lignes/{nn}.svg',
+      ecolier_marge: 'fonds/ecolier/marge/{nn}.svg',
       autocollant: 'autocollants/{autocollant}/{nn}.svg'
     }
   }, null, 2) + '\n';

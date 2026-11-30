@@ -74,7 +74,6 @@
     "plein": "Plein",
     "voile": "Voile",
     "ecolier": "Écolier",
-    "ecolier-plume": "Écolier à la plume",
     "grain": "Grain",
     "aquarelle": "Aquarelle",
     "sale": "Sale"
@@ -91,8 +90,8 @@
     "fond_dessine": "fonds/{plein|voile}/{proportion}/{nn}.svg",
     "fond_grain": "fonds/grain/{nn}.webp",
     "fond_matiere": "fonds/{aquarelle|sale}/{proportion}/{nn}.webp",
-    "ecolier_ligne": "fonds/{ecolier|ecolier-plume}/lignes/{nn}.svg",
-    "ecolier_marge": "fonds/{ecolier|ecolier-plume}/marge/{nn}.svg",
+    "ecolier_ligne": "fonds/ecolier/lignes/{nn}.svg",
+    "ecolier_marge": "fonds/ecolier/marge/{nn}.svg",
     "autocollant": "autocollants/{autocollant}/{nn}.svg"
   }
 }

@@ -111,7 +111,7 @@
 
   /* ——— Post-it : contour + fond + détails (ce qu'on a nommé ensemble) ——— */
   var CONTOURS = { trait: 'Trait', encre: 'Encre', pointille: 'Pointillé', onde: 'Onde', ruban: 'Ruban', aiguille: 'Aiguille' };
-  var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein', aquarelle: 'Aquarelle', voile: 'Voile', ecolier: 'Écolier', ecolier_plume: 'Écolier à la plume', sale: 'Sale' };
+  var FONDS = { aucun: 'Aucun', grain: 'Grain', plein: 'Plein', aquarelle: 'Aquarelle', voile: 'Voile', ecolier: 'Écolier', sale: 'Sale' };
   var DETAILS = { cafe: 'Café', hachures: 'Hachures' };
 
   function contour(pen, kind, w, h, seed, o) {
@@ -220,14 +220,8 @@
       pen.f(curve(orient(top.concat(bot.reverse())), true), OPQ(cent ? .06 + r() * .025 : .032 + r() * .03));
     }
   }
-  /* Écolier : des lignes tracées à la main, à l'horizontale, calées sous les lignes de texte ; parfois une marge. */
+  /* Écolier : des lignes à la plume, calées sous les lignes de texte ; la plume appuie et relâche, parfois la main se lève. Parfois une marge. */
   function fondEcolier(pen, w, h, seed, o) {
-    var r = rng(hash('ecolier' + seed)), gap = (o && o.interligne) || 24.65, y = (o && o.premiere) || 40, k = 0, L = { amp: .7, bow: 1.3, over: 2 };
-    for (; y < h - 7; y += gap, k++) { var x0 = 5 + r() * 9, x1 = w - 5 - r() * 9; pen.s(handLine(x0, y + (r() - .5) * 1.2, x1, y + (r() - .5) * 1.2, hash('ligne' + seed + '-' + k), L), .6, OPQ(.18 + r() * .08)); }
-    if (r() < .5) { var mx = 11 + r() * 4; pen.s(handLine(mx, 5 + r() * 6, mx + (r() - .5) * 1.5, h - 5 - r() * 6, hash('marge' + seed), L), .6, .16); }
-  }
-  /* Écolier à la plume : la même chose, mais chaque ligne est un trait de plume qui appuie et relâche ; parfois la main se lève. */
-  function fondEcolierPlume(pen, w, h, seed, o) {
     var r = rng(hash('ecolier' + seed)), gap = (o && o.interligne) || 24.65, y = (o && o.premiere) || 40, k = 0;
     var trait = function (x0, y0, x1, y1, sd) {
       /* une ligne à la plume : elle appuie et relâche, monte ou descend un peu, et parfois la main se lève en route */
@@ -241,7 +235,7 @@
     for (; y < h - 7; y += gap, k++) { var x0 = 4 + r() * 10, x1 = w - 4 - r() * 10; trait(x0, y + (r() - .5) * 1.5, x1, y + (r() - .5) * 2.5, hash('ligne' + seed + '-' + k)); }
     if (r() < .5) { var mx = 11 + r() * 4, m0 = 4 + r() * 8, m1 = h - 4 - r() * 8; pen.plume([[mx, m0], [mx + (r() - .5) * 1.5, (m0 + m1) / 2], [mx + (r() - .5) * 2, m1]], { seed: hash('marge' + seed), w: .8, taper: [.05, .1], tip: .3, pressure: .4, amp: .6, bow: 1, over: 1, step: 18, op: .17 }); }
   }
-  var FOND_DESSIN = { voile: fondVoile, ecolier: fondEcolier, ecolier_plume: fondEcolierPlume };
+  var FOND_DESSIN = { voile: fondVoile, ecolier: fondEcolier };
   /* ═════════════════════ La matière : des fonds calculés au pixel ═════════════════════
      Les fonds qui sont de la matière (grain, aquarelle, papier épais, sale) ne se dessinent pas avec des formes :
      ils se calculent point par point, avec du bruit, des déformations et des seuils, comme le papier et l'eau.
