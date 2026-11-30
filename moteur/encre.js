@@ -1926,26 +1926,6 @@
       [1, -1].forEach(function (sg) { var x = A[0] + ux * aa - uy * hh * sg, y = A[1] + uy * aa + ux * hh * sg; if (x < 4 || y < 4 || x > 156 || y > 156) return; pen.remplir(Formes.ellipse(x, y, 2.4, 1.1, Math.atan2(uy, ux) + Math.PI / 2), { seed: sd + 300 + i * 20 + j, amp: .08, step: 1.5 }); });
     }
   }
-  /* 8 · Réseau : des lignes fines qui avancent, bifurquent, se ramifient ; un nœud à chaque fourche */
-  function ornReseau(pen, sd, v) {
-    var r = rng(hash('ornreseau' + sd + '-' + v)), W = 110, H = 200, n = 0;
-    function branche(x, y, a, L, depth, wd, cap) {
-      if (cap == null) cap = v === 3 ? a : Math.PI / 2;
-      var pts = [[x, y]], m = Math.max(3, Math.round(L / 5));
-      for (var i = 0; i < m; i++) {
-        a += (r() - .5) * .55 + angDiff(cap, a) * (depth ? .06 : .14); x += Math.cos(a) * L / m; y += Math.sin(a) * L / m;
-        if (x < 4 || x > W - 4) { a = Math.PI - a; x = Math.max(4, Math.min(W - 4, x)); }
-        if (y < 3 || y > H - 3) break;
-        pts.push([x, y]);
-        if (depth < 4 && r() < (v === 2 ? .19 : .15)) { pen.dot(x, y, .5 + r() * .7); branche(x, y, a + (r() < .5 ? 1 : -1) * (.5 + r() * .9), L * (.3 + r() * .4), depth + 1, wd * .7, v === 3 ? cap : Math.PI / 2); }
-      }
-      if (pts.length > 1) pen.trait(pts, { seed: sd + n++, amp: .35, bow: .4, over: .5, step: 5, passes: [[wd, OPQ(.6 + .35 * wd)]] });
-      if (r() < .35) pen.dot(x, y, .5 + r() * .5);
-    }
-    if (v === 1) { branche(55, 4, Math.PI / 2, 190, 0, 1); branche(40, 30, Math.PI / 2 + .1, 150, 1, .7); branche(70, 60, Math.PI / 2 - .1, 120, 1, .7); pen.tache(48, 190, 3.5, { seed: sd + 900, gouttes: 3, agitation: .2 }); }
-    else if (v === 2) { pen.tache(55, 30, 4.5, { seed: sd + 900, gouttes: 4, agitation: .2 }); for (var k = 0; k < 5; k++) branche(55, 32, Math.PI / 2 + (k - 2) * .38, 70 + r() * 90, 0, .85); }
-    else for (var k2 = 0; k2 < 3; k2++) { branche(4 + r() * 20, 20 + k2 * 70, -.2 + r() * .4, 110, 0, .8); branche(W - 4 - r() * 20, 50 + k2 * 60, Math.PI + (r() - .5) * .4, 100, 1, .6); }
-  }
   /* 9 · Sceau technique : des arcs concentriques, des points en traînée, une longue pointe, des coulures */
   function ornSceau(pen, sd, v) {
     var r = rng(hash('ornsceau' + sd + '-' + v));
@@ -1966,49 +1946,6 @@
     if (v === 1) { sceau(80, 80, 1, sd); var a = -Math.PI / 4 + (r() - .5) * .3; pen.plume([[80 - Math.cos(a) * 30, 80 - Math.sin(a) * 30], [80 + Math.cos(a) * 76, 80 + Math.sin(a) * 76]], { seed: sd + 900, w: 1.4, taper: [.3, .6], tip: .05, amp: .1, step: 10 }); }
     else if (v === 2) { sceau(78, 64, .95, sd); pen.plume([[84, 2], [83, 60], [84, 150]], { seed: sd + 900, w: 1.6, taper: [.3, .5], tip: .05, amp: .15, step: 10 }); pen.coulure(66, 104, 40, { seed: sd + 901, w: 2 }); pen.coulure(96, 100, 28, { seed: sd + 902, w: 1.5, goutte: true }); }
     else { sceau(58, 98, .7, sd); sceau(104, 52, .62, sd + 500); pen.plume([[40, 150], [128, 16]], { seed: sd + 900, w: 1, taper: [.4, .4], tip: .05, amp: .1, step: 10 }); }
-  }
-  /* 12 · Courbes de niveau : un relief imaginaire, tracé ligne à ligne, quelques courbes maîtresses plus appuyées */
-  function ornTopo(pen, sd, v) {
-    var P1 = perlin(hash('topo1' + sd + v)), P2 = perlin(hash('topo2' + sd + v)), W = 120, H = 200, pas = 2.2, gw = Math.ceil(W / pas) + 1, gh = Math.ceil(H / pas) + 1, F = new Float32Array(gw * gh), M = new Uint8Array(gw * gh), N3 = perlin(hash('topo3' + sd + v));
-    for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) {
-      var x = i * pas, y = j * pas, o = j * gw + i;
-      F[o] = fbm(P1, x * .022, y * .022, 4) + .3 * fbm(P2, x * .06, y * .06, 2);
-      var e = 3 * fbm(N3, x * .05, y * .05, 2), inside;
-      if (v === 1) inside = x > 8 + e && x < W - 8 + e && y > 8 + e && y < H - 8 + e;
-      else if (v === 2) inside = Math.hypot((x - 60) / 52, (y - 100) / 70) + e * .02 < 1;
-      else inside = Math.abs(x - 60 - 26 * Math.sin(y * .045)) < 34 + e;
-      M[o] = inside ? 1 : 0;
-    }
-    var levels = 18, seg = function (a, b, va, vb, L) { var t = (L - va) / (vb - va); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
-    for (var l = 0; l < levels; l++) {
-      var L = -.5 + l / (levels - 1), d = [];
-      for (j = 0; j < gh - 1; j++) for (i = 0; i < gw - 1; i++) {
-        var o0 = j * gw + i; if (!(M[o0] && M[o0 + 1] && M[o0 + gw] && M[o0 + gw + 1])) continue;
-        var p = [[i * pas, j * pas], [(i + 1) * pas, j * pas], [(i + 1) * pas, (j + 1) * pas], [i * pas, (j + 1) * pas]], vv = [F[o0], F[o0 + 1], F[o0 + gw + 1], F[o0 + gw]], pts = [];
-        for (var k = 0; k < 4; k++) { var k2 = (k + 1) % 4; if ((vv[k] < L) !== (vv[k2] < L)) pts.push(seg(p[k], p[k2], vv[k], vv[k2], L)); }
-        if (pts.length >= 2) d.push('M' + f1(pts[0][0]) + ' ' + f1(pts[0][1]) + 'L' + f1(pts[1][0]) + ' ' + f1(pts[1][1]));
-        if (pts.length === 4) d.push('M' + f1(pts[2][0]) + ' ' + f1(pts[2][1]) + 'L' + f1(pts[3][0]) + ' ' + f1(pts[3][1]));
-      }
-      if (d.length) pen.s(d.join(''), l % 5 === 2 ? 1.1 : .5, l % 5 === 2 ? .95 : .8);
-    }
-  }
-  /* 5 · Lavis : une bande d'encre très diluée, en couches qui se superposent, avec ses veines plus sombres */
-  function matLavis(A, W, H, s, seed, w, h, o) {
-    var v = o.version, r = rng(hash('lavis' + seed + '-' + v)), g = grainField(W, H, r), N1 = perlin(seed + 211), N2 = perlin(seed + 212), N3 = perlin(seed + 213), N4 = perlin(seed + 214), N5 = perlin(seed + 215), ph = r() * 6;
-    var cw = function (px, py) { return [px + 22 * fbm(N1, px * .012, py * .012, 3), py + 22 * fbm(N1, px * .012 + 7, py * .012 + 3, 3)]; };
-    var pos = function (px, py) {
-      if (v === 1) return [px, py - (h / 2 + h * .2 * Math.sin(px / w * TAU * .8 + ph))];
-      if (v === 2) { var u = (px - w / 2) * .89 + (py - h / 2) * .45, t = -(px - w / 2) * .45 + (py - h / 2) * .89; return [u + w / 2, t]; }
-      return [px, Math.hypot((px - w / 2) / 2.2, py - h / 2) - h * .1];
-    };
-    var th = h * (v === 3 ? .34 : .3), Lay = 7;
-    var F = grille(W, H, s, 2, function (px, py) {
-      var q = cw(px, py), P = pos(q[0], q[1]), a = 0, fin = sst(0, 18, Math.min(P[0], w - P[0]) + (v === 3 ? 999 : 0));
-      for (var L = 0; L < Lay; L++) { var off = fbm(N2, q[0] * .02 + L * 3.1, q[1] * .02, 3) * th * .9, wd = th * (.45 + .4 * fbm(N3, q[0] * .015 + L, q[1] * .015, 2)), dd = Math.abs(P[1] - off); a = 1 - (1 - a) * (1 - (.06 * sst(wd + 2, wd - 2, dd) + .09 * Math.exp(-Math.abs(dd - wd) / .9)) * fin); }
-      var vein = 1 - Math.abs(fbm(N4, q[0] * .03, q[1] * .03, 4)) * 9, core = sst(th * 1.3, th * .2, Math.abs(P[1])) * fin;
-      return Math.min(.9, a + .5 * sst(.8, 1, vein) * core + .14 * sst(.3, .65, fbm(N5, q[0] * .014, q[1] * .014, 3)) * core);
-    });
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var i = y * W + x, f = F(x, y); A[i] = Math.max(0, f * (1 + .25 * g[i])); }
   }
   /* 11 · Encre dans l'eau : des volutes denses qui roulent, et leurs filaments */
   function matEau(A, W, H, s, seed, w, h, o) {
@@ -2032,7 +1969,159 @@
       var b = F(x, y); A[i] = Math.max(0, Math.max(b, f * (1 - b)) * (1 + .15 * g[i]));
     }
   }
-  MATIERES.lavis = matLavis; MATIERES.eau = matEau;
+  MATIERES.eau = matEau;
+  /* ——— ornements, deuxième passage, d'après une étude des images ——— */
+  /* 2 · Cercles liés : comme des bulles de savon. Seuls les arcs au cœur de l'amas sont nets ; à chaque croisement,
+     le trait s'épaissit en une petite toile aux bords creusés (un minimum lissé des distances aux cercles) ;
+     hors de l'amas, les arcs s'affinent et s'effacent ; derrière, des cercles fantômes flous. */
+  function matLiens(A, W, H, s, seed, w, h, o) {
+    var v = o.version, r = rng(hash('liens' + seed + '-' + v)), N = perlin(seed + 231), C = [], G = [], k;
+    var amas = v === 1 ? [[78, 76, 32]] : v === 2 ? [[50, 112, 20], [80, 80, 20], [110, 48, 20]] : [[54, 58, 22], [108, 106, 20]];
+    amas.forEach(function (a) {
+      var n = v === 1 ? 7 : 4;
+      for (k = 0; k < n; k++) { var b = r() * TAU, d = a[2] * (.3 + r() * .7); C.push([a[0] + Math.cos(b) * d, a[1] + Math.sin(b) * d, a[2] * (.45 + r() * .55)]); }
+      for (k = 0; k < 2; k++) { var b2 = r() * TAU, R = 40 + r() * 30, P = [a[0] + (r() - .5) * a[2], a[1] + (r() - .5) * a[2]]; C.push([P[0] + Math.cos(b2) * R, P[1] + Math.sin(b2) * R, R]); }
+    });
+    C.forEach(function (c) { if (r() < .6) G.push([c[0] + (r() - .5) * 14, c[1] + (r() - .5) * 14, c[2] * (.95 + r() * .15)]); });
+    var kk = .9;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var px = x / s, py = y / s, e = 0, m = 0, gh = 0;
+      for (k = 0; k < C.length; k++) e += Math.exp(-Math.abs(Math.hypot(px - C[k][0], py - C[k][1]) - C[k][2]) / kk);
+      var sm = -kk * Math.log(e + 1e-9);
+      amas.forEach(function (a) { m = Math.max(m, sst(a[2] * 2.4, a[2] * .8, Math.hypot(px - a[0], py - a[1]) + 6 * fbm(N, px * .04, py * .04, 2))); });
+      var wd = .16 + .26 * m, line = sst(wd + .35, wd - .15, sm) * (.12 + .88 * m);
+      for (k = 0; k < G.length; k++) gh = Math.max(gh, Math.exp(-Math.abs(Math.hypot(px - G[k][0], py - G[k][1]) - G[k][2]) / 1.8));
+      A[y * W + x] = Math.max(line, gh * .07);
+    }
+  }
+  /* 5 · Lavis : des dizaines de voiles translucides qui suivent un même courant et se superposent ; chacun a un
+     bord fin et froissé ; là où les voiles se resserrent, l'encre fonce en nœuds. */
+  function matLavis(A, W, H, s, seed, w, h, o) {
+    var v = o.version, r = rng(hash('lavis2' + seed + '-' + v)), N1 = perlin(seed + 241), Np = perlin(seed + 242), ph = r() * 6, L = 46;
+    var spine = function (x) {
+      var t = x / w;
+      if (v === 1) return h * .52 + h * .2 * Math.sin(t * TAU * .85 + ph) + h * .08 * fbm(N1, x * .012, 3, 2);
+      if (v === 2) return h * (.82 - .64 * t) + h * .1 * Math.sin(t * TAU * 1.3 + ph);
+      return h * .78 - h * .5 * Math.sin(Math.PI * t) + h * .06 * fbm(N1, x * .015, 5, 2);
+    };
+    var lay = [];
+    L = 54;
+    for (var l = 0; l < L; l++) {
+      var grand = l < 6, xa = grand ? -10 + r() * 60 : r() < .5 ? -10 : r() * w * .6, xb = grand ? w * (.45 + r() * .6) : r() < .5 ? w + 10 : xa + w * (.25 + r() * .6);
+      lay.push({ n: noise1(hash('lv' + seed + v + l)), nw: noise1(hash('lw' + seed + v + l)), nt: noise1(hash('lt' + seed + v + l)), xa: xa, xb: xb,
+        spread: (grand ? 30 : 18) * (.4 + r() * .9), t: grand ? 16 + r() * 22 : 3 + r() * r() * 20, f: (grand ? .7 : .5 + r() * .8) * .02, fill: grand ? .02 + r() * .02 : .02 + r() * .04, edge: grand ? .1 + r() * .08 : .1 + r() * .25, up: grand ? -10 - r() * 16 : (r() - .5) * 8, nb: noise1(hash('lb' + seed + v + l)) });
+    }
+    /* par colonne : le haut et le bas de chaque voile */
+    var TOP = new Float32Array(W * L), BOT = new Float32Array(W * L);
+    for (var X = 0; X < W; X++) {
+      var x = X / s, sp = spine(x), pinch = .15 + .85 * sst(-.05, .5, Math.abs(fbm(Np, x * .013, 1, 2)) * 2);
+      lay.forEach(function (la, i) {
+        var fade = sst(la.xa, la.xa + 10, x) * sst(la.xb, la.xb - 10, x), c = sp + la.up + la.spread * pinch * la.n(x * la.f * 6), th = la.t * (.55 + .45 * la.nt(x * .05)) * fade;
+        TOP[i * W + X] = c - th / 2 + 2.2 * la.nb(x * .11) + .7 * la.nw(x * .4); BOT[i * W + X] = c + th / 2 + 2.2 * la.nb(x * .11 + 30) + .7 * la.nw(x * .4 + 40);
+      });
+    }
+    for (var Y = 0; Y < H; Y++) for (X = 0; X < W; X++) {
+      var y = Y / s, a = 0;
+      for (var i = 0; i < L; i++) {
+        var t0 = TOP[i * W + X], b0 = BOT[i * W + X]; if (b0 - t0 < .05) continue;
+        var la = lay[i], f = 0;
+        if (y > t0 && y < b0) f = la.fill;
+        var de = Math.min(Math.abs(y - t0), Math.abs(y - b0)) * s;
+        f = 1 - (1 - f) * (1 - la.edge * Math.max(0, 1 - de / 1.1));
+        a = 1 - (1 - a) * (1 - f);
+      }
+      A[Y * W + X] = Math.min(.95, a);
+    }
+  }
+  /* 8 · Réseau : comme une carte routière. Des villes, reliées à leurs voisines par des routes fines qui serpentent ;
+     les routes les plus empruntées entre les grandes villes deviennent des axes plus épais ; autour des grandes villes,
+     un fouillis de petites rues fait une tache d'encre. */
+  function ornReseau(pen, sd, v) {
+    var r = rng(hash('reseau2' + sd + '-' + v)), Wb = 110, Hb = 200, sil;
+    if (v === 1) sil = blobPts(55, 100, 40, 92, .05, sd, .22);
+    else if (v === 2) sil = blobPts(55, 100, 50, 62, r(), sd, .28);
+    else sil = blobPts(55, 100, 34, 94, -.15, sd + 7, .35);
+    var hubs = [], pts = [], k, i, j;
+    while (hubs.length < (v === 2 ? 3 : 4)) { var hx = 10 + r() * 90, hy = 12 + r() * 176; if (Formes.dedans(sil, hx, hy) && hubs.every(function (q) { return dist(q, [hx, hy]) > 40; })) hubs.push([hx, hy]); }
+    hubs.forEach(function (q) { pts.push(q); });
+    var essai = 0;
+    while (pts.length < 150 && essai++ < 6000) {
+      var x = 2 + r() * 106, y = 2 + r() * 196; if (!Formes.dedans(sil, x, y)) continue;
+      var near = Math.min.apply(null, hubs.map(function (q) { return dist(q, [x, y]); }));
+      if (r() > .35 + .65 * Math.exp(-near / 30)) continue;
+      if (pts.some(function (q) { return dist(q, [x, y]) < 5; })) continue;
+      pts.push([x, y]);
+    }
+    /* chaque ville vers ses voisines les plus proches */
+    var E = {}, adj = pts.map(function () { return []; });
+    pts.forEach(function (p, a) {
+      var d = pts.map(function (q, b) { return [dist(p, q), b]; }).filter(function (q) { return q[1] !== a; }).sort(function (u, w) { return u[0] - w[0]; });
+      for (var n = 0; n < 3; n++) { var b = d[n][1], key = Math.min(a, b) + '-' + Math.max(a, b); if (d[n][0] > 32 || E[key]) continue; E[key] = { a: a, b: b, u: 0 }; adj[a].push([b, d[n][0], key]); adj[b].push([a, d[n][0], key]); }
+    });
+    /* les axes : les plus courts chemins entre les grandes villes */
+    var chemin = function (src, dst) {
+      var D = pts.map(function () { return 1e9; }), P = pts.map(function () { return null; }), seen = {}; D[src] = 0;
+      for (var it = 0; it < pts.length; it++) {
+        var u = -1; for (var q = 0; q < pts.length; q++) if (!seen[q] && (u < 0 || D[q] < D[u])) u = q;
+        if (u < 0 || D[u] >= 1e9) break; seen[u] = 1; if (u === dst) break;
+        adj[u].forEach(function (e) { var nd = D[u] + e[1] * (1 - .35 * Math.min(1, E[e[2]].u / 3)); if (nd < D[e[0]]) { D[e[0]] = nd; P[e[0]] = [u, e[2]]; } });
+      }
+      for (var c = dst; P[c]; c = P[c][0]) E[P[c][1]].u += 1;
+    };
+    for (i = 0; i < hubs.length; i++) for (j = i + 1; j < hubs.length; j++) chemin(i, j);
+    for (k = 0; k < 8; k++) chemin(Math.floor(r() * hubs.length), hubs.length + Math.floor(r() * (pts.length - hubs.length)));
+    /* une route qui serpente un peu */
+    var route = function (a, b, sk, amp) {
+      var l = dist(a, b), n = Math.max(3, Math.round(l / 1.6)), nz = noise1(sk), bow = (rng(sk)() - .5) * l * .12, out = [];
+      for (var t = 0; t <= n; t++) { var u = t / n, off = amp * nz(u * l * .35) * Math.sin(Math.PI * u) * 1.6 + bow * Math.sin(Math.PI * u); out.push([a[0] + (b[0] - a[0]) * u - (b[1] - a[1]) / l * off, a[1] + (b[1] - a[1]) * u + (b[0] - a[0]) / l * off]); }
+      return curve(out);
+    };
+    var S = [[], [], [], []];
+    Object.keys(E).forEach(function (key, n) { var e = E[key], cl = e.u >= 4 ? 3 : e.u >= 2 ? 2 : e.u >= 1 ? 1 : 0; S[cl].push(route(pts[e.a], pts[e.b], hash(sd + key), cl ? .6 : 1)); });
+    /* des chemins de traverse qui ne mènent nulle part */
+    for (k = 0; k < 60; k++) { var p0 = pts[Math.floor(r() * pts.length)], a0 = r() * TAU, l0 = 4 + r() * 12, p1 = [p0[0] + Math.cos(a0) * l0, p0[1] + Math.sin(a0) * l0]; if (Formes.dedans(sil, p1[0], p1[1])) S[0].push(route(p0, p1, hash(sd + 'c' + k), 1)); }
+    /* le fouillis des grandes villes */
+    hubs.forEach(function (q, h) {
+      var n = h === 0 ? 90 : 40, R = h === 0 ? 8 : 5;
+      for (k = 0; k < n; k++) { var b = r() * TAU, d = R * Math.sqrt(r()), c = [q[0] + Math.cos(b) * d, q[1] + Math.sin(b) * d], b2 = r() * TAU, l = 1.5 + r() * 4; S[k % 3 === 0 ? 1 : 0].push(route(c, [c[0] + Math.cos(b2) * l, c[1] + Math.sin(b2) * l], hash(sd + 'h' + h + '-' + k), .6)); }
+      if (h === 0) pen.tache(q[0], q[1], 3.2, { seed: sd + 900, gouttes: 0, agitation: .3, op: .85 });
+    });
+    var ST = [[.28, .38], [.42, .6], [.62, .82], [.95, .95]];
+    S.forEach(function (L, c) { if (L.length) pen.s(L.join(' '), ST[c][0], ST[c][1]); });
+  }
+  /* 12 · Marbrure : des lignes qui coulent toutes dans le même sens, se resserrent en masses sombres et s'écartent
+     en courants clairs ; une berge plus appuyée sépare les deux ; tout est tordu par le courant (des lignes de niveau
+     d'un champ qui ne fait que monter, déformé : jamais de petites îles). */
+  function matMarbrure(A, W, H, s, seed, w, h, o) {
+    var v = o.version, r = rng(hash('marbrure' + seed + '-' + v)), N1 = perlin(seed + 251), N2 = perlin(seed + 252), N3 = perlin(seed + 253), N4 = perlin(seed + 254), ph = r() * 6, Rb = 13, sp = 3;
+    var PS = new Float32Array(W * H), PH = new Float32Array(W * H), x, y, i;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var px = x / s, py = y / s, qx = px + 22 * fbm(N1, px * .02, py * .02, 3) + 2.5 * fbm(N4, px * .07, py * .07, 2), qy = py + 20 * fbm(N2, px * .022 + 4, py * .022, 3);
+      var phi = v === 2 ? (qx - 60) * .7 + (qy - 100) * .7 - 18 * Math.sin((qy - qx) * .045 + ph) : qx - 60 - 24 * Math.sin(qy * .034 + ph);
+      phi += .35 * fbm(N4, px * .25, py * .25, 2);
+      var mult = 1.6 + 1.8 * sst(-.15, .35, fbm(N3, qx * .03, qy * .03, 3)), a = Math.abs(phi);
+      i = y * W + x; PH[i] = phi; PS[i] = (phi < 0 ? -1 : 1) * (Math.min(a, Rb) + Math.max(0, a - Rb) * mult);
+    }
+    var masque;
+    if (v === 1) masque = function (px, py) { return px > 14 && px < 106 && py > 8 && py < 176; };
+    else if (v === 2) masque = function (px, py) { return Math.hypot(px - 60, py - 96) < 54; };
+    else masque = function (px, py) { return Math.hypot((px - 60) / 52, (py - 98) / 92) + .1 * fbm(N2, px * .06, py * .06, 2) < 1; };
+    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+      if (!masque(x / s, y / s)) continue;
+      i = y * W + x;
+      var gx = (PS[i + 1] - PS[i - 1]) * s / 2, gy = (PS[i + W] - PS[i - W]) * s / 2, g = Math.hypot(gx, gy) || 1e-3, t = PS[i] / sp, d = Math.abs(t - Math.round(t)) * sp / g;
+      var line = sst(.34, .14, d);
+      var hx = (PH[i + 1] - PH[i - 1]) * s / 2, hy = (PH[i + W] - PH[i - W]) * s / 2, gb = Math.hypot(hx, hy) || 1e-3, db = Math.abs(Math.abs(PH[i]) - Rb) / gb;
+      A[i] = Math.max(line * .92, sst(1.05, .7, db));
+    }
+    /* la berge déborde du cadre en bas, en une queue qui ondule */
+    if (v === 1) {
+      var bx = -1; for (x = 1; x < W - 1; x++) { var j = Math.round(175 * s) * W + x; if (Math.abs(Math.abs(PH[j]) - Rb) < .5 && PH[j] > 0) { bx = x / s; break; } }
+      if (bx > 0) { var q = []; for (var k = 0; k <= 30; k++) { var u = k / 30; q.push([bx + 5 * Math.sin(u * 14 + ph) * u, 175 + u * 22]); } filet(A, W, H, s, q, .9, .5, 1, .2); }
+    }
+  }
+  MATIERES.liens = matLiens; MATIERES.lavis = matLavis; MATIERES.marbrure = matMarbrure;
+
 
   /* ——— le catalogue ——— */
   var AUTOS = {}, AUTO_ORDRE = [];
@@ -2075,12 +2164,12 @@
     .forEach(function (q) { auto('guirlande-' + q[0], 'illustrations', q[1], 200, 80, { dessin: q[2] }, 'guirlandes'); });
   var ORN = [
     ['anneaux', 'Anneaux sonores', ['complets', 'éclatés', 'ouverts'], 160, 160, function (p, sd, v) { ornAnneaux(p, sd, v); }],
-    ['cercles', 'Cercles liés', ['en grappe', 'en chaîne', 'épars'], 160, 160, function (p, sd, v) { ornCercles(p, sd, v); }],
-    ['lavis', 'Lavis', ['en vague', 'en diagonale', 'en nuage'], 220, 110, 'lavis'],
-    ['reseau', 'Réseau', ['qui descend', 'en racines', 'en toile'], 110, 200, function (p, sd, v) { ornReseau(p, sd, v); }],
+    ['cercles', 'Cercles liés', ['en grappe', 'en chaîne', 'en deux amas'], 160, 160, 'liens'],
+    ['lavis', 'Voiles', ['en vague', 'qui monte', 'en arche'], 220, 110, 'lavis'],
+    ['reseau', 'Réseau', ['en long', 'en île', 'en presqu’île'], 110, 200, function (p, sd, v) { ornReseau(p, sd, v); }],
     ['sceau', 'Sceau technique', ['centré', 'avec coulures', 'double'], 160, 160, function (p, sd, v) { ornSceau(p, sd, v); }],
     ['eau', 'Encre dans l’eau', ['qui tombe', 'qui éclot', 'deux volutes'], 150, 180, 'eau'],
-    ['topo', 'Courbes de niveau', ['en colonne', 'en rond', 'en méandre'], 120, 200, function (p, sd, v) { ornTopo(p, sd, v); }]
+    ['marbrure', 'Marbrure', ['en colonne', 'en médaillon', 'libre'], 120, 200, 'marbrure']
   ];
   ORN.forEach(function (q) { [1, 2, 3].forEach(function (v) {
     var rendu = typeof q[5] === 'string' ? { matiere: q[5], o: function () { return { version: v }; } } : { dessin: function (pen, sd) { q[5](pen, sd, v); } };
