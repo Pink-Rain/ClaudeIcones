@@ -2189,99 +2189,142 @@
      livre = { chapitres: [noeud] } ; noeud = { id, pages: [{ postits }], sous: [noeud] } */
   function sceauLivre(pen, livre, o) {
     /* Le sceau d'un livre, d'après les images 1, 13 et 14 de la planche de recherche.
-       — un anneau par chapitre, le premier au centre ; tracé comme à la plume, il gonfle en fuseau là où
-         ses post-it sont plantés (image 13) et devient presque invisible ailleurs ;
-       — un trait fin par post-it, qui part de l'anneau de son chapitre vers l'extérieur et s'arrête sur
-         l'anneau suivant (pour le dernier chapitre, sur un anneau invisible) ; ceux d'une même page sont
-         côte à côte, serrés en bloc, en éventail depuis leur fuseau (images 13 et 14) ;
-       — les sous-chapitres : un faisceau d'anneaux transparents qui suit le chapitre et ondule par bouffées,
-         d'autant plus qu'il y a de sous-chapitres (image 1).
-       Tout est fixé par le tirage : un même livre donne toujours le même sceau. */
-    o = Object.assign({ cx: 0, cy: 0, seed: 1, r0: 16, ecart: 15 }, o);
-    var C = o.couches || { anneaux: 1, postits: 1, sous: 1 }, cx = o.cx, cy = o.cy, nCh = livre.chapitres.length;
+       — un anneau par chapitre, le premier au centre ; l'espace qui suit un anneau dépend du nombre de pages
+         du chapitre (6 + 4 × √pages, 30 au plus) ; tracé comme à la plume, l'anneau gonfle en fuseau là où ses post-it partent (image 13)
+         et devient presque invisible ailleurs ;
+       — un trait par post-it, qui part de l'anneau de son chapitre vers l'extérieur et s'arrête sur l'anneau
+         suivant (pour le dernier chapitre, sur un anneau invisible) ; ceux d'une même page sont côte à côte,
+         en éventail depuis leur fuseau (images 13 et 14) ; la largeur du post-it donne l'épaisseur du trait
+         (1 très fin, 2 normal, 3 un peu plus épais) ;
+       — les sous-chapitres : des fils transparents qui suivent le chapitre et ondulent, d'autant plus qu'il
+         y a de sous-chapitres. o.faisceau : 'fils' (quelques fils) ou 'voile' (un voile de fils, image 1).
+       o.decentre (0 à 1) : les anneaux ne partagent plus tout à fait le même centre.
+       Tout est fixé par le tirage : un même livre donne toujours le même sceau.
+       livre = { chapitres: [noeud] } ; noeud = { pages: [page], sous: [noeud] } ;
+       page = { postits: n, largeurs: [1|2|3, …] } ou { postits: [{ largeur }, …] } */
+    o = Object.assign({ cx: 0, cy: 0, seed: 1, r0: 16, decentre: 0, faisceau: 'fils' }, o);
+    var C = o.couches || { anneaux: 1, postits: 1, sous: 1 }, nCh = livre.chapitres.length;
     var toutesPages = function (n, out) { (n.pages || []).forEach(function (p) { out.push(p); }); (n.sous || []).forEach(function (s2) { toutesPages(s2, out); }); return out; };
     var nbSous = function (n) { var k = 0; (n.sous || []).forEach(function (s2) { k += 1 + nbSous(s2); }); return k; };
-    var pt = function (ang, rad) { return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]; };
+    var largeurs = function (p) {
+      if (Array.isArray(p.postits)) return p.postits.map(function (x) { return (x && x.largeur) || 1; });
+      var out = []; for (var i = 0; i < (p.postits || 0); i++) out.push((p.largeurs && p.largeurs[i]) || 1); return out;
+    };
+    var EPAIS = { 1: .2, 2: .45, 3: .8 };
     /* un bruit qui fait le tour sans couture : K ondulations par tour */
     var tourne = function (n, K, ang, off) { var t = ((ang / TAU) % 1 + 1) % 1, v = n(t * K + (off || 0)) * (1 - t) + n((t - 1) * K + (off || 0)) * t; return v / Math.sqrt((1 - t) * (1 - t) + t * t); };
-    /* la forme de chaque anneau (le dernier reste invisible : il borne les post-it du dernier chapitre) */
-    var A = [];
+    /* la forme de chaque anneau : son rayon (selon les pages des chapitres qui le précèdent), son centre,
+       son tremblé. Le dernier reste invisible : il borne les post-it du dernier chapitre. */
+    var A = [], Rk = o.r0;
     for (var ka = 0; ka <= nCh; ka++) (function (k) {
-      var sd = hash('sceau-ch' + o.seed + '-' + k), r = rng(sd), R = o.r0 + k * o.ecart + (r() - .5) * 2, n1 = noise1(sd + 3), n2 = noise1(sd + 4);
-      A.push({ sd: sd, r: r, R: R, at: function (ang) { return R + 1.1 * tourne(n1, 10, ang, 7) + .35 * tourne(n2, Math.round(R * .75), ang); } });
+      var sd = hash('sceau-ch' + o.seed + '-' + k), r = rng(sd), R = Rk + (r() - .5) * 1.5, n1 = noise1(sd + 3), n2 = noise1(sd + 4);
+      var da = r() * TAU, dm = o.decentre * Math.min(4.5, 1.2 + R * .035) * (.5 + r() * .5), cx = o.cx + Math.cos(da) * dm, cy = o.cy + Math.sin(da) * dm;
+      var G = { sd: sd, r: r, R: R, cx: cx, cy: cy };
+      G.at = function (ang) { return R + 1.1 * tourne(n1, 10, ang, 7) + .35 * tourne(n2, Math.round(R * .75), ang); };
+      G.pt = function (ang, rad) { return [cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]; };
+      /* là où un rayon parti d'un autre centre rencontre cet anneau */
+      G.touche = function (x0, y0, ang) {
+        var ux = Math.cos(ang), uy = Math.sin(ang), vx = x0 - cx, vy = y0 - cy, b = vx * ux + vy * uy, rho = G.at(ang);
+        var t = -b + Math.sqrt(Math.max(0, b * b - (vx * vx + vy * vy) + rho * rho)); return [x0 + ux * t, y0 + uy * t];
+      };
+      A.push(G);
+      if (k < nCh) Rk += Math.min(30, 6 + 4 * Math.sqrt(toutesPages(livre.chapitres[k], []).length));
     })(ka);
     livre.chapitres.forEach(function (ch, k) {
       var G = A[k], sd = G.sd, r = G.r, R = G.R, suivant = A[k + 1];
-      /* 1. placer les post-it : une page = un bloc de traits côte à côte, du vide entre les pages */
-      var P = toutesPages(ch, []).filter(function (p) { return p.postits > 0; }), total = 0, blocs = [];
-      P.forEach(function (p) { total += p.postits; });
-      if (total) {
-        var pas = .95 / R, trous = P.map(function () { return (5 + r() * r() * 40) / R; }), besoin = total * pas;
+      /* 1. placer les post-it : une page = des traits côte à côte, du vide entre les pages */
+      var P = toutesPages(ch, []).map(largeurs).filter(function (l) { return l.length; }), blocs = [], besoin = 0;
+      P.forEach(function (l) { l.forEach(function (w) { besoin += (EPAIS[w] || .2) + .6; }); });
+      if (P.length) {
+        var trous = P.map(function () { return 5 + r() * r() * 40; });
         trous.forEach(function (t) { besoin += t; });
-        var k2 = Math.min(1, TAU * .97 / besoin), a = r() * TAU;
-        P.forEach(function (p, pi) {
+        var k2 = Math.min(1, TAU * .97 * R / besoin), a = r() * TAU;
+        P.forEach(function (l, pi) {
           var angs = [];
-          for (var t = 0; t < p.postits; t++) { angs.push(a + (r() - .5) * pas * .25); a += pas * k2; }
-          blocs.push({ angs: angs, c: (angs[0] + angs[angs.length - 1]) / 2, demi: (angs[angs.length - 1] - angs[0]) / 2, n: p.postits });
-          a += trous[pi] * k2;
+          l.forEach(function (w) { var e = (EPAIS[w] || .2) + .6; a += e / 2 * k2 / R; angs.push({ a: a, w: EPAIS[w] || .2 }); a += e / 2 * k2 / R; });
+          var c = (angs[0].a + angs[angs.length - 1].a) / 2;
+          blocs.push({ angs: angs, c: c, demi: (angs[angs.length - 1].a - angs[0].a) / 2, n: l.length });
+          a += trous[pi] * k2 / R;
         });
       }
       /* l'épaisseur de l'anneau : une pression de plume qui va du presque rien au plein,
          et un fuseau autour de chaque page (plus elle a de post-it, plus il est gros) */
       var np = noise1(sd + 9), epais = function (ang) {
         var v = Math.max(0, tourne(np, 14, ang, 3)); var w = .1 + 1.5 * v * v;
-        blocs.forEach(function (b) {
+        if (C.postits) blocs.forEach(function (b) {
           var d = Math.abs(angDiff(ang, b.c)) * R, L = b.demi * R + 4 + Math.sqrt(b.n) * 2.2;
           if (d < L) w += Math.min(3.4, .7 + Math.sqrt(b.n) * .55) * Math.pow(1 - d / L, 1.7);
         });
         return w;
       };
-      /* 2. les sous-chapitres : un faisceau de fils transparents (image 1) */
+      /* 2. les sous-chapitres */
       var ns = nbSous(ch);
       if (C.sous && ns) {
-        var fils = 3 + 2 * Math.min(ns, 6), agit = 1 + Math.min(ns, 8) * 1.1, nb = noise1(sd + 80), nw = noise1(sd + 81), m = Math.max(120, Math.round(R * 7));
-        for (var j = 0; j < fils; j++) {
-          var q = [], base = (j - (fils - 1) / 2) * .6, part = .55 + .45 * (j / Math.max(1, fils - 1)), ph = r() * .6;
-          for (var i = 0; i < m; i++) {
-            var ang = TAU * i / m, env = Math.pow(Math.max(0, tourne(nb, 15, ang, 1)), 1.6) * agit;
-            var onde = .5 + .5 * tourne(nw, Math.round(R * 1.3), ang, j * .22 + ph), dep = Math.min(o.ecart * .75, env * part * (.4 + 1.6 * onde));
-            q.push(pt(ang, G.at(ang) + base + dep));
+        var nb = noise1(sd + 80), nw = noise1(sd + 81), m = Math.max(140, Math.round(R * 7)), gap = suivant.R - R;
+        if (o.faisceau === 'voile') {
+          /* un voile de fils très fins qui ondulent ensemble et s'écartent par bouffées (image 1) */
+          var N = Math.min(36, 12 + 4 * ns), agitV = 3 + Math.min(ns, 8) * 2, K = Math.max(6, Math.round(R * .3)), ouv = Math.min(gap * .35, 2 + ns * .6); var nr2 = noise1(sd + 82), Kr = Math.round(R * 1.5);
+          for (var j = 0; j < N; j++) {
+            var f = j / (N - 1), q = [];
+            for (var i = 0; i < m; i++) {
+              var ang = TAU * i / m, env = Math.pow(Math.max(0, tourne(nb, 7, ang, 1)), 1.2) * agitV;
+              var onde = tourne(nw, K, ang, f * .3), dep = Math.min(gap * .85, f * ouv + env * f * (1 + .6 * onde + .55 * tourne(nr2, Kr, ang, f * .12)));
+              q.push(G.pt(ang, G.at(ang) - .3 + dep));
+            }
+            pen.s(curve(q, true), .2, OPQ(.1 + .16 * (1 - f) + .04 * r()));
           }
-          pen.s(curve(q, true), .28, OPQ(.14 + .16 * r()));
+        } else {
+          var fils = 3 + 2 * Math.min(ns, 6), agit = 1 + Math.min(ns, 8) * 1.1;
+          for (var j2 = 0; j2 < fils; j2++) {
+            var q2 = [], base = (j2 - (fils - 1) / 2) * .6, part = .55 + .45 * (j2 / Math.max(1, fils - 1)), ph = r() * .6;
+            for (var i2 = 0; i2 < m; i2++) {
+              var ang2 = TAU * i2 / m, env2 = Math.pow(Math.max(0, tourne(nb, 15, ang2, 1)), 1.6) * agit;
+              var onde2 = .5 + .5 * tourne(nw, Math.round(R * 1.3), ang2, j2 * .22 + ph), dep2 = Math.min(gap * .75, env2 * part * (.4 + 1.6 * onde2));
+              q2.push(G.pt(ang2, G.at(ang2) + base + dep2));
+            }
+            pen.s(curve(q2, true), .28, OPQ(.14 + .16 * r()));
+          }
         }
       }
-      /* 3. les post-it : un trait fin chacun, de l'anneau du chapitre jusqu'à l'anneau suivant */
+      /* 3. les post-it : un trait chacun, de l'anneau du chapitre jusqu'à l'anneau suivant */
       if (C.postits && blocs.length) {
-        var d = [];
+        var parW = {};
         blocs.forEach(function (b, bi) {
-          b.angs.forEach(function (ang, t) {
-            var a0 = b.c + (ang - b.c) * .55, r0 = G.at(a0), r1 = suivant.at(ang) + .2, p0 = pt(a0, r0), p1 = pt(ang, r1);
-            d.push(handLine(p0[0], p0[1], p1[0], p1[1], sd + 300 + bi * 97 + t, { amp: .12, bow: .25, over: 0 }));
+          b.angs.forEach(function (x, t) {
+            var a0 = b.c + (x.a - b.c) * .55, p0 = G.pt(a0, G.at(a0)), p1 = suivant.touche(p0[0], p0[1], x.a);
+            (parW[x.w] = parW[x.w] || []).push(handLine(p0[0], p0[1], p1[0], p1[1], sd + 300 + bi * 97 + t, { amp: .12, bow: .25, over: 0 }));
           });
         });
-        pen.s(d.join(' '), .38, .92);
+        Object.keys(parW).forEach(function (w) { pen.s(parW[w].join(' '), +w, .92); });
       }
       /* 4. l'anneau du chapitre, posé par-dessus : une forme pleine d'épaisseur variable */
       if (C.anneaux) {
         var M = Math.max(160, Math.round(R * 9)), ext = [], int = [];
-        for (var i3 = 0; i3 < M; i3++) {
-          var a3 = TAU * i3 / M, rr = G.at(a3), w = (C.postits ? epais(a3) : .1 + 1.5 * Math.pow(Math.max(0, tourne(np, 14, a3, 3)), 2)) / 2;
-          ext.push(pt(a3, rr + w)); int.unshift(pt(a3, rr - w));
-        }
+        for (var i3 = 0; i3 < M; i3++) { var a3 = TAU * i3 / M, rr = G.at(a3), w = epais(a3) / 2; ext.push(G.pt(a3, rr + w)); int.unshift(G.pt(a3, rr - w)); }
         pen.f(curve(ext, true) + ' ' + curve(int, true));
         /* un fil d'encre qui suit le geste, pour que l'anneau ne disparaisse jamais tout à fait */
-        var fil = []; for (var i4 = 0; i4 < M; i4 += 2) fil.push(pt(TAU * i4 / M, G.at(TAU * i4 / M)));
+        var fil = []; for (var i4 = 0; i4 < M; i4 += 2) fil.push(G.pt(TAU * i4 / M, G.at(TAU * i4 / M)));
         pen.s(curve(fil, true), .22, .55);
       }
     });
-    return { rayon: A[nCh].R };
+    return { rayon: A[nCh].R + 2 };
+  }
+  /* Le rayon d'un sceau (jusqu'à l'anneau invisible), sans le dessiner : pour réserver sa place. */
+  function sceauRayon(livre, o) {
+    var R = (o && o.r0) || 16, pages = function (n) { var k = (n.pages || []).length; (n.sous || []).forEach(function (s2) { k += pages(s2); }); return k; };
+    livre.chapitres.forEach(function (ch) { R += Math.min(30, 6 + 4 * Math.sqrt(pages(ch))); });
+    return R + 2;
   }
   /* Un livre d'exemple, fabriqué par le tirage : nChap chapitres, une profondeur, des pages, des liens, un brouillon. */
   function livreExemple(spec) {
     var r = rng(hash('livre' + spec.seed)), id = 0, tous = [];
     var noeud = function (d) {
       var n = { id: 'n' + (id++), pages: [], sous: [] }, np = Math.max(0, Math.round((spec.pages || 3) * (.4 + r() * 1.2)));
-      for (var i = 0; i < np; i++) n.pages.push({ postits: Math.round(r() * r() * (spec.postits || 8)), recent: 0 });
+      for (var i = 0; i < np; i++) {
+        var nbp = Math.round(r() * r() * (spec.postits || 8)), lg = [];
+        for (var q = 0; q < nbp; q++) { var x = r(); lg.push(x < .6 ? 1 : x < .88 ? 2 : 3); }
+        n.pages.push({ postits: nbp, largeurs: lg, recent: 0 });
+      }
       if (d < (spec.profondeur || 1) && r() < .75) { var ns = 1 + Math.floor(r() * 3); for (var j = 0; j < ns; j++) n.sous.push(noeud(d + 1)); }
       tous.push(n); return n;
     };
@@ -2303,6 +2346,6 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
-    contour: contour, handBlob: handBlob, sceauLivre: sceauLivre, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
+    contour: contour, handBlob: handBlob, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
