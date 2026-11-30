@@ -40,8 +40,9 @@ Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 ## Le moteur d'encre (`moteur/encre.js`) — DA Note Book
 Dessin à la main, à plat, sans relief : une encre, un papier (thèmes Papier, Nuit, Café).
 Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des artboards Note Book.
-- **v1** : l'`encre.js` de l'artéfact Note Book, à l'identique (post-it, sceaux, icônes provisoires,
-  autocollants, cases). Mêmes graines, mêmes calques : il peut remplacer celui de l'artéfact.
+- **v1** : la base de l'artéfact Note Book (post-it, sceaux, icônes provisoires, autocollants, cases).
+  C'est ce fichier qui tourne dans l'artéfact. Contours de post-it : trait, encre (un poil plus marqué
+  depuis le 30/11), pointillé, onde, ruban, aiguille, épure ; tout ce qui varie vient du tirage du post-it.
 - **v2** : la boîte à outils. Chaque tracé a sa graine, toujours le même trait.
   - Formes (`Encre.Formes`) : ligne, rect, rrect, cercle, ellipse, arc, bézier, polygone, étoile, spirale, vague.
   - Stylo : `trait` / `forme` / `ligne` / `cercle` / `ellipse` (styles `vivant`, `encre`, `pointille`
