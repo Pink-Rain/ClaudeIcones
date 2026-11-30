@@ -2263,7 +2263,7 @@
         var nb = noise1(sd + 80), nw = noise1(sd + 81), m = Math.max(140, Math.round(R * 7)), gap = suivant.R - R;
         if (o.faisceau === 'voile') {
           /* un voile de fils très fins qui ondulent ensemble et s'écartent par bouffées (image 1) */
-          var N = Math.min(36, 12 + 4 * ns), agitV = 3 + Math.min(ns, 8) * 2, K = Math.max(6, Math.round(R * .3)), ouv = Math.min(gap * .35, 2 + ns * .6); var nr2 = noise1(sd + 82), Kr = Math.round(R * 1.5);
+          var N = Math.min(24, 8 + 3 * ns), agitV = (3 + Math.min(ns, 8) * 2) * 1.3, K = Math.max(6, Math.round(R * .3)), ouv = Math.min(gap * .45, 3 + ns * .9); var nr2 = noise1(sd + 82), Kr = Math.round(R * 1.5);
           for (var j = 0; j < N; j++) {
             var f = j / (N - 1), q = [];
             for (var i = 0; i < m; i++) {
@@ -2271,7 +2271,7 @@
               var onde = tourne(nw, K, ang, f * .3), dep = Math.min(gap * .85, f * ouv + env * f * (1 + .6 * onde + .55 * tourne(nr2, Kr, ang, f * .12)));
               q.push(G.pt(ang, G.at(ang) - .3 + dep));
             }
-            pen.s(curve(q, true), .2, OPQ(.1 + .16 * (1 - f) + .04 * r()));
+            pen.s(curve(q, true), .3, OPQ(.04 + .36 * Math.pow(1 - f, 1.4) + .03 * r()));
           }
         } else {
           var fils = 3 + 2 * Math.min(ns, 6), agit = 1 + Math.min(ns, 8) * 1.1;
