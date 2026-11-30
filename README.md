@@ -27,7 +27,7 @@ Eraser (7 types de boutique dans `lib/shop-schema.ts`) : à ajouter.
   Libellés en double dans la liste d'origine, dessinés en deux variantes : Autre (équipement /
   ingrédients), Nourriture (ingrédients / alchimie), Survit / Survie, Outil / Outils, Décoratif / Décoration.
 
-## Le moteur (`moteur/`)
+## Le moteur de relief (`moteur/`)
 Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `relief.js` : moteur de relief (albédo, hauteur, matière, lumières, ombres portées,
   reflets, patine et usure par matière, tonemap). `Relief.createLayers()`, `Relief.render()`, `Relief.compose()`.
@@ -36,6 +36,29 @@ Tout tourne dans un navigateur, en canvas 512 × 512, sans dépendance.
 - `props-strange.js` : accessoires étranges (corbeau, cage, boule de cristal, bocal à œil, tarot, breloques).
 - `base.js` : tokens de base. `frames*.js` : cadres épiques.
 - `stalls.js` (symboles, planches), `shops2.js` (pack 1), `shops3.js` (pack 2), `backdrops.js` (fonds A et B).
+
+## Le moteur d'encre (`moteur/encre.js`) — DA Note Book
+Dessin à la main, à plat, sans relief : une encre, un papier (thèmes Papier, Nuit, Café).
+Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des artboards Note Book.
+- **v1** : l'`encre.js` de l'artéfact Note Book, à l'identique (post-it, sceaux, icônes provisoires,
+  autocollants, cases). Mêmes graines, mêmes calques : il peut remplacer celui de l'artéfact.
+- **v2** : la boîte à outils. Chaque tracé a sa graine, toujours le même trait.
+  - Formes (`Encre.Formes`) : ligne, rect, rrect, cercle, ellipse, arc, bézier, polygone, étoile, spirale, vague.
+  - Stylo : `trait` / `forme` / `ligne` / `cercle` / `ellipse` (styles `vivant`, `encre`, `pointille`
+    = les contours validés ; `fin`, `icone` pour une grille de 24), `plume` (trait plein qui s'affine),
+    `remplir`, `hachures` (croisées ou non), `pointilles` (avec fondu), `grain`, `tache`, `eclaboussures`,
+    `coulure`, `trainee` (points qui grossissent), `noeud` (plein, creux, double), `faisceau` (fils qui
+    s'accumulent), `anneaux`, `onde`, `gomme` (réserver du papier), `echo` (fantôme décalé).
+  - Rendu : `Encre.svg(fn, o)` (texte SVG ; `theme: { ink: 'currentColor', … }` pour une icône qui prend la
+    couleur du texte ; `anime: true` pour l'encre qui se trace, coupée si l'appareil réduit les animations),
+    `Encre.canvas(fn, o)` (PNG), `Encre.dessin(fn, o)` (les calques).
+
+```js
+const svg = Encre.svg((pen, F) => {
+  pen.cercle(12, 12, 7, { style: 'icone' });
+  pen.plume(F.bezier([5, 19], [9, 13], [14, 8], [19, 5]), { w: 2.4, step: 4 });
+}, { w: 24, h: 24, size: 48, theme: 'papier', seed: Encre.hash('mon-icone') });
+```
 
 ## Voir et régénérer les planches
 Ouvrir les pages HTML dans Chrome/Chromium (fichier local) :
