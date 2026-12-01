@@ -32,7 +32,7 @@ const corps = [
   ...['hash', 'rng', 'noise1', 'f1', 'curve', 'polyD', 'handLine', 'handCircle', 'circleD', 'dist', 'polyLen', 'orient', 'mixPt', 'sstep',
     'wobble', 'handPath', 'hatchSegs', 'style', 'ruban', 'attr', 'toSVG', 'Pen'].map(fonction),
   ...['_op', 's', 'f', 'fs', 'dot', 'at', 'layers', 'graine', '_sd', 'gomme', 'trait', 'noeud', 'hachures', 'ruban', 'reserve'].map(methode),
-  ...['regle', 'carreau', 'mire', 'poussiere', 'coteMesure', 'coteBoite', 'cadreBoite', 'menuPlan', 'decorTroncon', 'menuDecor'].map(fonction)
+  ...['regle', 'carreau', 'mire', 'coteMesure', 'coteBoite', 'cadreBoite', 'menuPlan', 'decorTroncon', 'menuDecor'].map(fonction)
 ].join('\n');
 
 const api = `

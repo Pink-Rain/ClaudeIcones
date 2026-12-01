@@ -237,7 +237,7 @@ Ce qu'on livre :
     cible, axes, triangulation, arcs, cartouche (pas de bande hachurée : écartée). **Deux chapitres qui se suivent n'ont jamais le même gabarit.**
 13. Puis il **fait varier les formes** du gabarit (ex. l'orbite : un cercle, deux, ou une ellipse et sa planète) et **pioche
     deux ou trois touches** dans une réserve commune (mire, losange, rangée de nœuds, arc gradué, croix, tirets, double
-    cercle, flèche, carrés sur l'axe, et rarement une gerbe d'encre). **Pas de traînée de poussière en diagonale** : écartée.
+    cercle, flèche, carrés sur l'axe). **Pas de traînée de poussière d'encre** : écartée.
 14. **Un chapitre déplacé garde son décor.** S'il change de côté, le décor se retourne **en miroir** (le dessin, lui, garde son sens).
 15. Plus tard, pas maintenant : un « nouveau tirage » du décor à la demande, et une densité de décor variable.
 

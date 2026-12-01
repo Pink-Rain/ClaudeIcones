@@ -284,11 +284,6 @@
     function regle(pen, x0, y0, x1, y1, sd, w, op, dash) { pen.s(handLine(x0, y0, x1, y1, sd, { amp: .12, bow: .25, over: 1.2 }), w || .55, op == null ? .85 : op, dash); }
     function carreau(pen, x, y, s) { pen.f(polyD([[x - s / 2, y - s / 2], [x + s / 2, y - s / 2], [x + s / 2, y + s / 2], [x - s / 2, y + s / 2]], true), 1); }
     function mire(pen, x, y, s, sd) { pen.s(handCircle(x, y, s * .55, sd, .1, 1.02), .55, .9); regle(pen, x - s, y, x + s, y, sd + 1, .5); regle(pen, x, y - s, x, y + s, sd + 2, .5); }
-    function poussiere(pen, a, b, n, larg, sd) {
-    var r = rng(sd), d = [];
-    for (var i = 0; i < n; i++) { var t = Math.pow(r(), .7), p = mixPt(a, b, t), s = (r() - .5) * larg * (1 - t * .6) * 2; d.push(circleD(p[0] + s * .6 + Math.sin(t * 7) * larg * .4, p[1] + s, .25 + 1 * Math.pow(r(), 4) * (1 - t))); }
-    pen.f(d.join(' '), 1);
-  }
     function coteMesure(pen, a, b, sd, o) {
     /* une ligne de cote : deux petites barres aux bouts, un tiret au milieu pour la valeur */
     o = o || {}; var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 3.5, ny = dx / l * 3.5;
@@ -435,7 +430,6 @@
       function () { var q = place(), n2 = 3 + Math.floor(r() * 3), dv = r() < .5; for (var e = 0; e < n2; e++) { var p = L(q[0] + (dv ? 0 : e * 9), q[1] + (dv ? e * 9 : 0)); pen.noeud(p[0], p[1], 1.9, { w: .55, forme: e === 0 ? 'double' : 'creux' }); } },
       function () { var q = place(), a0 = r() * TAU, Ra = 26 + 10 * r(), da = 1 + .6 * r(), ne = 14; for (var e = 0; e <= ne; e++) { var aa = a0 + da * e / ne, p0 = L(q[0] + Math.cos(aa) * Ra, q[1] + Math.sin(aa) * Ra), p1 = L(q[0] + Math.cos(aa) * (Ra + (e % 5 ? 3.5 : 7)), q[1] + Math.sin(aa) * (Ra + (e % 5 ? 3.5 : 7))); regle(pen, p0[0], p0[1], p1[0], p1[1], sd + 310 + e, .45); } pen.s(curve(Formes.arc(0, 0, Ra, a0, a0 + da, 24).map(function (z) { return L(q[0] + z[0], q[1] + z[1]); })), .55, .9); var pc = L(q[0], q[1]), pe = L(q[0] + Math.cos(a0 + da * .6) * Ra, q[1] + Math.sin(a0 + da * .6) * Ra); regle(pen, pc[0], pc[1], pe[0], pe[1], sd + 330, .45, .7, '1.5 2'); pen.dot(pc[0], pc[1], 1.4); },
       function () { var q = place(), p = L(q[0], q[1]), l = 3 + 2 * r(); regle(pen, p[0] - l, p[1] - l, p[0] + l, p[1] + l, sd + 320, .55); regle(pen, p[0] - l, p[1] + l, p[0] + l, p[1] - l, sd + 321, .55); },
-      function () { if (r() < .5) return TOUCHES[0](); var q = place(), p = L(q[0], q[1]), an = r() * TAU; gerbe(pen, p[0], p[1], an, 26 + 22 * r(), .7 + .6 * r(), sd + 330); },
       function () { var q = place(); for (var e = 0; e < 3; e++) { var p0 = L(q[0], q[1] + e * 5), p1 = L(q[0] + 10 + 12 * r(), q[1] + e * 5); pen.s(polyD([p0, p1]), e ? .9 : 1.6, e ? .4 : .6); } },
       function () { var q = place(), p = L(q[0], q[1]); pen.s(handCircle(p[0], p[1], 4 + 2 * r(), sd + 340, .15, 1.02), .5, .9); pen.s(handCircle(p[0], p[1], 7 + 3 * r(), sd + 341, .15, 1.02), .45, .7, '1.2 2'); },
       function () { var q = place(), a = L(q[0], q[1]), lg = 16 + 14 * r(), an = r() * TAU, b = L(q[0] + Math.cos(an) * lg, q[1] + Math.sin(an) * lg); regle(pen, a[0], a[1], b[0], b[1], sd + 350, .55, .9); var d = Math.atan2(b[1] - a[1], b[0] - a[0]); pen.f(polyD([[b[0] + Math.cos(d) * 5, b[1] + Math.sin(d) * 5], [b[0] + Math.cos(d + 2.5) * 4, b[1] + Math.sin(d + 2.5) * 4], [b[0] + Math.cos(d - 2.5) * 4, b[1] + Math.sin(d - 2.5) * 4]], true), 1); },
