@@ -217,7 +217,8 @@ Ce qu'on livre :
 3. **Le brouillon** du livre vient toujours en dernier, **comme un chapitre** (son article dit combien de post-it sont à ranger,
    et propose « Ranger, un à la fois »).
 4. Puis **l'atelier** (le nouveau nom des étiquettes), sous la flèche qui termine l'axe, à la place du « forearm » de l'image 17.
-5. Tout en bas : **corbeille** et **réglages**, discrets.
+5. Tout en bas : **corbeille** et **réglages**, discrets. La fin de l'axe répond à la tête : une règle graduée sur l'axe,
+   puis l'atelier dans un cercle en pointillé, avec deux arcs gradués (fixe, la même pour tous les livres).
 6. Sur téléphone, le menu prend tout l'écran (une croix pour le fermer) ; sur PC, c'est une colonne de 440 px qu'on peut
    épingler ou laisser flottante (à trancher sur la maquette).
 
@@ -231,10 +232,10 @@ Ce qu'on livre :
 **Le décor (le hasard, mais tenu)**
 11. Chaque chapitre a son **numéro de tirage**, tiré à sa création et enregistré avec lui. Tout son décor en découle :
     **unique, mais toujours le même** à chaque ouverture.
-12. Le tirage choisit **un gabarit parmi douze**, réglés à la main : orbite, cadre, grille, équerres, repères, constellation,
-    cible, axes, triangulation, arcs, cartouche, bande. **Deux chapitres qui se suivent n'ont jamais le même gabarit.**
+12. Le tirage choisit **un gabarit parmi onze**, réglés à la main : orbite, cadre, grille, équerres, repères, constellation,
+    cible, axes, triangulation, arcs, cartouche (pas de bande hachurée : écartée). **Deux chapitres qui se suivent n'ont jamais le même gabarit.**
 13. Puis il **fait varier les formes** du gabarit (ex. l'orbite : un cercle, deux, ou une ellipse et sa planète) et **pioche
-    une à trois touches** dans une réserve commune (mire, losange, rangée de nœuds, petit arc gradué, croix, tirets, double
+    deux ou trois touches** dans une réserve commune (mire, losange, rangée de nœuds, petit arc gradué, croix, tirets, double
     cercle, flèche, traînée d'encre, carrés sur l'axe).
 14. **Un chapitre déplacé garde son décor.** S'il change de côté, le décor se retourne **en miroir** (le dessin, lui, garde son sens).
 15. Plus tard, pas maintenant : un « nouveau tirage » du décor à la demande, et une densité de décor variable.

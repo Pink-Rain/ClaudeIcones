@@ -60,8 +60,8 @@ Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des art
   - Menu d'un livre (images 17, 10, 15, 16) : `Encre.menuPlan(chapitres, o)` (les positions des boîtes) et
     `Encre.menuDecor(pen, plan)` (l'axe, un dessin par chapitre, cadres, nœuds, cercles en pointillé, poussière d'encre).
     Le décor vient du tirage de chaque chapitre : fixe, il ne change que quand on ajoute un chapitre. Tronçons de hauteur
-    fixe ; douze gabarits (`Encre.GABARITS`) dont le tirage choisit un (jamais celui du chapitre d'avant), fait varier les
-    formes, puis pioche une à trois touches dans une réserve commune ; dessinés dans un repère local, ils se retournent en miroir quand le chapitre change de
+    fixe ; onze gabarits (`Encre.GABARITS`) dont le tirage choisit un (jamais celui du chapitre d'avant), fait varier les
+    formes, puis pioche deux ou trois touches dans une réserve commune ; dessinés dans un repère local, ils se retournent en miroir quand le chapitre change de
     côté (`Encre.decorTroncon`). `Encre.cadreBoite(pen, w, h, tirage)` : le cadre d'une boîte, monté côté par côté
     (`Encre.COTES` : plein, à mi-course, absent, doublé, interrompu, gradué ; au moins deux côtés bien présents). La fin de l'axe mène à l'atelier (ex-étiquettes).
   - Rendu : `Encre.svg(fn, o)` (texte SVG ; `theme: { ink: 'currentColor', … }` pour une icône qui prend la
