@@ -1,14 +1,23 @@
-// L'icône de l'app Note Book : node moteur/icone/paquet.cjs export/notebook/icone  (Chromium + Playwright)
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const { S, E } = require('./sceaux.cjs');
 const OUT = process.argv[2]; fs.rmSync(OUT, { recursive: true, force: true });
 const mk = (p) => fs.mkdirSync(path.join(OUT, p), { recursive: true });
 const TH = { nuit: E.THEMES.nuit, papier: E.THEMES.papier };
-const SD = 11;
+const SD = 11, MOTIF = process.argv[3] || 'sceau';
 /* dessin du sceau en SVG : demi-côté de la vue, couleurs, version (grand ou petit) */
-const sceau = (demi, th, petit, fond) => {
+/* le motif : le sceau gradué, ou la pile de post-it (plus petite dans un rond ou dans la zone sûre d'Android) */
+const dessiner = (pen, petit, cadre) => {
+  if (MOTIF === 'pile') {
+    if (petit) return pen.at('scale(' + (cadre === 'carre' ? .92 : .8) + ')', () => S.pile_petit(pen, SD));
+    const k = cadre === 'carre' ? 1 : .84;
+    return pen.at('scale(' + k + ')', () => E.pilePostit(pen, { S: 150, seed: SD }));
+  }
+  return (petit ? S.r_gradue_petit : S.r_gradue)(pen, SD);
+};
+const sceau = (demi, th, petit, fond, cadre) => {
   const t = typeof th === 'string' ? TH[th] : th;
-  let svg = E.svg((pen) => (petit ? S.r_gradue_petit : S.r_gradue)(pen, SD), { x: -demi, y: -demi, w: demi * 2, h: demi * 2, theme: t });
+  cadre = cadre || (fond && fond.indexOf('<circle') === 0 ? 'rond' : fond ? 'carre' : 'rond');
+  let svg = E.svg((pen) => dessiner(pen, petit, cadre), { x: -demi, y: -demi, w: demi * 2, h: demi * 2, theme: t });
   if (fond) svg = svg.replace(/(<svg[^>]*>)/, '$1' + fond);
   return svg;
 };
@@ -34,7 +43,7 @@ const arrondi = (c, demi) => `<rect x="${-demi}" y="${-demi}" width="${demi * 2}
     fs.writeFileSync(path.join(OUT, dossier + 'sources/sceau-seul-transparent.svg'), sceau(62, th, false));
     /* — PC : rond, .ico multi-tailles + PNG — */
     const tailles = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256], images = [];
-    for (const t of tailles) images.push([t, await png(sceau(64, th, t <= 32, disque(T.paper)), t, dossier + `pc/png/icone-${t}.png`)]);
+    for (const t of tailles) images.push([t, await png(sceau(64, th, t <= (MOTIF === 'pile' ? 48 : 32), disque(T.paper)), t, dossier + `pc/png/icone-${t}.png`)]);
     for (const t of [512, 1024]) await png(sceau(64, th, false, disque(T.paper)), t, dossier + `pc/png/icone-${t}.png`);
     /* l'ICO : des images PNG dans un conteneur ICO */
     const n = images.length, tete = Buffer.alloc(6 + 16 * n); tete.writeUInt16LE(0, 0); tete.writeUInt16LE(1, 2); tete.writeUInt16LE(n, 4);

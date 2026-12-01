@@ -279,4 +279,15 @@ S.g_postit = (pen, sd) => E.postitGrave(pen, { S: 150, seed: sd });
 S.g_pile = (pen, sd) => E.pilePostit(pen, { S: 150, seed: sd });
 S.g_bagage = (pen, sd) => E.bagageGrave(pen, { S: 140, seed: sd });
 S.g_epingle = (pen, sd) => E.postitEpingle(pen, { S: 150, seed: sd });
+/* la pile, version des toutes petites tailles : trois feuilles en traits épais, le coin du dessus replié en noir */
+S.pile_petit = (pen, sd) => {
+  const sq = (cx, cy, a, ang) => { const c = Math.cos(ang), s = Math.sin(ang); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [cx + (u * c - v * s) * a, cy + (u * s + v * c) * a]); };
+  const P = (Q) => 'M' + Q.map((p) => p.map((x) => x.toFixed(2)).join(' ')).join(' L') + ' Z';
+  [[-8, 12, .14], [-3, 6, -.1]].forEach(([x, y, a]) => { const Q = sq(x, y, 40, a); pen.reserve(Q); pen.s(P(Q), 6, 1); });
+  const a = 42, c = Math.cos(-.05), s = Math.sin(-.05), T = (u, v) => [4 + u * c - v * s, -4 + u * s + v * c], k = 30;
+  const Q = [T(-a, -a), T(a, -a), T(a, a - k), T(a - k, a), T(-a, a)];
+  pen.reserve(Q); pen.s(P(Q), 6, 1);
+  pen.f(P([T(a - k, a), T(a, a - k), T(a - k + 3, a - k + 3)]), 1); pen.s(P([T(a - k, a), T(a, a - k), T(a - k + 3, a - k + 3)]), 5, 1);
+  [[-26, -18, 44], [-26, -2, 52], [-26, 14, 30]].forEach(([x, y, l]) => { const p = T(x, y), q = T(x + l, y); pen.s('M' + p.join(' ') + ' L' + q.join(' '), 5, 1); });
+};
 module.exports = { S, E };
