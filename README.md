@@ -64,6 +64,9 @@ Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des art
     formes, puis pioche deux ou trois touches dans une réserve commune ; dessinés dans un repère local, ils se retournent en miroir quand le chapitre change de
     côté (`Encre.decorTroncon`). `Encre.cadreBoite(pen, w, h, tirage)` : le cadre d'une boîte, monté côté par côté
     (`Encre.COTES` : plein, à mi-course, absent, doublé, interrompu, gradué ; au moins deux côtés bien présents). La fin de l'axe mène à l'atelier (ex-étiquettes).
+  - Étiquettes (visuels) : `Encre.filetEtiquettes(pen, largeur, tirage)` (le petit trait à la main qui sépare la ligne
+    d'étiquettes du contenu, neutre en haut ou en bas) et `Encre.etiquetteEpinglee(pen, w, h, tirage)` (un petit post-it
+    de papier épinglé, punaisé ou scotché, à poser en travers du coin d'un post-it ; le texte est posé par l'app).
   - Rendu : `Encre.svg(fn, o)` (texte SVG ; `theme: { ink: 'currentColor', … }` pour une icône qui prend la
     couleur du texte ; `anime: true` pour l'encre qui se trace, coupée si l'appareil réduit les animations),
     `Encre.canvas(fn, o)` (PNG), `Encre.dessin(fn, o)` (les calques).

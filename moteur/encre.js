@@ -3724,6 +3724,38 @@
     pen.eclaboussures(o.x, o.y, S * .36, { n: 10, taille: .7, seed: o.seed + 5 });
   }
 
+  /* ═════════════════════ Les visuels d'étiquettes ═════════════════════
+     Les utilisateurs créent leurs étiquettes et choisissent un visuel ; chaque visuel se tire du numéro du post-it.
+     filetEtiquettes : le petit trait à la main qui sépare la ligne d'étiquettes du contenu (neutre, en haut ou en bas).
+     etiquetteEpinglee : un petit post-it de papier, épinglé, posé en travers du coin d'un post-it (le texte est posé par l'app). */
+  function filetEtiquettes(pen, w, seed, o) {
+    o = o || {}; var r = rng(seed), l = w * (.35 + .4 * r()), x0 = o.aligne === 'droite' ? w - l : (r() < .7 ? 0 : (w - l) * r()), y = 2;
+    pen.s(handLine(x0, y, x0 + l, y + (r() - .5) * 1.2, seed + 1, { amp: .35, bow: .6, over: 1.5 }), .7, .75);
+    var fin = r(), bx = r() < .5 ? x0 : x0 + l;
+    if (fin < .35) pen.dot(bx, y, 1.3); else if (fin < .6) carreau(pen, bx, y, 3); else if (fin < .75) pen.noeud(bx, y, 2, { w: .55 });
+    return { l: l, x0: x0 };
+  }
+  function etiquetteEpinglee(pen, w, h, seed) {
+    var r = rng(seed), j = function (k) { return (r() - .5) * k; };
+    var P = [[j(2), j(2)], [w + j(2), j(2)], [w + j(2), h + j(2)], [j(2), h + j(2)]];
+    pen.reserve(P);
+    pen.trait(P, { style: 'fin', closed: true, sharp: true, seed: seed + 3, epaisseur: 1.1 });
+    /* un coin un peu corné, parfois */
+    if (r() < .35) { var c = 7 + 4 * r(); pen.reserve([[w - c, h], [w, h - c], [w + 1, h + 1]]); pen.trait([[w - c, h], [w - c * .3, h - c * .35], [w, h - c]], { style: 'fin', seed: seed + 5, epaisseur: .9 }); }
+    /* l'épingle : une tête ronde (une petite sphère), ou une punaise, ou un bout de ruban adhésif */
+    var px = w * (.25 + .5 * r()), sorte = r();
+    if (sorte < .45) {
+      pen.ruban([[px, 3], [px + 6 + 3 * r(), 11 + 3 * r()]], [1, .25]);
+      pen.dot(px, 3, 3.4); pen.gomme(function () { pen.dot(px - 1.1, 1.9, 1); });
+    } else if (sorte < .8) {
+      pen.fs(handCircle(px, 4, 4.4, seed + 7, .2, 1.03), 'paper', 1); pen.s(handCircle(px, 4, 2.4, seed + 8, .15, 1.03), .7, 1); pen.dot(px, 4, .9);
+    } else {
+      var a = j(.6), lw = 22, lh = 8, ca = Math.cos(a), sa = Math.sin(a), Q = [[-lw / 2, -lh / 2], [lw / 2, -lh / 2], [lw / 2, lh / 2], [-lw / 2, lh / 2]].map(function (q) { return [px + q[0] * ca - q[1] * sa, 1 + q[0] * sa + q[1] * ca]; });
+      pen.reserve(Q); pen.hachures(Q, { angle: a + 1.2, gap: 2, w: .35, op: .45, seed: seed + 9 }); pen.trait(Q, { style: 'fin', closed: true, seed: seed + 10, epaisseur: .6 });
+    }
+    return this;
+  }
+
   /* ═════════════════════ Le menu d'un livre (images 17, et un peu 10, 15, 16) ═════════════════════
      Un axe vertical, du titre du livre jusqu'aux étiquettes. Un tronçon par chapitre : son dessin posé sur l'axe,
      sa boîte de texte d'un côté puis de l'autre, et autour tout un décor de construction (cadres, cercles en
@@ -3998,6 +4030,6 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
-    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, papillon: papillon, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, sismographe: sismographe, phases: phases, eclipse: eclipse, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, menuPlan: menuPlan, menuDecor: menuDecor, decorTroncon: decorTroncon, cadreBoite: cadreBoite, coteBoite: coteBoite, COTES: COTES, GABARITS: GABARITS, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
+    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, papillon: papillon, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, sismographe: sismographe, phases: phases, eclipse: eclipse, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, filetEtiquettes: filetEtiquettes, etiquetteEpinglee: etiquetteEpinglee, menuPlan: menuPlan, menuDecor: menuDecor, decorTroncon: decorTroncon, cadreBoite: cadreBoite, coteBoite: coteBoite, COTES: COTES, GABARITS: GABARITS, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
