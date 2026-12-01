@@ -2873,6 +2873,11 @@
       return { haut: haut, bas: bas };
     };
     /* l'ombre sous le livre */
+    [-1, 1].forEach(function (s) {
+      var cv = [[cx, cy + S * .235], [cx + s * S * .5, cy + S * .25], [cx + s * S * .505, cy - S * .095], [cx + s * S * .44, cy - S * .1], [cx, cy]];
+      pen.reserve(cv); pen.hachures(cv, { angle: s * .7, gap: 1.7, w: .55, croise: true, seed: o.seed + 200 + s }); boucle(pen, cv, { seed: o.seed + 210 + s, epaisseur: 1.2 });
+    });
+    var dos = chemin(function (t) { return [cx - S * .03 + S * .06 * t, cy + S * .235 + Math.sin(Math.PI * t) * S * .02]; }, 12); pen.ruban(dos, dos.map(function () { return 1.6; }));
     var G = page(-1); page(1);
     trace(pen, [[cx, cy - S * .15], [cx, cy + S * .14]], { seed: o.seed + 4, epaisseur: 1.2 });
     /* une lettrine : un carré d'encre, une volute en réserve */
@@ -2935,6 +2940,8 @@
     pen.reserve(rouleBas.bordPts(30));
     pen.graver(rouleBas, { n: 9, w: 1.1, pas: 1 / 60, seed: o.seed + 6, ton: function (t, u) { return .15 + .75 * sstep((-u + .1) / .9); } });
     pen.bord(rouleBas, { w: function (t, s) { return s < 0 ? 1.3 : .8; } });
+    var bg = [b0[0] - S * .01, b0[1] + R2 * .6], capG = Formes.ellipse(bg[0], bg[1], R2 * .38, R2, 0, 0, 30);
+    pen.reserve(capG); pen.s(curve(capG, true), 1.1, 1); pen.f(curve(Formes.ellipse(bg[0], bg[1], R2 * .16, R2 * .42, 0), true), 1);
     var sp = Formes.spirale(b1[0] + S * .012, b1[1] + R2 * .6, R2 * .1, R2 * .95, 2.2, 0); pen.ruban(sp, sp.map(function (p, i) { return .3 + .6 * i / sp.length; }));
     /* le haut : un bâton tourné, avec ses pommeaux */
     var bt = top + S * .02, Rb = S * .03;
@@ -3191,7 +3198,9 @@
     /* le socle */
     var so = [Q(-S * .015, y1, -S * .015), Q(W + S * .015, y1, -S * .015), Q(W + S * .015, y1 + S * .04, -S * .015), Q(-S * .015, y1 + S * .04, -S * .015)];
     pen.reserve(so); pen.hachures(so, { angle: 0, gap: 1.5, w: .55, seed: o.seed + 90 }); trace(pen, so.concat([so[0]]), { seed: o.seed + 91, epaisseur: 1.2 });
-    [0, 1].forEach(function (i) { var pd = Q(i ? W : 0, y1 + S * .04, -S * .015); pen.f(curve(Formes.ellipse(pd[0], pd[1] + S * .012, S * .018, S * .012, 0), true), 1); });
+    var so2 = [Q(W + S * .015, y1, -S * .015), Q(W + S * .015, y1, D + S * .015), Q(W + S * .015, y1 + S * .04, D + S * .015), Q(W + S * .015, y1 + S * .04, -S * .015)];
+    pen.reserve(so2); pen.hachures(so2, { angle: 1.1, gap: 1.3, w: .55, croise: true, seed: o.seed + 92 }); trace(pen, so2.concat([so2[0]]), { seed: o.seed + 93, epaisseur: 1.2 });
+    [0, 1, 2].forEach(function (i) { var pd = Q(i ? W : 0, y1 + S * .04, i === 2 ? D : -S * .015); pen.f(curve(Formes.ellipse(pd[0], pd[1] + S * .012, S * .018, S * .012, 0), true), 1); });
   }
   function longueVue(pen, o) {
     o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
@@ -3225,8 +3234,10 @@
     pen.reserve(E); pen.s(curve(E, true), 1.4, 1);
     var E2 = Formes.ellipse(obj[0] + 1, obj[1], S * .018, S * .055, ang); pen.hachures(E2, { angle: .6, gap: 1.3, w: .45, seed: o.seed + 40 }); pen.s(curve(E2, true), .6, 1);
     pen.gomme(function () { pen.ruban(Formes.arc(obj[0], obj[1], S * .035, -2.4, -1.6, 8).map(function (p) { return [obj[0] + (p[0] - obj[0]) * .5, p[1]]; }), [1, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1.4, 1]); });
-    var ocu = [piv[0] - .44 * S * c, piv[1] - .44 * S * s - S * .03], Oc = Corps(function (t) { return [ocu[0] - S * .05 * c * t, ocu[1] - S * .05 * s * t]; }, function (t) { return S * (.03 - .008 * t); });
-    pen.reserve(Oc.bordPts(20)); pen.hachures(Oc.bordPts(20), { angle: ang + 1.2, gap: 1.3, w: .5, seed: o.seed + 41 }); pen.bord(Oc, { w: function () { return 1; } });
+    var ocu = [piv[0] - .44 * S * c, piv[1] - .44 * S * s - S * .03], Lo = S * .085, Oc = Corps(function (t) { return [ocu[0] - Lo * c * t, ocu[1] - Lo * s * t]; }, function (t) { return S * (.03 - .012 * t + .006 * Math.exp(-Math.pow((t - .55) / .06, 2))); });
+    pen.reserve(Oc.bordPts(30)); pen.graver(Oc, { n: 6, w: 1.2, pas: 1 / 40, seed: o.seed + 41, ton: function (t, u) { return .15 + .8 * sstep((-u + .1) / .9) - .5 * Math.exp(-Math.pow((u - .42) / .15, 2)); } }); pen.bord(Oc, { w: function (t, sd) { return sd < 0 ? 1.3 : .8; } });
+    var bout = [ocu[0] - Lo * c, ocu[1] - Lo * s], cup = Formes.ellipse(bout[0], bout[1], S * .009, S * .021, ang);
+    pen.reserve(cup); pen.s(curve(cup, true), 1.1, 1); pen.f(curve(Formes.ellipse(bout[0] - 1, bout[1], S * .004, S * .011, ang), true), 1);
     pen.noeud(piv[0], piv[1], S * .016, { forme: 'double', w: 1 });
   }
   function cle(pen, o) {
@@ -3285,46 +3296,6 @@
   }
 
   /* ——— La mer ——— */
-  function vague(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), N1 = noise1(o.seed + 3), mer = .2;
-    var X = function (p) { return [o.x + p[0] * S, o.y + p[1] * S]; };
-    var regul = function (K, n) { var P = crSample(K.map(X), .5), L = [0]; for (var i = 1; i < P.length; i++) L.push(L[i - 1] + dist(P[i - 1], P[i])); var out = [], j = 1; for (var k = 0; k <= n; k++) { var s = L[L.length - 1] * k / n; while (j < L.length - 1 && L[j] < s) j++; var t = (s - L[j - 1]) / ((L[j] - L[j - 1]) || 1); out.push(mixPt(P[j - 1], P[j], t)); } return out; };
-    var M = 160;
-    var Dos = regul([[-.5, mer], [-.32, mer - .05], [-.14, mer - .15], [.0, -.12], [.08, -.25], [.18, -.31], [.27, -.28], [.32, -.19], [.31, -.1], [.27, -.05]], M);
-    var Face = regul([[.48, mer], [.36, mer - .03], [.25, .1], [.18, .01], [.15, -.08], [.17, -.15], [.21, -.18], [.25, -.16], [.27, -.11], [.27, -.05]], M);
-    /* la mer derrière la vague */
-    for (var k = 0; k < 6; k++) { var yy = mer - .1 + k * .02, P0 = chemin(function (t) { return X([-.5 + .4 * t, yy + Math.sin(t * 16 + k) * .004]); }, 30); pen.ruban(P0, P0.map(function (p, i) { return .4 + .4 * Math.abs(Math.sin(i * .4 + k)); })); }
-    pen.reserve(Dos.concat(Face.slice().reverse()));
-    /* les tailles, de la face (v = 0) au dos (v = 1) */
-    var N = 30;
-    for (var i = 1; i < N; i++) {
-      var v = i / N, pts = [], ws = [];
-      for (var j = 0; j <= M; j++) {
-        var t = j / M, p = mixPt(Face[j], Dos[j], v);
-        pts.push([p[0] + N1(i * 2.3 + t * 5) * .6, p[1]]);
-        var ombreFace = Math.exp(-v * 5) * sstep((t - .1) / .4), levre = sstep((t - .72) / .2) * (1 - v * .6), clair = Math.exp(-Math.pow((v - .55) / .18, 2)) * sstep((t - .2) / .3) * (1 - sstep((t - .85) / .1));
-        ws.push(Math.max(0, (.55 + 1.3 * ombreFace + .8 * levre - .5 * clair) * (1 - sstep((t - .96) / .04))));
-      }
-      pen.ruban(pts, ws);
-    }
-    pen.ruban(Dos, Dos.map(function (p, i) { return .8 + .6 * (i / M); })); pen.ruban(Face, Face.map(function (p, i) { return 1.2 + .6 * Math.sin(Math.PI * i / M); }));
-    /* le creux du rouleau, sous la lèvre */
-    var creux = Face.slice(Math.round(M * .5));
-    pen.hachures(creux, { angle: .9, gap: 1.3, w: .55, croise: true, seed: o.seed + 1 });
-    /* l'écume : des griffes sur la crête et la lèvre, de l'embrun au-dessus */
-    for (k = 0; k < 20; k++) {
-      var t2 = .5 + .45 * k / 19, a = Dos[Math.round(t2 * M)], b = Dos[Math.min(M, Math.round(t2 * M) + 2)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l, L = S * (.02 + .025 * r());
-      var g = crSample([a, [a[0] + nx * L * .8 + dx / l * L * .15, a[1] + ny * L * .8 + dy / l * L * .15], [a[0] + nx * L * .6 + dx / l * L * .75, a[1] + ny * L * .6 + dy / l * L * .75], [a[0] + nx * L * .25 + dx / l * L * .6, a[1] + ny * L * .25 + dy / l * L * .6]], .7);
-      pen.ruban(g, g.map(function (pt, q) { return 1.7 * Math.sin(Math.PI * Math.min(1, q / g.length * 1.25)) + .15; }));
-    }
-    var d = []; for (k = 0; k < 240; k++) { var tt = .45 + .5 * r(), pp = Dos[Math.round(tt * M)], an = -Math.PI / 2 + (r() - .3) * 1.6, dd = S * .09 * Math.pow(r(), 1.4); d.push(circleD(pp[0] + Math.cos(an) * dd, pp[1] + Math.sin(an) * dd, .3 + .9 * r() * r())); }
-    /* la dentelle d'écume au pied de la face, et le bouillon sous la lèvre */
-    for (k = 0; k < 40; k++) { var f2 = Face[Math.round(M * (.02 + .3 * r()))], R2 = S * (.006 + .01 * r()); d.push(circleD(f2[0] + (r() - .5) * S * .03, f2[1] - r() * S * .03, .3 + .5 * r())); if (r() < .5) pen.s(curve(Formes.arc(f2[0], f2[1] - r() * S * .02, R2, Math.PI, TAU, 8)), .6, 1); }
-    pen.f(d.join(' '), 1);
-    /* la mer devant */
-    for (k = 0; k < 6; k++) { var y3 = mer + .015 + k * .022, P3 = chemin(function (t) { return X([-.5 + 1 * t, y3 + Math.sin(t * 16 + k * 2) * .005 * (1 + k * .3)]); }, 50); pen.ruban(P3, P3.map(function (p2, q) { return (.45 + .6 * Math.abs(Math.sin(q * .25 + k))) * (1 + k * .12); })); }
-  }
 
   /* ——— Instruments, deuxième main ——— */
   /* une bande annulaire en 3D (deux bords, du papier entre, gravée derrière, graduée devant) */
@@ -3379,13 +3350,6 @@
     /* l'organeau, épais */
     var org = X(0, -.42), Ro = S * .055, Org = Corps(function (t) { var a = t * TAU; return [org[0] + Math.cos(a) * Ro, org[1] + Math.sin(a) * Ro]; }, function () { return S * .014; });
     grave(Org, 4, o.seed + 4, 80);
-    /* le cordage : passe dans l'organeau, fait deux tours autour de la verge, retombe en boucle */
-    var C = [];
-    for (var i = 0; i <= 50; i++) { var t = i / 50, a = Math.PI + t * Math.PI; C.push([org[0] + Math.cos(a) * Ro * .95, org[1] + Math.sin(a) * Ro * .95, Math.sin(a) > 0 ? 1 : -1]); }
-    for (i = 0; i <= 160; i++) { var u = i / 160, y = o.y + (-.34 + .4 * u) * S, ang = u * 2.5 * TAU; C.push([cx + Math.cos(ang) * S * .055, y, Math.sin(ang)]); }
-    var fin = C[C.length - 1];
-    for (i = 1; i <= 50; i++) { var v = i / 50; C.push([fin[0] + Math.sin(v * 2.6) * S * .16, fin[1] + v * S * .1 + Math.sin(v * 3.2) * S * .06, 1]); }
-    corde(pen, C, S * .032, o.seed + 20);
   }
   function nautile(pen, o) {
     o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
@@ -3434,7 +3398,20 @@
       for (k = 0; k < n; k++) { var da = (k - (n - 1) / 2) * (haut ? .55 : .7) + (r() - .5) * .35; membre(q, ang + da + (haut ? 0 : (ang > Math.PI / 2 ? .15 : -.15)), L * (.66 + .14 * r()), rad * .62, prof - 1, haut); }
     };
     /* les racines, sous la terre, puis la terre elle-même */
-    [[Math.PI / 2 - .9, .17], [Math.PI / 2 - .3, .2], [Math.PI / 2 + .35, .19], [Math.PI / 2 + .95, .17]].forEach(function (a) { membre([o.x, sol], a[0], S * a[1] * .55, S * .022, 4, false); });
+    /* les racines : une maîtresse qui plonge, des latérales qui s'étalent en serpentant, des radicelles, du chevelu au bout */
+    var racine = function (p, a, L, w, prof, sd) {
+      var rr = rng(sd), pts = [p], an = a, n = 26;
+      for (var k = 0; k < n; k++) { an += (rr() - .5) * .34 + (Math.PI / 2 - an) * .014; var q = pts[pts.length - 1]; pts.push([q[0] + Math.cos(an) * L / n, q[1] + Math.sin(an) * L / n]); }
+      var larg = function (i) { return w * Math.pow(1 - i / n, 1.4) + .3; };
+      if (w > S * .012) {
+        var C = Corps(function (t) { var f = t * n, i = Math.min(n - 1, Math.floor(f)); return mixPt(pts[i], pts[i + 1], f - i); }, function (t) { return larg(t * n) / 2; });
+        pen.reserve(C.bordPts(40)); pen.graver(C, { n: 4, w: 1, pas: 1 / 50, tremble: .5, seed: sd, ton: function (t, u) { return .35 + .55 * sstep((u + .1) / .9); } }); pen.bord(C, { n: 50, w: function (t, s2) { return (s2 > 0 ? 1 : .6) * (1 - .6 * t); } });
+      } else pen.ruban(pts, pts.map(function (q, i) { return larg(i); }));
+      if (prof > 0) { var nb = 2 + Math.floor(rr() * 3); for (var j = 0; j < nb; j++) { var i = 4 + Math.floor(rr() * (n - 10)), side = rr() < .5 ? -1 : 1; racine(pts[i], Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]) + side * (.5 + .6 * rr()), L * (.3 + .25 * rr()), larg(i) * .55, prof - 1, sd + 31 * (j + 1)); } }
+      else { var tip = pts[n]; for (var h = 0; h < 5; h++) { var b = an + (rr() - .5) * 2, l = L * (.08 + .1 * rr()); pen.ruban([tip, [tip[0] + Math.cos(b) * l, tip[1] + Math.sin(b) * l]], [.35, .08]); } }
+    };
+    racine([o.x, sol + S * .01], Math.PI / 2, S * .22, S * .04, 2, o.seed + 500);
+    [[-1.3, .44], [1.28, .46], [-1.0, .38], [1.02, .4], [-.55, .34], [.6, .32]].forEach(function (a, i) { racine([o.x + (a[0] < 0 ? -1 : 1) * S * .025, sol + S * .008], Math.PI / 2 + a[0], S * a[1], S * (.032 - .002 * i), 2, o.seed + 600 + i * 7); });
     pen.pointilles([[o.x - S * .48, sol + 2], [o.x + S * .48, sol + 2], [o.x + S * .48, sol + S * .34], [o.x - S * .48, sol + S * .34]], { gap: 3.4, r: [.2, .5], densite: .28, seed: o.seed + 4 });
     for (var k = 0; k < 9; k++) { var px = o.x + (r() - .5) * S * .9, py = sol + S * (.05 + .25 * r()); pen.s(curve(Formes.ellipse(px, py, S * (.008 + .01 * r()), S * (.005 + .006 * r()), r()), true), .6, .9); }
     trace(pen, [[o.x - S * .48, sol], [o.x + S * .48, sol]], { seed: o.seed + 3, epaisseur: 1.3 });
@@ -3532,12 +3509,6 @@
     murs.forEach(function (m, k) { trace(pen, [P(m[0], m[2]), P(m[1], m[2])], { seed: o.seed + 500 + k, epaisseur: 2.4, over: .4 }); });
     pen.noeud(o.x, o.y, R0 * .35, { forme: 'double', w: .8 });
   }
-  function noeudMarin(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, R = S * .125, w = S * .075, P = [];
-    for (var i = 0; i <= 600; i++) { var t = i / 600 * TAU; P.push([o.x + R * (Math.sin(t) + 2 * Math.sin(2 * t)), o.y + R * (Math.cos(t) - 2 * Math.cos(2 * t)) - R * .25, -Math.sin(3 * t)]); }
-    corde(pen, P, w, o.seed);
-  }
 
   /* ——— Esthétique scientifique (d'après l'image 3) ——— */
   function lorenz(pen, o) {
@@ -3624,26 +3595,6 @@
   /* une corde de marin à trois torons, épaisse : le long d'un tracé [x, y, z], dessinée au peintre (le fond d'abord),
      morceau par morceau, chaque toron en biais avec son ombre */
 
-  function corde(pen, P, w, sd, o) {
-    o = o || {}; var pas = w * .5, L = [0];
-    for (var i = 1; i < P.length; i++) L.push(L[i - 1] + dist(P[i - 1], P[i]));
-    var tot = L[L.length - 1], n = Math.max(1, Math.floor(tot / pas)), morceaux = [];
-    var at = function (s) { var k = 1; while (k < L.length - 1 && L[k] < s) k++; var t = (s - L[k - 1]) / ((L[k] - L[k - 1]) || 1); return [P[k - 1][0] + (P[k][0] - P[k - 1][0]) * t, P[k - 1][1] + (P[k][1] - P[k - 1][1]) * t, (P[k - 1][2] || 0) + ((P[k][2] || 0) - (P[k - 1][2] || 0)) * t]; };
-    var nrm = function (s) { var a = at(Math.max(0, s - .8)), b = at(Math.min(tot, s + .8)), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l, dx / l, dy / l]; };
-    for (var k = 0; k < n; k++) morceaux.push(k);
-    if (!o.ordre) morceaux.sort(function (a, b) { return at((a + .5) * tot / n)[2] - at((b + .5) * tot / n)[2]; });
-    morceaux.forEach(function (k) {
-      var s0 = k * tot / n, s1 = (k + 1) * tot / n, G = [], D = [];
-      for (var j = 0; j <= 6; j++) { var s = s0 + (s1 - s0) * j / 6 + (j === 6 ? .4 : 0) - (j === 0 ? .4 : 0), p = at(Math.max(0, Math.min(tot, s))), m = nrm(s), bz = 1 + .07 * Math.sin(Math.PI * j / 6); G.push([p[0] + m[0] * w / 2 * bz, p[1] + m[1] * w / 2 * bz]); D.push([p[0] - m[0] * w / 2 * bz, p[1] - m[1] * w / 2 * bz]); }
-      pen.reserve(G.concat(D.slice().reverse()));
-      /* le toron : une frontière en biais, bombée, et trois hachures d'ombre juste derrière */
-      var c = at(s0), m0 = nrm(s0), t = [m0[2], m0[3]], sens = 1;
-      var bord = function (dec, ep) { var a = [c[0] + m0[0] * w * .5 - t[0] * w * (.35 - dec), c[1] + m0[1] * w * .5 - t[1] * w * (.35 - dec)], b = [c[0] - m0[0] * w * .5 + t[0] * w * (.35 + dec), c[1] - m0[1] * w * .5 + t[1] * w * (.35 + dec)], mid = [(a[0] + b[0]) / 2 + t[0] * w * .12, (a[1] + b[1]) / 2 + t[1] * w * .12]; return crSample([a, mid, b], .8); };
-      var B0 = bord(0); pen.ruban(B0, B0.map(function (p, i) { return (.6 + 1.1 * Math.sin(Math.PI * i / (B0.length - 1))) * (w / 10); }));
-      for (var h = 1; h <= 3; h++) { var Bh = bord(h * .075); pen.ruban(Bh, Bh.map(function (p, i) { var u = i / (Bh.length - 1); return (.1 + .6 * Math.sin(Math.PI * u)) * (w / 14) * (u > .4 ? 1 : .2) * (1 - h * .2); })); }
-      pen.ruban(G, G.map(function () { return w / 12; })); pen.ruban(D, D.map(function () { return w / 7; }));
-    });
-  }
 
 
 
@@ -3691,24 +3642,6 @@
     var m = mixPt(a, b, .5); pen.ruban([[m[0] - dx / l * 4 + nx * 1.4, m[1] - dy / l * 4 + ny * 1.4], [m[0] + dx / l * 4 + nx * 1.4, m[1] + dy / l * 4 + ny * 1.4]], [.9, .9]);
   }
 
-  function spectre(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), x0 = o.x - S * .44, x1 = o.x + S * .44, y0 = o.y + S * .06, y1 = o.y + S * .2;
-    /* le prisme et la lumière qui s'y ouvre */
-    var pr = [[o.x - S * .12, o.y - S * .1], [o.x - S * .02, o.y - S * .34], [o.x + S * .08, o.y - S * .1]];
-    pen.reserve(pr); pen.hachures(pr, { angle: .2, gap: 2.4, w: .45, op: .7, seed: o.seed + 1 }); trace(pen, pr.concat([pr[0]]), { seed: o.seed + 2, epaisseur: 1.3 });
-    pen.ruban([[o.x - S * .46, o.y - S * .3], [o.x - S * .07, o.y - S * .21]], [1.6, 1.6]);
-    for (var k = 0; k < 14; k++) { var f = k / 13, a = [o.x + S * .03, o.y - S * .2 + f * S * .03], b = [x0 + (x1 - x0) * (.12 + .76 * f), y0]; regle(pen, a[0], a[1], b[0], b[1], o.seed + 10 + k, .4, .55 + .3 * (k % 2)); }
-    /* la bande : le gris par la densité des tailles, les raies sombres par-dessus */
-    var B = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-    for (k = 0; k <= 220; k++) { var t = k / 220, x = x0 + (x1 - x0) * t, ton = .25 + .65 * Math.pow(Math.abs(t - .5) * 2, 1.6); pen.ruban([[x, y0], [x, y1]], [ton * 1.6, ton * 1.6], { op: .9 }); }
-    [[.12, 2.2], [.19, 1], [.27, 3.2], [.33, .8], [.45, 1.6], [.47, 1.2], [.58, 2.6], [.66, .9], [.73, 1.8], [.86, 2.4]].forEach(function (l) { var x = x0 + (x1 - x0) * l[0]; pen.ruban([[x, y0 - 3], [x, y1 + 3]], [l[1] * 1.4, l[1] * 1.4]); });
-    trace(pen, B.concat([B[0]]), { seed: o.seed + 3, epaisseur: 1.1 });
-    /* l'échelle graduée */
-    regle(pen, x0, y1 + S * .05, x1, y1 + S * .05, o.seed + 4, .6);
-    for (k = 0; k <= 40; k++) { var xx = x0 + (x1 - x0) * k / 40; regle(pen, xx, y1 + S * .05, xx, y1 + S * .05 + (k % 10 ? 3 : k % 5 ? 5 : 8), o.seed + 50 + k, .5); }
-    coteMesure(pen, [x0 + (x1 - x0) * .27, y1 + S * .12], [x0 + (x1 - x0) * .58, y1 + S * .12], o.seed + 99);
-  }
 
   function sismographe(pen, o) {
     o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
@@ -3730,25 +3663,6 @@
     for (k = 0; k <= 12; k++) { var xt = x0 + (x1 - x0) * k / 12; regle(pen, xt, y1, xt, y1 + (k % 4 ? 4 : 8), o.seed + 40 + k, .5); }
   }
 
-  function neurones(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), dt = [];
-    var dendrite = function (p, a, L, prof) { if (prof <= 0) return; var pts = [p], an = a; for (var k = 0; k < 8; k++) { an += (r() - .5) * .5; var q = pts[pts.length - 1]; pts.push([q[0] + Math.cos(an) * L / 8, q[1] + Math.sin(an) * L / 8]); } pen.ruban(pts, pts.map(function (q, i) { return (prof * .35 + .2) * (1 - .5 * i / 8); })); if (r() < .7) dt.push(pts[8]); for (var j = 0; j < 2; j++) dendrite(pts[8], an + (j - .5) * (.6 + .4 * r()), L * .7, prof - 1); };
-    var corps = [[-.22, -.18], [.24, -.1], [-.05, .24]];
-    corps.forEach(function (c, i) {
-      var p = [o.x + c[0] * S, o.y + c[1] * S];
-      for (var k = 0; k < 5; k++) dendrite(p, k / 5 * TAU + r(), S * .1, 3);
-      /* l'axone vers le suivant, avec sa myéline en perles */
-      var q = corps[(i + 1) % 3], Q = [o.x + q[0] * S, o.y + q[1] * S], A = [p, [p[0] + (Q[0] - p[0]) * .4 + (r() - .5) * S * .15, p[1] + (Q[1] - p[1]) * .4 + (r() - .5) * S * .15], mixPt(p, Q, .85)];
-      var ax = crSample(A, 1.5); pen.ruban(ax, ax.map(function () { return .7; }));
-      for (k = 4; k < ax.length - 4; k += 7) { var a = ax[k], b = ax[Math.min(ax.length - 1, k + 4)]; pen.ruban([a, b], [2.6, 2.6]); }
-      var tf = ax[ax.length - 1]; for (k = 0; k < 4; k++) { var an = r() * TAU; pen.ruban([tf, [tf[0] + Math.cos(an) * 6, tf[1] + Math.sin(an) * 6]], [.6, .3]); pen.dot(tf[0] + Math.cos(an) * 6, tf[1] + Math.sin(an) * 6, 1.4); }
-      pen.reserve(Formes.cercle(p[0], p[1], S * .035));
-      pen.pointilles(Formes.cercle(p[0], p[1], S * .035), { gap: 1.2, r: [.25, .5], densite: .8, fondu: { de: [p[0] + S * .03, p[1] + S * .03], a: [p[0] - S * .03, p[1] - S * .03] }, seed: o.seed + i });
-      pen.s(curve(Formes.cercle(p[0], p[1], S * .035), true), .9, 1); pen.dot(p[0] - S * .006, p[1] - S * .006, S * .009);
-    });
-    var d = []; dt.forEach(function (p) { d.push(circleD(p[0], p[1], .8 + r())); }); pen.f(d.join(' '), 1);
-  }
 
   function carteCiel(pen, o) {
     o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
@@ -3798,48 +3712,7 @@
     mire(pen, o.x, o.y, 6, o.seed + 3);
   }
 
-  function coupeGeologique(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), x0 = o.x - S * .4, x1 = o.x + S * .4, faille = o.x + S * .08, N1 = noise1(o.seed);
-    var couche = function (k, x, rejet) { return o.y - S * .3 + k * S * .11 + Math.sin((x - x0) / S * 4 + .5) * S * .05 + (x > faille ? rejet : 0); };
-    var motifs = ['points', 'traits', 'briques', 'ondes', 'croix', 'plein'];
-    for (var k = 0; k < 6; k++) {
-      var haut = chemin(function (t) { var x = x0 + (x1 - x0) * t; return [x, couche(k, x, S * .06)]; }, 60), bas = chemin(function (t) { var x = x0 + (x1 - x0) * t; return [x, couche(k + 1, x, S * .06)]; }, 60);
-      var poly = haut.concat(bas.reverse()), m = motifs[k];
-      if (m === 'points') pen.pointilles(poly, { gap: 2.6, r: [.3, .6], densite: .7, seed: o.seed + k });
-      else if (m === 'traits') pen.hachures(poly, { angle: 0, gap: 3, w: .5, seed: o.seed + k, marge: 2 });
-      else if (m === 'briques') { pen.hachures(poly, { angle: 0, gap: 4, w: .5, seed: o.seed + k }); pen.hachures(poly, { angle: Math.PI / 2, gap: 7, w: .45, op: .7, seed: o.seed + k + 50 }); }
-      else if (m === 'ondes') pen.hachures(poly, { angle: .3, gap: 2.4, w: .45, seed: o.seed + k, amp: 1.2, bow: 2 });
-      else if (m === 'croix') pen.hachures(poly, { angle: .8, gap: 3.2, w: .45, croise: true, seed: o.seed + k });
-      else pen.hachures(poly, { angle: -.6, gap: 1.4, w: .6, croise: true, seed: o.seed + k });
-      pen.s(polyD(haut), .9, 1);
-    }
-    pen.s(polyD(chemin(function (t) { var x = x0 + (x1 - x0) * t; return [x, couche(6, x, S * .06)]; }, 60)), .9, 1);
-    pen.reserve([[faille - 2, o.y - S * .45], [faille + 2, o.y - S * .45], [faille + 2 - S * .05, o.y + S * .45], [faille - 2 - S * .05, o.y + S * .45]]);
-    trace(pen, [[faille, o.y - S * .42], [faille - S * .05, o.y + S * .44]], { seed: o.seed + 70, epaisseur: 1.5 });
-    trace(pen, [[x0, o.y - S * .42], [x1, o.y - S * .42]], { seed: o.seed + 71, epaisseur: 1.2 });
-    /* le forage et les cotes sur le côté */
-    regle(pen, o.x - S * .2, o.y - S * .46, o.x - S * .2, o.y + S * .4, o.seed + 72, .6, 1, '2 2'); carreau(pen, o.x - S * .2, o.y + S * .4, 4);
-    for (k = 0; k < 6; k++) coteMesure(pen, [x1 + S * .04, couche(k, x1, S * .06)], [x1 + S * .04, couche(k + 1, x1, S * .06)], o.seed + 80 + k * 3);
-  }
 
-  function epure(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, R = S * .3, cx = o.x, cy = o.y + S * .02, P = [];
-    pen.cercle(cx, cy, R, { style: 'fin', seed: o.seed, epaisseur: 1.1 });
-    for (var k = 0; k < 5; k++) { var a = -Math.PI / 2 + k / 5 * TAU; P.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); }
-    trace(pen, P.concat([P[0]]), { seed: o.seed + 1, epaisseur: 1.1 });
-    trace(pen, [P[0], P[2], P[4], P[1], P[3], P[0]], { seed: o.seed + 2, passes: [[.5, .8]] });
-    /* les arcs de compas de la construction */
-    P.forEach(function (p, i) { var q = P[(i + 1) % 5], l = dist(p, q), a = Math.atan2(q[1] - p[1], q[0] - p[0]); pen.s(curve(Formes.arc(p[0], p[1], l, a - .25, a + .25, 12)), .4, .7); pen.noeud(p[0], p[1], 2.2, { w: .6 }); });
-    regle(pen, cx - R * 1.4, cy, cx + R * 1.4, cy, o.seed + 3, .4, .7, '4 2 1 2'); regle(pen, cx, cy - R * 1.4, cx, cy + R * 1.4, o.seed + 4, .4, .7, '4 2 1 2');
-    /* un angle mesuré, et deux cotes */
-    var a0 = -Math.PI / 2, a1 = -Math.PI / 2 + TAU / 5, arc = Formes.arc(cx, cy, R * .3, a0, a1, 20); pen.s(curve(arc), .7, 1); regle(pen, cx, cy, P[1][0], P[1][1], o.seed + 5, .45, .8);
-    for (k = 1; k < 4; k++) { var aa = a0 + (a1 - a0) * k / 4; regle(pen, cx + Math.cos(aa) * R * .28, cy + Math.sin(aa) * R * .28, cx + Math.cos(aa) * R * .32, cy + Math.sin(aa) * R * .32, o.seed + 6 + k, .5); }
-    coteMesure(pen, [P[2][0], P[2][1] + S * .09], [P[3][0], P[3][1] + S * .09], o.seed + 20);
-    coteMesure(pen, [cx - R - S * .06, cy - R], [cx - R - S * .06, cy + R], o.seed + 30);
-    mire(pen, cx, cy, 5, o.seed + 40);
-  }
 
   /* ——— Deux animaux de plus ——— */
 
@@ -3866,8 +3739,11 @@
     /* le corps velu, les antennes plumeuses */
     var C = Corps(function (t) { return [cx, cy - S * .09 + S * .27 * t]; }, profil([[0, S * .02], [.12, S * .028], [.3, S * .03], [.5, S * .026], [.8, S * .02], [1, S * .006]]));
     pen.reserve(C.bordPts(40));
-    for (var k = 0; k < 140; k++) { var t = r(), u = (r() - .5) * 2, p = C.P(t, u), a = Math.PI / 2 + u * .8 + (r() - .5) * .5; pen.ruban([p, [p[0] + Math.cos(a) * 2.2, p[1] + Math.sin(a) * 2.2]], [.5, .1]); }
-    for (k = 1; k < 6; k++) { var a2 = C.P(.3 + k * .12, -1), b2 = C.P(.3 + k * .12, 1); pen.ruban([a2, mixPt(a2, b2, .5), b2], [.3, .8, .3]); }
+    pen.graver(C, { n: 9, w: 1.4, pas: 1 / 50, tremble: .3, seed: o.seed + 13, ton: function (t, u) { return .5 + .45 * Math.pow(Math.abs(u), 1.2); } });
+    for (var k = 0; k < 160; k++) { var t = r(), sd2 = r() < .5 ? -1 : 1, p = C.P(t, sd2 * (.7 + .3 * r())), a = (sd2 > 0 ? 0 : Math.PI) + (r() - .5) * 1.1 + (t - .5) * .6 * sd2, l = S * (.008 + .01 * r()) * (1 - .5 * t); pen.ruban([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l]], [.6, .1]); }
+    pen.gomme(function () { for (var k2 = 1; k2 < 6; k2++) { var a2 = C.P(.38 + k2 * .11, -.85), b2 = C.P(.38 + k2 * .11, .85); pen.ruban([a2, mixPt(a2, b2, .5), b2], [.2, .9, .2]); } });
+    var tt = [cx, cy - S * .105]; pen.reserve(Formes.cercle(tt[0], tt[1], S * .022)); sphere(pen, tt[0], tt[1], S * .022, { n: 6, w: 1.1, seed: o.seed + 14, ombre: 1.3 });
+    [-1, 1].forEach(function (s) { pen.dot(tt[0] + s * S * .014, tt[1] - S * .004, S * .008); });
     [-1, 1].forEach(function (s) { var A = Formes.bezier([cx + s * 2, cy - S * .09], [cx + s * S * .05, cy - S * .17], [cx + s * S * .1, cy - S * .2], [cx + s * S * .14, cy - S * .2], 16); pen.ruban(A, A.map(function () { return .8; })); A.forEach(function (p, i) { if (i < 2 || i % 1) return; var l = S * .012 * Math.sin(Math.PI * i / 16); pen.ruban([p, [p[0] + s * l * .3, p[1] - l]], [.4, .1]); pen.ruban([p, [p[0] + s * l, p[1] - l * .2]], [.4, .1]); }); });
     /* l'épingle, et l'étiquette */
     var ep = [cx, cy - S * .02]; pen.ruban([[ep[0] + S * .025, ep[1] - S * .05], [ep[0] - S * .02, ep[1] + S * .05]], [.9, .9]); pen.reserve(Formes.cercle(ep[0] + S * .028, ep[1] - S * .056, S * .018)); sphere(pen, ep[0] + S * .028, ep[1] - S * .056, S * .018, { n: 5, w: .9, seed: o.seed + 9 });
@@ -3876,123 +3752,12 @@
     ecritureFine(pen, function (f, t) { return [et[0][0] + 7 + (S * .26 - 14) * t, et[0][1] + 6 + (S * .09 - 12) * f]; }, 2, o.seed + 12);
   }
 
-  function manta(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), rot = -.18, c = Math.cos(rot), s = Math.sin(rot);
-    var T = function (u, v) { return [o.x + (u * c - v * s) * S, o.y + (u * s + v * c) * S]; };
-    /* le corps : un losange aux ailes en faux, vu de dessus, gravé d'un bout d'aile à l'autre */
-    var avant = profil([[0, .07], [.12, .0], [.28, -.08], [.42, -.14], [.5, -.15], [.58, -.14], [.72, -.08], [.88, .0], [1, .07]]), arriere = profil([[0, .07], [.1, .055], [.22, .06], [.34, .09], [.44, .14], [.5, .15], [.56, .14], [.66, .09], [.78, .06], [.9, .055], [1, .07]]);
-    var bout = function (t) { return 0; };
-    var C = { haut: function () { return 1; }, bas: function () { return 1; }, P: function (t, u) { var x = -.48 + .96 * t, ya = avant(t) - bout(t), yb = arriere(t) - bout(t) * 1.4; return T(x, ya + (yb - ya) * (1 - u) / 2); } };
-    var contour = chemin(function (t) { return C.P(t, 1); }, 80).concat(chemin(function (t) { return C.P(1 - t, -1); }, 80));
-    /* la queue, derrière */
-    var Q = chemin(function (t) { return T(Math.sin(t * 3) * .03, .13 + .3 * t); }, 30); pen.ruban(Q, Q.map(function (p, i) { return 2.2 * (1 - i / 30) + .2; }));
-    pen.reserve(contour);
-    pen.graver(C, { n: 26, w: 1.4, pas: 1 / 140, tremble: .3, seed: o.seed + 1, ton: function (t, u) { var epaule = Math.exp(-Math.pow((Math.abs(t - .5) - .12) / .06, 2) - Math.pow((u - .3) / .25, 2)); return Math.min(1, .55 + .35 * Math.pow(Math.abs(2 * t - 1), 2) + .2 * sstep(-u) - .55 * epaule); } });
-    pen.ruban(contour, contour.map(function (p, i) { return i < 81 ? .9 : 1.4; }));
-    /* les lobes céphaliques, la bouche, les yeux */
-    [-1, 1].forEach(function (k) { var L = [T(k * .045, -.145), T(k * .07, -.19), T(k * .05, -.225), T(k * .028, -.17)]; pen.reserve(L); pen.hachures(L, { angle: 1.2, gap: 1.3, w: .5, seed: o.seed + 5 + k }); trace(pen, L.concat([L[0]]), { seed: o.seed + 7 + k, epaisseur: 1.1 }); var e = T(k * .06, -.13); pen.gomme(function () { pen.dot(e[0], e[1], S * .006); }); });
-    pen.gomme(function () { pen.ruban([T(-.035, -.14), T(0, -.135), T(.035, -.14)], [.6, 1.2, .6]); });
-    /* les reflets d'eau : quelques bulles au-dessus */
-    for (var k = 0; k < 10; k++) { var b = T(-.3 + r() * .6, -.4 + r() * .15); pen.s(handCircle(b[0], b[1], S * (.004 + .008 * r()), o.seed + 30 + k, .1, 1.03), .5, .8); }
-  }
 
   /* ——— Objets ——— */
 
-  function plumeEncrier(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), cx = o.x - S * .1, base = o.y + S * .36;
-    /* l'encrier : un pot trapu, son col, l'encre au bord */
-    var E = Corps(function (t) { return [cx, base - S * .22 * (1 - t)]; }, profil([[0, S * .07], [.15, S * .075], [.35, S * .14], [.75, S * .15], [.92, S * .135], [1, S * .12]]));
-    pen.reserve(E.bordPts(60));
-    pen.graver(E, { n: 18, w: 1.3, pas: 1 / 50, seed: o.seed + 1, ton: function (t, u) { return .2 + .7 * sstep((u + .05) / .9) - .4 * Math.exp(-Math.pow((u + .5) / .15, 2)); } });
-    pen.bord(E, { w: function (t, s) { return s > 0 ? 1.4 : .8; } });
-    var col = Formes.ellipse(cx, base - S * .22, S * .07, S * .02, 0, 0, 40); pen.reserve(col); pen.f(curve(Formes.ellipse(cx, base - S * .218, S * .055, S * .013, 0), true), 1); pen.s(curve(col, true), 1.2, 1);
-    pen.ruban([[cx - S * .2, base], [cx + S * .2, base]], [.8, .8]);
-    /* la plume d'oie : un tuyau, puis les barbes de chaque côté */
-    var t0 = [cx + S * .005, base - S * .24], t1 = [o.x + S * .38, o.y - S * .42], dx = t1[0] - t0[0], dy = t1[1] - t0[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-    var rachis = chemin(function (t) { return [t0[0] + dx * t + nx * Math.sin(Math.PI * t) * L * .06, t0[1] + dy * t + ny * Math.sin(Math.PI * t) * L * .06]; }, 60);
-    [-1, 1].forEach(function (s) {
-      for (var k = 0; k < 70; k++) {
-        var t = .22 + .76 * k / 70, p = rachis[Math.round(t * 60)], larg = L * (s > 0 ? .11 : .08) * Math.sin(Math.PI * Math.min(1, (t - .2) / .8)) * (1 - .3 * t), a = Math.atan2(uy, ux) + s * (1.1 - .5 * t) + (r() < .06 ? s * .25 : 0);
-        var q = [p[0] + Math.cos(a) * larg, p[1] + Math.sin(a) * larg], m = mixPt(p, q, .5);
-        pen.ruban(crSample([p, [m[0] - ux * larg * .12, m[1] - uy * larg * .12], q], 1), crSample([p, m, q], 1).map(function (pp, i, A) { return .55 * (1 - i / A.length) + .12; }));
-      }
-    });
-    pen.ruban(rachis, rachis.map(function (p, i) { return 1.8 * (1 - i / 60) + .3; }));
-    var bec = [t0[0] - ux * S * .05, t0[1] - uy * S * .05]; pen.ruban([bec, t0], [.4, 1.6]);
-  }
 
-  function bougie(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), cx = o.x, base = o.y + S * .3, top = o.y - S * .1, R = S * .06;
-    /* le bougeoir : une coupelle et son anneau */
-    var cp = Formes.ellipse(cx, base + S * .02, S * .24, S * .06, 0, 0, 60); pen.reserve(cp); pen.hachures(cp, { angle: .1, gap: 2, w: .5, seed: o.seed + 1 }); pen.s(curve(cp, true), 1.3, 1);
-    pen.s(curve(Formes.ellipse(cx, base + S * .02, S * .17, S * .04, 0), true), .6, .9);
-    pen.ruban(chemin(function (t) { var a = -Math.PI / 2 + t * TAU; return [cx + S * .3 + Math.cos(a) * S * .05, base + S * .02 + Math.sin(a) * S * .035]; }, 30), chemin(function () { return 0; }, 30).map(function () { return S * .012; }));
-    /* la bougie, cylindre gravé, cratère fondu au sommet */
-    var C = Corps(function (t) { return [cx, top + (base - top) * t]; }, function () { return R; });
-    pen.reserve(C.bordPts(30)); pen.graver(C, { n: 10, w: 1.2, pas: 1 / 40, seed: o.seed + 2, ton: function (t, u) { return .1 + .7 * sstep((u + .1) / .9); } }); pen.bord(C, { w: function (t, s) { return s > 0 ? 1.3 : .8; } });
-    var cr = Formes.ellipse(cx, top, R, R * .3, 0, 0, 30); pen.reserve(cr); pen.s(curve(cr, true), 1, 1); pen.s(curve(Formes.ellipse(cx, top + 1, R * .7, R * .18, 0), true), .5, .8);
-    /* les coulures de cire, en relief (contour, pas d'encre pleine) */
-    [[-.8, .35], [-.3, .55], [.45, .3], [.85, .7]].forEach(function (c, k) {
-      var x = cx + c[0] * R, L = (base - top) * c[1], w = R * (.18 + .1 * r()), pts = chemin(function (t) { return [x + Math.sin(t * 4 + k) * 1.2, top + R * .25 + L * t]; }, 16);
-      var G = pts.map(function (p, i) { return [p[0] - w * (1 - .3 * i / 16), p[1]]; }), D = pts.map(function (p, i) { return [p[0] + w * (1 - .3 * i / 16), p[1]]; });
-      var goutte = Formes.cercle(pts[16][0], pts[16][1], w * 1.1, 0);
-      pen.reserve(G.concat(D.slice().reverse())); pen.reserve(goutte);
-      pen.ruban(G, G.map(function () { return .7; })); pen.ruban(D, D.map(function () { return 1.1; })); pen.s(curve(Formes.arc(pts[16][0], pts[16][1], w * 1.1, -.2, Math.PI + .2, 12)), 1, 1);
-    });
-    /* la mèche, la flamme et sa lueur */
-    pen.ruban([[cx, top], [cx + 1, top - S * .03]], [1.4, 1]);
-    var f0 = [cx + 1, top - S * .05], fl = [[f0[0], f0[1] - S * .1], [f0[0] + S * .03, f0[1] - S * .02], [f0[0], f0[1] + S * .025], [f0[0] - S * .03, f0[1] - S * .02]];
-    pen.s(curve(fl, true), 1.2, 1); pen.f(curve(Formes.ellipse(f0[0], f0[1] + S * .002, S * .008, S * .02, 0), true), 1);
-    for (var k = 0; k < 36; k++) { var a = k / 36 * TAU, l0 = S * .08, l1 = S * (.12 + .05 * r()); pen.ruban([[f0[0] + Math.cos(a) * l0, f0[1] - S * .03 + Math.sin(a) * l0], [f0[0] + Math.cos(a) * l1, f0[1] - S * .03 + Math.sin(a) * l1]], [.5, .05]); }
-  }
 
-  function miroirAncien(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, cx = o.x, cy = o.y + S * .02, a = S * .26, b = S * .36, ep = S * .045, r = rng(o.seed);
-    /* le cadre : une bande ovale gravée, un rang de perles, des volutes en crête */
-    var ext = Formes.ellipse(cx, cy, a + ep, b + ep, 0, 0, 100), int2 = Formes.ellipse(cx, cy, a, b, 0, 0, 100);
-    var cadre = { haut: function () { return 1; }, bas: function () { return 1; }, P: function (t, u) { var an = t * TAU; return mixPt([cx + Math.cos(an) * (a + ep), cy + Math.sin(an) * (b + ep)], [cx + Math.cos(an) * a, cy + Math.sin(an) * b], (u + 1) / 2); } };
-    pen.reserve(ext);
-    pen.graver(cadre, { n: 8, w: 1.4, pas: 1 / 200, seed: o.seed + 1, ton: function (t, u) { var an = t * TAU; return .25 + .6 * sstep((Math.cos(an - .8) + .3) / 1.3) * (u > 0 ? 1 : .6); } });
-    pen.s(curve(ext, true), 1.4, 1); pen.s(curve(int2, true), 1.1, 1);
-    for (var k = 0; k < 64; k++) { var an = k / 64 * TAU; pen.noeud(cx + Math.cos(an) * (a + ep * 1.25), cy + Math.sin(an) * (b + ep * 1.25), S * .006, { forme: 'creux', w: .5 }); }
-    /* la glace : sombre, des reflets en biais */
-    pen.hachures(int2, { angle: .9, gap: 2.2, w: .5, op: .85, seed: o.seed + 2 });
-    pen.gomme(function () { [[-.5, -.6, .5], [-.3, -.75, .35], [.25, .3, .25]].forEach(function (l) { pen.ruban([[cx + l[0] * a, cy + l[1] * b], [cx + (l[0] + l[2]) * a, cy + (l[1] + l[2] * 1.6) * b]], [.5, 3, .5]); }); });
-    /* la crête : deux volutes et un coquillage */
-    [-1, 1].forEach(function (s) { var sp = Formes.spirale(cx + s * S * .1, cy - b - ep - S * .03, S * .005, S * .045, 1.5, s > 0 ? Math.PI : 0); pen.ruban(sp, sp.map(function (p, i) { return .4 + 1.4 * i / sp.length; })); });
-    var co = [cx, cy - b - ep - S * .04]; for (k = 0; k < 9; k++) { var aa = Math.PI + k / 8 * Math.PI; pen.ruban([[co[0], co[1] + S * .02], [co[0] + Math.cos(aa) * S * .06, co[1] + S * .02 + Math.sin(aa) * S * .06]], [1, .3]); }
-    pen.s(curve(Formes.arc(co[0], co[1] + S * .02, S * .06, Math.PI, TAU, 20)), 1.1, 1);
-    /* le pied */
-    var pd = [[cx - S * .06, cy + b + ep], [cx + S * .06, cy + b + ep], [cx + S * .12, cy + b + ep + S * .06], [cx - S * .12, cy + b + ep + S * .06]];
-    pen.reserve(pd); pen.hachures(pd, { angle: .2, gap: 1.6, w: .5, seed: o.seed + 3 }); trace(pen, pd.concat([pd[0]]), { seed: o.seed + 4, epaisseur: 1.2 });
-  }
 
-  function compas(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, tete = [o.x, o.y - S * .36], pA = [o.x - S * .2, o.y + S * .34], pB = [o.x + S * .2, o.y + S * .34];
-    /* l'arc tracé sur la feuille, gradué */
-    var R = dist(pA, pB), arc = Formes.arc(pA[0], pA[1], R, -.35, .35, 30); pen.ruban(arc, arc.map(function (p, i) { return .6 + .6 * Math.sin(Math.PI * i / 30); }));
-    regle(pen, o.x - S * .46, o.y + S * .42, o.x + S * .46, o.y + S * .42, o.seed + 1, .6);
-    for (var k = 0; k <= 30; k++) { var x = o.x - S * .45 + S * .9 * k / 30; regle(pen, x, o.y + S * .42, x, o.y + S * .42 - (k % 5 ? 3 : 7), o.seed + 10 + k, .45); }
-    /* les deux branches, gravées, une pointe sèche et un porte-mine */
-    [[pA, 1], [pB, -1]].forEach(function (c, i) {
-      var b = c[0], dir = [b[0] - tete[0], b[1] - tete[1]], L = Math.hypot(dir[0], dir[1]);
-      var Br = Corps(function (t) { return [tete[0] + dir[0] * t * .88, tete[1] + dir[1] * t * .88]; }, function (t) { return S * (.022 - .01 * t); });
-      pen.reserve(Br.bordPts(40)); pen.graver(Br, { n: 7, w: 1.2, pas: 1 / 60, seed: o.seed + 40 + i, ton: function (t, u) { return .15 + .75 * sstep((u * c[1] + .1) / .9) - .4 * Math.exp(-Math.pow((u * c[1] + .5) / .15, 2)); } }); pen.bord(Br, { w: function (t, s) { return s === c[1] ? 1.3 : .7; } });
-      var p88 = [tete[0] + dir[0] * .88, tete[1] + dir[1] * .88];
-      if (i === 0) pen.ruban([p88, b], [S * .016, .3]);
-      else { var mine = Corps(function (t) { return mixPt(p88, b, t); }, function (t) { return S * .012 * (1 - .8 * t * t); }); pen.reserve(mine.bordPts(20)); pen.hachures(mine.bordPts(20), { angle: 1, gap: 1.2, w: .5, seed: o.seed + 50 }); pen.bord(mine, { w: function () { return .8; } }); var bague = [mixPt(p88, b, .02), mixPt(p88, b, .14)]; pen.ruban(bague, [S * .03, S * .03]); }
-    });
-    /* la tête : un disque, sa vis, la poignée */
-    pen.reserve(Formes.cercle(tete[0], tete[1], S * .045)); sphere(pen, tete[0], tete[1], S * .045, { n: 8, w: 1.1, seed: o.seed + 60 });
-    pen.noeud(tete[0], tete[1], S * .012, { forme: 'double', w: .8 });
-    var po = Corps(function (t) { return [tete[0], tete[1] - S * .04 - S * .07 * t]; }, function (t) { return S * (.012 + .006 * Math.abs(Math.sin(t * 9))); });
-    pen.reserve(po.bordPts(20)); pen.graver(po, { n: 4, w: 1, pas: 1 / 30, seed: o.seed + 61, ton: function (t, u) { return .3 + .6 * sstep(u); } }); pen.bord(po, { w: function () { return .8; } });
-  }
 
   /* ——— Abstraits ——— */
 
@@ -4013,40 +3778,7 @@
     regle(pen, o.x, o.y, o.x + S * .46, o.y, o.seed + 1, .45, .7, '1.5 2.5'); carreau(pen, o.x, o.y, 3);
   }
 
-  function filetPeche(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed), NX = 11, NY = 10, G = [];
-    /* un filet suspendu à une ligne, qui pend en poche ; quelques flotteurs */
-    for (var j = 0; j <= NY; j++) { G.push([]); for (var i = 0; i <= NX; i++) { var u = i / NX - .5, v = j / NY; var x = o.x + u * S * (.88 - .35 * v * v) + Math.sin(v * 5 + u * 3) * S * .01, y = o.y - S * .4 + v * S * .7 + (1 - Math.pow(2 * u, 2)) * S * .14 * v + (r() - .5) * S * .008; G[j].push([x, y]); } }
-    var maille = function (a, b) { var m = mixPt(a, b, .5); pen.ruban(crSample([a, [m[0] + (r() - .5) * 2, m[1] + 2], b], 1), crSample([a, m, b], 1).map(function () { return .75; })); };
-    for (j = 0; j <= NY; j++) for (i = 0; i <= NX; i++) {
-      if (j % 2 === 0 && i < NX) { if (j < NY) { maille(G[j][i], G[j + 1][i]); maille(G[j + 1][i], G[j][i + 1]); } }
-      else if (j % 2 === 1 && j < NY && i < NX) { maille(G[j][i], G[j + 1][i + 1]); maille(G[j][i + 1], G[j + 1][i + 1]); }
-      pen.dot(G[j][i][0], G[j][i][1], 1.3);
-    }
-    pen.ruban([[o.x - S * .48, o.y - S * .4], [o.x + S * .48, o.y - S * .4]], [2.4, 2.4]);
-    [[-.32, .2], [.3, .3], [0, .5]].forEach(function (f, k) { var p = G[Math.round(f[1] * NY)][Math.round((f[0] + .5) * NX)]; pen.reserve(Formes.cercle(p[0], p[1], S * .03)); sphere(pen, p[0], p[1], S * .03, { n: 8, w: 1, seed: o.seed + 10 + k }); });
-  }
 
-  function neige(pen, o) {
-    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
-    var S = o.S, r = rng(o.seed);
-    var flocon = function (cx, cy, R, sd, style) {
-      var rr = rng(sd), branches = [[.3 + .2 * rr(), .25 + .1 * rr(), .9], [.55 + .1 * rr(), .18 + .08 * rr(), .8], [.75, .12, .7]];
-      for (var k = 0; k < 6; k++) {
-        var a = -Math.PI / 2 + k / 6 * TAU, ca = Math.cos(a), sa = Math.sin(a);
-        var P = function (u, v) { return [cx + (u * ca - v * sa) * R, cy + (u * sa + v * ca) * R]; };
-        pen.ruban([P(0, 0), P(1, 0)], [R * .05, R * .025]);
-        branches.forEach(function (b) { [-1, 1].forEach(function (s) { pen.ruban([P(b[0], 0), P(b[0] + b[1] * .6, s * b[1])], [R * .035, R * .015]); if (style) pen.ruban([P(b[0] + b[1] * .3, s * b[1] * .5), P(b[0] + b[1] * .55, s * b[1] * .2)], [R * .02, R * .01]); }); });
-        if (style === 2) { var hx = []; for (var q = 0; q < 6; q++) { var aa = q / 6 * TAU + Math.PI / 6; hx.push(P(.92 + Math.cos(aa) * .08, Math.sin(aa) * .08)); } pen.s(polyD(hx, true), .6, 1); }
-      }
-      var H = []; for (k = 0; k < 6; k++) { var b2 = k / 6 * TAU + Math.PI / 6; H.push([cx + Math.cos(b2) * R * .2, cy + Math.sin(b2) * R * .2]); } pen.reserve(H); pen.s(polyD(H, true), R * .025 + .3, 1); pen.dot(cx, cy, R * .04);
-    };
-    flocon(o.x - S * .12, o.y - S * .1, S * .26, o.seed + 1, 1);
-    flocon(o.x + S * .25, o.y + S * .2, S * .15, o.seed + 2, 2);
-    flocon(o.x - S * .26, o.y + S * .3, S * .1, o.seed + 3, 0);
-    for (var k = 0; k < 4; k++) { var p = [o.x + (r() - .5) * S * .9, o.y + (r() - .5) * S * .9], H = []; for (var q = 0; q < 6; q++) { var a = q / 6 * TAU; H.push([p[0] + Math.cos(a) * S * .015, p[1] + Math.sin(a) * S * .015]); } pen.s(polyD(H, true), .6, .9); }
-  }
 
   /* ——— Les ornements des autocollants, en grand, et la tache de café gravée ——— */
   function ornementGrand(fn, v) { return function (pen, o) { o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o); var k = o.S / 160; pen.at('translate(' + (o.x - 80 * k) + ' ' + (o.y - 80 * k) + ') scale(' + k + ')', function () { fn(pen, o.seed, v); }); }; }
@@ -4080,7 +3812,7 @@
      menuPlan(chapitres, o) → les positions (pour poser les boîtes HTML) ; menuDecor(pen, plan) → le dessin. */
   /* La banque d'illustrations : chacune se dessine dans un carré de côté S centré en (x, y).
      vertical : la version debout, pour l'axe du menu (la baleine plonge). */
-  var ILLUSTRATIONS = {}, FAMILLES_ILLUS = { animaux: 'Animaux', espace: 'Ciel et espace', mer: 'La mer', vegetal: 'Le végétal', livres: 'Livres', instruments: 'Instruments', objets: 'Objets', signes: 'Signes', encre: 'Encre et ornements', science: 'Esthétique scientifique', abstraits: 'Abstraits' };
+  var ILLUSTRATIONS = {}, FAMILLES_ILLUS = { animaux: 'Animaux', espace: 'Ciel et espace', mer: 'La mer', vegetal: 'Le végétal', livres: 'Livres', instruments: 'Instruments', signes: 'Signes', encre: 'Encre et ornements', science: 'Esthétique scientifique', abstraits: 'Abstraits' };
   function illus(id, nom, famille, fn) { ILLUSTRATIONS[id] = { id: id, nom: nom, famille: famille, dessin: fn }; }
   illus('baleine', 'Baleine', 'animaux', function (pen, x, y, S, sd, vertical) { if (vertical) baleine(pen, { x: x + S * .08, y: y - S * .56, L: S * .82, angle: Math.PI / 2 + .12, seed: sd }); else baleine(pen, { x: x - S * .49, y: y - S * .04, L: S * .78, seed: sd }); });
   illus('meduse', 'Méduse', 'animaux', function (pen, x, y, S, sd) { meduse(pen, { x: x, y: y, S: S * .95, seed: sd }); });
@@ -4111,7 +3843,6 @@
   var carre = function (fn, k) { return function (pen, x, y, S, sd) { fn(pen, { x: x, y: y, S: S * (k || .95), seed: sd }); }; };
   illus('phases', 'Phases de la lune', 'espace', carre(phases));
   illus('eclipse', 'Éclipse', 'espace', carre(eclipse));
-  illus('vague', 'Vague', 'mer', carre(vague));
   illus('phare', 'Phare dans la brume', 'mer', carre(phare));
   illus('ancre', 'Ancre et cordage', 'mer', carre(ancre, .9));
   illus('nautile', 'Nautile', 'mer', carre(nautile));
@@ -4125,7 +3856,6 @@
   illus('longue-vue', 'Longue-vue', 'instruments', carre(longueVue, .95));
   illus('cle', 'Clé ancienne', 'instruments', carre(cle, .95));
   illus('labyrinthe', 'Labyrinthe', 'signes', carre(labyrinthe));
-  illus('noeud', 'Nœud de trèfle', 'signes', carre(noeudMarin, .9));
   illus('lorenz', 'Attracteur de Lorenz', 'science', carre(lorenz));
   illus('phyllotaxie', 'Phyllotaxie', 'science', carre(phyllotaxie));
   illus('courbes', 'Courbes de niveau', 'science', carre(courbesNiveau));
@@ -4133,23 +3863,12 @@
   illus('ondes', 'Ondes empilées', 'science', carre(ondes));
   illus('helice', 'Double hélice', 'science', carre(helice));
   illus('papillon', 'Papillon de nuit épinglé', 'animaux', carre(papillon, .95));
-  illus('manta', 'Raie manta', 'animaux', carre(manta, .95));
-  illus('plume', 'Plume et encrier', 'objets', carre(plumeEncrier, .95));
-  illus('bougie', 'Bougie qui fond', 'objets', carre(bougie, .95));
-  illus('miroir', 'Miroir ancien', 'objets', carre(miroirAncien, .9));
-  illus('compas', 'Compas de géomètre', 'objets', carre(compas, .95));
-  illus('spectre', 'Spectre en raies', 'science', carre(spectre));
   illus('sismographe', 'Sismographe', 'science', carre(sismographe));
-  illus('neurones', 'Réseau de neurones', 'science', carre(neurones));
   illus('carte-ciel', 'Carte du ciel', 'science', carre(carteCiel));
   illus('orbites-mesures', 'Orbites mesurées', 'science', carre(orbitesMesurees));
   illus('harmonographe', 'Harmonographe', 'science', carre(harmonographe));
-  illus('coupe', 'Coupe géologique', 'science', carre(coupeGeologique, .9));
-  illus('epure', 'Épure géométrique', 'science', carre(epure, .95));
   illus('cercles', 'Cercles qui se déforment', 'abstraits', carre(cerclesDeformes));
   illus('spirale', 'Spirale de points', 'abstraits', carre(spiralePoints));
-  illus('filet', 'Mailles de filet', 'abstraits', carre(filetPeche, .95));
-  illus('neige', 'Cristaux de neige', 'abstraits', carre(neige, .95));
   var DESSINS_MENU = {}; Object.keys(ILLUSTRATIONS).forEach(function (k) { DESSINS_MENU[k] = function (pen, x, y, S, sd) { ILLUSTRATIONS[k].dessin(pen, x, y, S, sd, true); }; });
   function menuPlan(chapitres, o) {
     o = Object.assign({ w: 390, axe: 195, tete: 200, boiteW: 160, S: 236, decal: 34, min: 280, marge: 16, fin: 270 }, o);
@@ -4239,6 +3958,6 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
-    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, neige: neige, filetPeche: filetPeche, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, compas: compas, miroir: miroirAncien, bougie: bougie, plumeEncrier: plumeEncrier, manta: manta, papillon: papillon, epure: epure, coupeGeologique: coupeGeologique, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, neurones: neurones, sismographe: sismographe, spectre: spectre, corde: corde, phases: phases, eclipse: eclipse, vague: vague, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, noeudMarin: noeudMarin, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, lanterne: lanterne, longueVue: longueVue, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, menuPlan: menuPlan, menuDecor: menuDecor, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
+    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, papillon: papillon, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, sismographe: sismographe, phases: phases, eclipse: eclipse, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, lanterne: lanterne, longueVue: longueVue, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, menuPlan: menuPlan, menuDecor: menuDecor, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
