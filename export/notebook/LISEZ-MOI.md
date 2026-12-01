@@ -2,7 +2,9 @@
 
 Ce dossier contient tout le dessin à la main de Note Book, **déjà dessiné** : contours de post-it, fonds, autocollants.
 L'app n'embarque aucun moteur graphique. Elle affiche ces fichiers, colorés par le thème, avec quelques lignes de CSS.
-Seule exception : le **sceau d'un livre** (bibliothèque), calculé depuis le contenu, livré en un petit fichier de code sans dépendance (`sceau/`).
+Deux exceptions, livrées en petits fichiers de code sans dépendance : le **sceau d'un livre** (bibliothèque, `sceau/`), calculé
+depuis le contenu, et le **décor du menu d'un livre** (`menu/`), calculé depuis le tirage de chaque chapitre ; les illustrations
+du menu, elles, sont déjà dessinées (`menu/illustrations/`).
 
 - Les fichiers sont produits par le moteur d'encre du dépôt ClaudeIcones (`moteur/encre.js`), avec la commande
   `node moteur/export-notebook.cjs`. **Ne pas les retoucher à la main** : quand la DA change, on relance l'export.
@@ -192,6 +194,103 @@ NoteBookSceau.rayon(livre);   // le rayon (sans dessiner), pour réserver la pla
   On peut garder le résultat en cache, avec pour clé le tirage et la structure.
 - Un gros sceau en SVG pèse quelques centaines de Ko : au-delà d'une dizaine de livres à l'écran, préférer le canvas.
 
+## Le menu d'un livre — `menu/`
+
+Le menu d'un livre est un **axe vertical** qui va du nom du livre jusqu'à l'atelier. Chaque chapitre y est un **tronçon** :
+un dessin posé sur l'axe, une boîte de texte d'un côté, et tout un décor de construction autour (cadres, cercles en pointillé,
+nœuds, petits carrés, mires, poussière d'encre). Inspiration : l'image 17 en priorité, un peu les images 10, 15 et 16.
+
+Ce qu'on livre :
+- `menu/menu.js` (balise `<script>` ou `require`, il crée `NoteBookMenu`) et `menu/menu.mjs` (`import`) : le même code, sans
+  dépendance (~45 Ko), généré depuis le moteur. Il calcule le plan, **le décor de l'axe** et **les cadres des boîtes**, qui
+  dépendent du tirage de chaque chapitre. **Ne pas le retoucher** : on relance `node moteur/export-menu.cjs`.
+- `menu/illustrations/<id>.svg` : la banque d'illustrations, **déjà dessinée** (52 gravures), à la couleur du thème.
+- `menu/illustrations.json` : la liste (id, nom, famille, mots qui l'évoquent).
+- `menu/exemple.html` : un menu complet et testé (à ouvrir depuis un serveur), en Papier et en Nuit.
+
+### Les règles (décidées ensemble — à respecter)
+
+**L'axe, de haut en bas**
+1. En haut, **le nom du livre**, en petites capitales espacées (IBM Plex Mono), dans un cercle en pointillé. Le toucher
+   ramène à **la bibliothèque**.
+2. Puis **un tronçon par chapitre**, dans l'ordre du livre.
+3. **Le brouillon** du livre vient toujours en dernier, **comme un chapitre** (son article dit combien de post-it sont à ranger,
+   et propose « Ranger, un à la fois »).
+4. Puis **l'atelier** (le nouveau nom des étiquettes), sous la flèche qui termine l'axe, à la place du « forearm » de l'image 17.
+5. Tout en bas : **corbeille** et **réglages**, discrets.
+6. Sur téléphone, le menu prend tout l'écran (une croix pour le fermer) ; sur PC, c'est une colonne de 440 px qu'on peut
+   épingler ou laisser flottante (à trancher sur la maquette).
+
+**Un tronçon par chapitre**
+7. **Un dessin par chapitre** (pas par sous-chapitre), posé sur l'axe, décalé du côté opposé à la boîte.
+8. **Les boîtes alternent** : le 1ᵉʳ chapitre à droite, le 2ᵉ à gauche, et ainsi de suite.
+9. **La hauteur d'un tronçon est fixe** (300 px sur téléphone, 300 sur PC) : le menu ne grandit **jamais** parce qu'un chapitre
+   se remplit. Une boîte longue déborde sur le tronçon suivant, où la boîte est de l'autre côté ; c'est voulu.
+10. Le menu ne change que quand on **ajoute, supprime ou déplace** un chapitre.
+
+**Le décor (le hasard, mais tenu)**
+11. Chaque chapitre a son **numéro de tirage**, tiré à sa création et enregistré avec lui. Tout son décor en découle :
+    **unique, mais toujours le même** à chaque ouverture.
+12. Le tirage choisit **un gabarit parmi douze**, réglés à la main : orbite, cadre, grille, équerres, repères, constellation,
+    cible, axes, triangulation, arcs, cartouche, bande. **Deux chapitres qui se suivent n'ont jamais le même gabarit.**
+13. Puis il **fait varier les formes** du gabarit (ex. l'orbite : un cercle, deux, ou une ellipse et sa planète) et **pioche
+    une à trois touches** dans une réserve commune (mire, losange, rangée de nœuds, petit arc gradué, croix, tirets, double
+    cercle, flèche, traînée d'encre, carrés sur l'axe).
+14. **Un chapitre déplacé garde son décor.** S'il change de côté, le décor se retourne **en miroir** (le dessin, lui, garde son sens).
+15. Plus tard, pas maintenant : un « nouveau tirage » du décor à la demande, et une densité de décor variable.
+
+**Le dessin d'un chapitre**
+16. À la création du chapitre, on **tire un dessin au hasard** dans la banque, **de préférence parmi les moins utilisés**
+    dans le livre, **ou un dessin que le nom du chapitre évoque** (les `mots` de `illustrations.json`).
+17. On peut **le changer directement** depuis le menu. On pourra aussi **importer ses propres images** (passées à l'encre du thème).
+
+**La boîte : un article de dictionnaire**
+18. **Le mot**, c'est le nom du chapitre (IM Fell English, 22 px).
+19. Dessous, en IBM Plex Mono : **la syllabation et la prononciation** (`per·son·nages  /pɛʁ.sɔ.naʒ/`), puis en italique
+    **la nature** (`n. m. pl.`). Elles se calculent hors ligne avec un lexique français (phonétique et catégorie) ; pour un nom
+    composé, mot à mot ; pour un mot inconnu, la syllabation par règles, sans phonétique.
+20. Un chapitre **sans nom** s'appelle « Chapitre », numéroté comme les homonymes d'un dictionnaire : chapitre¹, chapitre².
+21. **La définition**, ce sont **les sous-chapitres**, numérotés, entre guillemets (`1. « Famille Aubrac »`), puis **les pages**
+    du chapitre, en italique, précédées d'un tiret.
+22. **L'accordéon** : toucher un sous-chapitre le déplie **sur place**, dans la boîte ; on voit ses pages (en italique) et ses
+    propres sous-chapitres (en retrait, en mono à partir du deuxième niveau), qui se déplient à leur tour. Un `+` marque ce qui
+    se déplie, un `−` ce qui est ouvert. **Ouvrir un sous-chapitre referme les autres.**
+23. La boîte **garde toujours sa largeur** (160 px, 178 sur PC). Ce qui ne tient pas **revient à la ligne**, proprement aligné.
+    Elle ne grandit que vers le bas.
+24. Le **fond** de la boîte est celui du thème : une boîte ouverte **passe par-dessus** les dessins.
+25. Le **cadre** de la boîte est tracé à la main et vient du tirage : **six façons de tracer un côté** (plein, à mi-course,
+    absent avec juste une amorce, doublé, interrompu, gradué), tirées **pour chacun des quatre côtés** (1 296 cadres), avec
+    **au moins deux côtés bien présents** ; parfois un petit carré plein à un coin.
+26. **Où l'on est** (la page ouverte) : pas encore décidé. Ne pas mettre de nœud plein sur l'axe.
+
+### Le code
+
+```js
+const M = NoteBookMenu;   // ou : import * as M from './menu/menu.mjs'
+
+// 1. le plan : un objet par chapitre (dans l'ordre, brouillon compris), avec son tirage
+const plan = M.plan(chapitres.map((c) => ({ tirage: c.tirage, boiteH: hauteurBoiteFermee(c) })), { largeur: 390 }); // 440 sur PC
+//   plan.largeur, plan.hauteur : la taille du menu
+//   plan.troncons[i] : { y0, y1, cote (1 = boîte à droite), centre: [x, y], tailleDessin, boite: { x, y, w }, noeud: [x, y] }
+//   plan.finY : là où finit le dernier tronçon (l'atelier est en finY + 166, corbeille et réglages en finY + 214)
+
+// 2. le décor de tout l'axe, en une fois (un SVG qui prend la couleur du texte : « color: var(--encre) »)
+decor.innerHTML = M.decor(plan);          // à poser en position absolue, plan.largeur × plan.hauteur
+M.gabarits(plan);                         // le gabarit tiré pour chaque chapitre (pour information)
+
+// 3. le dessin de chaque chapitre : le fichier SVG, inséré dans la page (pas en <img>, pour qu'il prenne la couleur),
+//    dans un carré de côté tailleDessin × 380 / 300, centré sur centre
+// 4. la boîte : position (boite.x, boite.y), largeur boite.w, hauteur libre ; son cadre :
+cadre.innerHTML = M.cadre(boite.w, hauteurEstimee, chapitre.tirage);   // à étirer sur toute la boîte (il garde l'épaisseur de ses traits)
+```
+
+- Les illustrations et le décor utilisent deux couleurs : `currentColor` (l'encre) et `var(--papier)` (pour les réserves de
+  papier). Il suffit que le conteneur ait `color: var(--encre)` et que `--papier` soit défini.
+- Le décor ne dépend que des tirages et de l'ordre des chapitres : on le recalcule quand on ajoute, supprime ou déplace un
+  chapitre, et on peut le garder en cache (clé : la liste des tirages).
+- Le titre, les textes des boîtes, l'atelier, la corbeille et les réglages sont du **texte HTML**, posés par l'app sur le décor.
+
+
 ## À savoir
 
 - **Même origine** : les masques CSS ne marchent qu'avec des fichiers servis par l'app elle-même (Electron, WebView
@@ -201,4 +300,4 @@ NoteBookSceau.rayon(livre);   // le rayon (sans dessiner), pour réserver la pla
   plutôt qu'en masque (chemins avec `pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset` de 1 à 0).
   À faire seulement si l'utilisateur n'a pas coupé les animations (et respecter `prefers-reduced-motion`).
 - Polices : IM Fell English (titres), IM Fell DW Pica (texte), IBM Plex Mono (petites informations).
-- La DA complète et ses décisions sont dans l'artéfact « Note Book — Design » (pages DA et choix, Post-it, Autocollants, Bibliothèque).
+- La DA complète et ses décisions sont dans l'artéfact « Note Book — Design » (pages DA et choix, Post-it, Autocollants, Bibliothèque, Menu).

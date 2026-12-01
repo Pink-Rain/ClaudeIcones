@@ -1,0 +1,718 @@
+{
+  "genere": "2026-12-01",
+  "carre": {
+    "fichier": 380,
+    "dessin": 300
+  },
+  "familles": {
+    "animaux": "Animaux",
+    "espace": "Ciel et espace",
+    "mer": "La mer",
+    "vegetal": "Le végétal",
+    "livres": "Livres",
+    "instruments": "Instruments",
+    "signes": "Signes",
+    "encre": "Encre et ornements",
+    "science": "Esthétique scientifique",
+    "abstraits": "Abstraits"
+  },
+  "illustrations": [
+    {
+      "id": "baleine",
+      "nom": "Baleine",
+      "famille": "Animaux",
+      "mots": [
+        "mer",
+        "océan",
+        "baleine",
+        "voyage",
+        "eau",
+        "profondeur",
+        "lieux"
+      ],
+      "fichier": "illustrations/baleine.svg"
+    },
+    {
+      "id": "meduse",
+      "nom": "Méduse",
+      "famille": "Animaux",
+      "mots": [
+        "mer",
+        "méduse",
+        "eau",
+        "thèmes",
+        "rêve",
+        "lumière"
+      ],
+      "fichier": "illustrations/meduse.svg"
+    },
+    {
+      "id": "poulpe",
+      "nom": "Poulpe",
+      "famille": "Animaux",
+      "mots": [
+        "mer",
+        "poulpe",
+        "pieuvre",
+        "intrigue",
+        "mystère",
+        "bras"
+      ],
+      "fichier": "illustrations/poulpe.svg"
+    },
+    {
+      "id": "nuee",
+      "nom": "Nuée d’oiseaux",
+      "famille": "Animaux",
+      "mots": [
+        "oiseaux",
+        "nuée",
+        "vol",
+        "liberté",
+        "groupe",
+        "migration",
+        "ciel"
+      ],
+      "fichier": "illustrations/nuee.svg"
+    },
+    {
+      "id": "banc",
+      "nom": "Banc de poissons",
+      "famille": "Animaux",
+      "mots": [
+        "poissons",
+        "banc",
+        "mer",
+        "groupe",
+        "foule"
+      ],
+      "fichier": "illustrations/banc.svg"
+    },
+    {
+      "id": "soleil",
+      "nom": "Soleil",
+      "famille": "Ciel et espace",
+      "mots": [
+        "soleil",
+        "été",
+        "jour",
+        "lumière",
+        "chaleur"
+      ],
+      "fichier": "illustrations/soleil.svg"
+    },
+    {
+      "id": "trou-noir",
+      "nom": "Trou noir",
+      "famille": "Ciel et espace",
+      "mots": [
+        "trou noir",
+        "intrigue",
+        "mystère",
+        "espace",
+        "secret",
+        "vide"
+      ],
+      "fichier": "illustrations/trou-noir.svg"
+    },
+    {
+      "id": "anneaux",
+      "nom": "Planète à anneaux",
+      "famille": "Ciel et espace",
+      "mots": [
+        "planète",
+        "espace",
+        "saturne",
+        "univers",
+        "monde"
+      ],
+      "fichier": "illustrations/anneaux.svg"
+    },
+    {
+      "id": "geante",
+      "nom": "Géante gazeuse",
+      "famille": "Ciel et espace",
+      "mots": [
+        "planète",
+        "jupiter",
+        "espace",
+        "monde",
+        "géant"
+      ],
+      "fichier": "illustrations/geante.svg"
+    },
+    {
+      "id": "lune",
+      "nom": "Lune",
+      "famille": "Ciel et espace",
+      "mots": [
+        "lune",
+        "nuit",
+        "rêve",
+        "sommeil",
+        "calendrier"
+      ],
+      "fichier": "illustrations/lune.svg"
+    },
+    {
+      "id": "galaxie",
+      "nom": "Galaxie",
+      "famille": "Ciel et espace",
+      "mots": [
+        "galaxie",
+        "univers",
+        "espace",
+        "idées",
+        "cosmos"
+      ],
+      "fichier": "illustrations/galaxie.svg"
+    },
+    {
+      "id": "orbites",
+      "nom": "Sphère et orbites",
+      "famille": "Ciel et espace",
+      "mots": [
+        "orbite",
+        "planète",
+        "cycle",
+        "système",
+        "thèmes"
+      ],
+      "fichier": "illustrations/orbites.svg"
+    },
+    {
+      "id": "constellation",
+      "nom": "Constellation",
+      "famille": "Ciel et espace",
+      "mots": [
+        "étoiles",
+        "constellation",
+        "liens",
+        "ciel",
+        "nuit",
+        "personnages"
+      ],
+      "fichier": "illustrations/constellation.svg"
+    },
+    {
+      "id": "rose",
+      "nom": "Rose des vents",
+      "famille": "Instruments",
+      "mots": [
+        "boussole",
+        "voyage",
+        "carte",
+        "direction",
+        "nord",
+        "chapitre"
+      ],
+      "fichier": "illustrations/rose.svg"
+    },
+    {
+      "id": "pile",
+      "nom": "Pile de livres",
+      "famille": "Livres",
+      "mots": [
+        "livres",
+        "lectures",
+        "bibliothèque",
+        "études",
+        "à lire"
+      ],
+      "fichier": "illustrations/pile.svg"
+    },
+    {
+      "id": "manuscrit",
+      "nom": "Manuscrit ouvert",
+      "famille": "Livres",
+      "mots": [
+        "livre",
+        "manuscrit",
+        "écriture",
+        "chapitre",
+        "histoire",
+        "notes"
+      ],
+      "fichier": "illustrations/manuscrit.svg"
+    },
+    {
+      "id": "etagere",
+      "nom": "Étagère",
+      "famille": "Livres",
+      "mots": [
+        "livres",
+        "étagère",
+        "bibliothèque",
+        "lectures",
+        "collection"
+      ],
+      "fichier": "illustrations/etagere.svg"
+    },
+    {
+      "id": "parchemin",
+      "nom": "Parchemin",
+      "famille": "Livres",
+      "mots": [
+        "parchemin",
+        "lettre",
+        "histoire",
+        "archives",
+        "documents",
+        "contrat"
+      ],
+      "fichier": "illustrations/parchemin.svg"
+    },
+    {
+      "id": "grimoire",
+      "nom": "Grimoire fermé",
+      "famille": "Livres",
+      "mots": [
+        "grimoire",
+        "magie",
+        "secret",
+        "livre",
+        "sorts"
+      ],
+      "fichier": "illustrations/grimoire.svg"
+    },
+    {
+      "id": "encrier",
+      "nom": "Encre renversée",
+      "famille": "Encre et ornements",
+      "mots": [
+        "encre",
+        "brouillon",
+        "écriture",
+        "tache",
+        "notes"
+      ],
+      "fichier": "illustrations/encrier.svg"
+    },
+    {
+      "id": "cafe",
+      "nom": "Tache de café",
+      "famille": "Encre et ornements",
+      "mots": [
+        "café",
+        "brouillon",
+        "matin",
+        "pause",
+        "vrac"
+      ],
+      "fichier": "illustrations/cafe.svg"
+    },
+    {
+      "id": "anneaux-sonores",
+      "nom": "Anneaux sonores",
+      "famille": "Encre et ornements",
+      "mots": [
+        "son",
+        "musique",
+        "onde",
+        "voix",
+        "écho"
+      ],
+      "fichier": "illustrations/anneaux-sonores.svg"
+    },
+    {
+      "id": "sceau",
+      "nom": "Sceau technique",
+      "famille": "Encre et ornements",
+      "mots": [
+        "sceau",
+        "signe",
+        "officiel",
+        "technique"
+      ],
+      "fichier": "illustrations/sceau.svg"
+    },
+    {
+      "id": "reseau",
+      "nom": "Réseau",
+      "famille": "Encre et ornements",
+      "mots": [
+        "réseau",
+        "carte",
+        "routes",
+        "lieux",
+        "ville"
+      ],
+      "fichier": "illustrations/reseau.svg"
+    },
+    {
+      "id": "montagne",
+      "nom": "Montagne de points",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "montagne",
+        "données",
+        "relief",
+        "sommet",
+        "objectif"
+      ],
+      "fichier": "illustrations/montagne.svg"
+    },
+    {
+      "id": "fils",
+      "nom": "Les fils",
+      "famille": "Signes",
+      "mots": [
+        "personnages",
+        "gens",
+        "liens",
+        "relations",
+        "famille",
+        "amis"
+      ],
+      "fichier": "illustrations/fils.svg"
+    },
+    {
+      "id": "phases",
+      "nom": "Phases de la lune",
+      "famille": "Ciel et espace",
+      "mots": [
+        "lune",
+        "phases",
+        "mois",
+        "cycle",
+        "calendrier",
+        "temps"
+      ],
+      "fichier": "illustrations/phases.svg"
+    },
+    {
+      "id": "eclipse",
+      "nom": "Éclipse",
+      "famille": "Ciel et espace",
+      "mots": [
+        "éclipse",
+        "ombre",
+        "secret",
+        "fin",
+        "mystère"
+      ],
+      "fichier": "illustrations/eclipse.svg"
+    },
+    {
+      "id": "phare",
+      "nom": "Phare dans la brume",
+      "famille": "La mer",
+      "mots": [
+        "phare",
+        "mer",
+        "côte",
+        "lieux",
+        "repère",
+        "guide"
+      ],
+      "fichier": "illustrations/phare.svg"
+    },
+    {
+      "id": "ancre",
+      "nom": "Ancre et cordage",
+      "famille": "La mer",
+      "mots": [
+        "ancre",
+        "mer",
+        "port",
+        "ancrage",
+        "bases",
+        "fondations"
+      ],
+      "fichier": "illustrations/ancre.svg"
+    },
+    {
+      "id": "nautile",
+      "nom": "Nautile",
+      "famille": "La mer",
+      "mots": [
+        "nautile",
+        "coquillage",
+        "spirale",
+        "mer",
+        "croissance",
+        "mémoire"
+      ],
+      "fichier": "illustrations/nautile.svg"
+    },
+    {
+      "id": "arbre",
+      "nom": "Arbre et racines",
+      "famille": "Le végétal",
+      "mots": [
+        "arbre",
+        "famille",
+        "généalogie",
+        "racines",
+        "origines",
+        "nature"
+      ],
+      "fichier": "illustrations/arbre.svg"
+    },
+    {
+      "id": "fougere",
+      "nom": "Fougère qui se déroule",
+      "famille": "Le végétal",
+      "mots": [
+        "fougère",
+        "printemps",
+        "croissance",
+        "végétal",
+        "jardin",
+        "début"
+      ],
+      "fichier": "illustrations/fougere.svg"
+    },
+    {
+      "id": "champignon",
+      "nom": "Champignons et mycélium",
+      "famille": "Le végétal",
+      "mots": [
+        "champignon",
+        "forêt",
+        "réseau",
+        "automne",
+        "nature",
+        "récoltes"
+      ],
+      "fichier": "illustrations/champignon.svg"
+    },
+    {
+      "id": "armillaire",
+      "nom": "Sphère armillaire",
+      "famille": "Instruments",
+      "mots": [
+        "sphère",
+        "astronomie",
+        "monde",
+        "science",
+        "système"
+      ],
+      "fichier": "illustrations/armillaire.svg"
+    },
+    {
+      "id": "astrolabe",
+      "nom": "Astrolabe",
+      "famille": "Instruments",
+      "mots": [
+        "astrolabe",
+        "mesure",
+        "étoiles",
+        "navigation",
+        "science"
+      ],
+      "fichier": "illustrations/astrolabe.svg"
+    },
+    {
+      "id": "sablier",
+      "nom": "Sablier",
+      "famille": "Instruments",
+      "mots": [
+        "temps",
+        "sablier",
+        "chronologie",
+        "délai",
+        "histoire",
+        "passé"
+      ],
+      "fichier": "illustrations/sablier.svg"
+    },
+    {
+      "id": "cle",
+      "nom": "Clé ancienne",
+      "famille": "Instruments",
+      "mots": [
+        "clé",
+        "secret",
+        "accès",
+        "maison",
+        "solution",
+        "énigme"
+      ],
+      "fichier": "illustrations/cle.svg"
+    },
+    {
+      "id": "labyrinthe",
+      "nom": "Labyrinthe",
+      "famille": "Signes",
+      "mots": [
+        "labyrinthe",
+        "intrigue",
+        "énigme",
+        "chemin",
+        "problème",
+        "recherche"
+      ],
+      "fichier": "illustrations/labyrinthe.svg"
+    },
+    {
+      "id": "lorenz",
+      "nom": "Attracteur de Lorenz",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "chaos",
+        "papillon",
+        "hasard",
+        "théorie",
+        "science"
+      ],
+      "fichier": "illustrations/lorenz.svg"
+    },
+    {
+      "id": "phyllotaxie",
+      "nom": "Phyllotaxie",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "tournesol",
+        "nature",
+        "graines",
+        "mathématiques",
+        "motif"
+      ],
+      "fichier": "illustrations/phyllotaxie.svg"
+    },
+    {
+      "id": "courbes",
+      "nom": "Courbes de niveau",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "carte",
+        "relief",
+        "géographie",
+        "terrain",
+        "lieux"
+      ],
+      "fichier": "illustrations/courbes.svg"
+    },
+    {
+      "id": "globe",
+      "nom": "Globe de points",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "globe",
+        "monde",
+        "terre",
+        "voyage",
+        "pays"
+      ],
+      "fichier": "illustrations/globe.svg"
+    },
+    {
+      "id": "ondes",
+      "nom": "Ondes empilées",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "ondes",
+        "son",
+        "musique",
+        "signal",
+        "émotions"
+      ],
+      "fichier": "illustrations/ondes.svg"
+    },
+    {
+      "id": "helice",
+      "nom": "Double hélice",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "adn",
+        "biologie",
+        "génétique",
+        "famille",
+        "science"
+      ],
+      "fichier": "illustrations/helice.svg"
+    },
+    {
+      "id": "papillon",
+      "nom": "Papillon de nuit épinglé",
+      "famille": "Animaux",
+      "mots": [
+        "papillon",
+        "insecte",
+        "nuit",
+        "collection",
+        "nature"
+      ],
+      "fichier": "illustrations/papillon.svg"
+    },
+    {
+      "id": "sismographe",
+      "nom": "Sismographe",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "secousse",
+        "événements",
+        "chronologie",
+        "crise",
+        "mesure"
+      ],
+      "fichier": "illustrations/sismographe.svg"
+    },
+    {
+      "id": "carte-ciel",
+      "nom": "Carte du ciel",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "ciel",
+        "étoiles",
+        "carte",
+        "astronomie",
+        "nuit"
+      ],
+      "fichier": "illustrations/carte-ciel.svg"
+    },
+    {
+      "id": "orbites-mesures",
+      "nom": "Orbites mesurées",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "mesures",
+        "système",
+        "planètes",
+        "plan",
+        "calculs"
+      ],
+      "fichier": "illustrations/orbites-mesures.svg"
+    },
+    {
+      "id": "harmonographe",
+      "nom": "Harmonographe",
+      "famille": "Esthétique scientifique",
+      "mots": [
+        "mouvement",
+        "pendule",
+        "harmonie",
+        "musique",
+        "motif"
+      ],
+      "fichier": "illustrations/harmonographe.svg"
+    },
+    {
+      "id": "cercles",
+      "nom": "Cercles qui se déforment",
+      "famille": "Abstraits",
+      "mots": [
+        "cercles",
+        "onde",
+        "méditation",
+        "calme",
+        "temps"
+      ],
+      "fichier": "illustrations/cercles.svg"
+    },
+    {
+      "id": "spirale",
+      "nom": "Spirale de points",
+      "famille": "Abstraits",
+      "mots": [
+        "spirale",
+        "idées",
+        "cycle",
+        "croissance",
+        "vrac"
+      ],
+      "fichier": "illustrations/spirale.svg"
+    }
+  ]
+}

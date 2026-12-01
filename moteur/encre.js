@@ -3980,7 +3980,7 @@
       T.eviter = precedent;
       /* le dessin */
       decorTroncon(pen, P, T); precedent = T.gabarit;
-      var Dn = DESSINS_MENU[T.dessin] || DESSINS_MENU.rose; Dn(pen, cx, cy, S * .92, sd);
+      if (!o.sansDessins) { var Dn = DESSINS_MENU[T.dessin] || DESSINS_MENU.rose; Dn(pen, cx, cy, S * .92, sd); }
     });
     /* la fin : la flèche vers l'atelier */
     var fy = P.finY + 150;

@@ -79,6 +79,9 @@ const svg = Encre.svg((pen, F) => {
 Tout le dessin de Note Book, déjà dessiné (24 tirages par élément, 4 proportions), pour que l'app n'embarque pas le moteur :
 contours, fonds, autocollants, `manifest.json`, `LISEZ-MOI.md` (le mode d'emploi pour l'app) et `exemple.html`.
 Régénérer : `node moteur/export-notebook.cjs` (Chromium + Playwright).
+Le menu d'un livre (`export/notebook/menu/`) : `menu.js` / `menu.mjs` (le décor de l'axe et les cadres des boîtes, calculés
+depuis le tirage de chaque chapitre, sans dépendance), les 52 illustrations déjà dessinées, `illustrations.json`, `exemple.html`.
+Régénérer seulement le menu : `node moteur/export-menu.cjs`. Les règles du menu sont dans `export/notebook/LISEZ-MOI.md`.
 
 ## Voir et régénérer les planches
 Ouvrir les pages HTML dans Chrome/Chromium (fichier local) :
