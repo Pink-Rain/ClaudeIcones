@@ -3724,6 +3724,118 @@
     pen.eclaboussures(o.x, o.y, S * .36, { n: 10, taille: .7, seed: o.seed + 5 });
   }
 
+  /* ═════════════════════ Post-it et étiquettes, gravés (pour l'icône, et pour la banque) ═════════════════════
+     feuilleGravee : une feuille posée, décrite par F(s, t) (s de gauche à droite, t de haut en bas, 0 à 1) ;
+     o.coin : le coin bas-droit qui se replie et se soulève (sa taille, 0 à 1) ; o.colle : la bande collante en haut ;
+     o.ecrit : nombre de lignes d'écriture ; o.gris : un voile de tailles (pour une feuille du dessous). */
+  function feuilleGravee(pen, F, o) {
+    o = Object.assign({ coin: 0, colle: true, ecrit: 0, gris: 0, seed: 1, ombre: 3 }, o);
+    var c = o.coin, dans = function (s, t) { return !c || s + t <= 2 - c; };
+    var A = [1, 1 - c], B = [1 - c, 1];
+    var bordST = c ? [[0, 0], [1, 0], A, B, [0, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]];
+    var bordPts = [];
+    bordST.forEach(function (p, i) { var q = bordST[(i + 1) % bordST.length]; for (var k = 0; k < 10; k++) bordPts.push(F(p[0] + (q[0] - p[0]) * k / 10, p[1] + (q[1] - p[1]) * k / 10)); });
+    /* l'ombre portée, à droite et dessous */
+    if (o.ombre) {
+      var d = o.ombre, D = function (p) { return [p[0] + d, p[1] + d * 1.2]; };
+      var strip = [F(1, .04), D(F(1, .1)), D(c ? F(1, 1 - c) : F(1, 1)), D(c ? F(1 - c, 1) : F(1, 1)), D(F(.05, 1)), F(.05, 1)].concat(c ? [F(1 - c, 1), F(1, 1 - c)] : [F(1, 1)]);
+      ombre(pen, strip, { gap: 1.5, angle: .8, w: .45, seed: o.seed + 1 });
+    }
+    pen.reserve(bordPts);
+    var C = { haut: function () { return 1; }, bas: function () { return 1; }, P: function (t, u) { return F(t, (1 - u) / 2); } };
+    pen.graver(C, { n: 34, w: .8, pas: 1 / 90, tremble: .3, seed: o.seed + 2, ton: function (s, u) {
+      var t = (1 - u) / 2; if (!dans(s, t + .01)) return 0;
+      var v = o.gris + .5 * Math.pow(s, 9) + .35 * Math.pow(t, 10);
+      if (o.colle && t < .13) v += .16;
+      if (c) v += .55 * Math.pow(Math.max(0, 1 - (2 - c - s - t) / .18), 2);
+      return v;
+    } });
+    if (o.ecrit) ecritureFine(pen, function (f, tt) { var t = .2 + .66 * f, smax = Math.min(.9, 2 - c - t - .1); return F(.1 + (smax - .1) * tt, t); }, o.ecrit, o.seed + 3);
+    if (o.colle) trace(pen, chemin(function (q) { return F(.02 + .96 * q, .13); }, 12), { seed: o.seed + 4, passes: [[.3, .5]], amp: .15 });
+    boucle(pen, bordPts.filter(function (p, i) { return i % 2 === 0; }), { seed: o.seed + 5, passes: [[.9, .95], [.35, .35]] });
+    if (c) {
+      /* le coin replié, un peu bombé, qui se soulève : ses tailles suivent le pli, noires contre le pli */
+      var Cp = [1 - c * .92, 1 - c * .92], bomb = .06;
+      var flap = function (t, g) { var x = (A[0] + (B[0] - A[0]) * t) * (1 - g) + Cp[0] * g, y = (A[1] + (B[1] - A[1]) * t) * (1 - g) + Cp[1] * g, b2 = bomb * Math.sin(Math.PI * g) * (1 - g * .3); return F(x - b2, y - b2); };
+      var FP = chemin(function (t) { return flap(t, 0); }, 16).concat(chemin(function (q) { return flap(1, q); }, 12), chemin(function (q) { return flap(0, 1 - q); }, 12));
+      /* l'ombre du coin sur la table, là où il était */
+      var cast = [F(A[0], A[1]), [F(1, 1)[0] + 2, F(1, 1)[1] + 3], F(B[0], B[1])];
+      ombre(pen, cast, { croise: true, gap: 1.6, angle: -.7, w: .45, seed: o.seed + 6 });
+      pen.reserve(FP);
+      var CF = { haut: function () { return 1; }, bas: function () { return 1; }, P: function (t, u) { return flap(t, (u + 1) / 2 * .97); } };
+      pen.graver(CF, { n: 16, w: 1.1, pas: 1 / 60, tremble: .2, seed: o.seed + 7, ton: function (t, u) { var g = (u + 1) / 2; return .12 + .85 * Math.pow(1 - g, 1.6); } });
+      boucle(pen, FP.filter(function (p, i) { return i % 2 === 0; }), { seed: o.seed + 8 });
+    }
+    return F;
+  }
+  function feuilleCarree(cx, cy, a, ang, bombe) {
+    var cs = Math.cos(ang), sn = Math.sin(ang);
+    return function (s, t) { var u = (s - .5) * a, v = (t - .5) * a; v -= (bombe || 0) * a * Math.sin(Math.PI * s) * .02; return [cx + u * cs - v * sn, cy + u * sn + v * cs]; };
+  }
+  /* le post-it seul, son coin qui se soulève */
+  function postitGrave(pen, o) {
+    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
+    feuilleGravee(pen, feuilleCarree(o.x - o.S * .01, o.y - o.S * .02, o.S * .66, -.07, 1), { coin: .34, ecrit: 7, seed: o.seed, ombre: o.S * .018 });
+  }
+  /* la pile : des post-it un peu de travers les uns sur les autres, celui du dessus soulève son coin */
+  function pilePostit(pen, o) {
+    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
+    var S = o.S, r = rng(o.seed), angs = [.16, -.12, .07, -.05];
+    angs.forEach(function (a, i) {
+      var dx = (i - 1.5) * S * .025 + (r() - .5) * S * .02, dy = (1.5 - i) * S * .03;
+      feuilleGravee(pen, feuilleCarree(o.x + dx, o.y + dy, S * .6, a, i === 3 ? 1 : .4), { coin: i === 3 ? .3 : 0, ecrit: i === 3 ? 6 : 0, gris: i === 3 ? 0 : .28 - i * .06, colle: i === 3, seed: o.seed + 10 * i, ombre: S * (.012 + .004 * i) });
+    });
+  }
+  /* l'étiquette de bagage, un peu cintrée, son œillet de métal, sa ficelle torsadée */
+  function bagageGrave(pen, o) {
+    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
+    var S = o.S, W = S * .3, H = S * .62, ang = -.3, cs = Math.cos(ang), sn = Math.sin(ang), x0 = o.x + S * .06, y0 = o.y + S * .06;
+    var R = function (u, v) { return [x0 + u * cs - v * sn, y0 + u * sn + v * cs]; };
+    var axe = function (t) { return R(S * .025 * Math.sin(Math.PI * t), -H / 2 + H * t); };
+    var demi = function (t) { return t < .16 ? W / 2 - (.16 - t) / .16 * W * .26 : W / 2; };
+    var C = Corps(axe, demi, demi);
+    var tour = C.bordPts(100);
+    /* l'ombre portée */
+    ombre(pen, tour.map(function (p) { return [p[0] + S * .022, p[1] + S * .028]; }), { gap: 1.5, angle: .8, w: .45, seed: o.seed + 1 });
+    pen.reserve(tour);
+    pen.graver(C, { n: 26, w: 1.05, pas: 1 / 110, tremble: .3, seed: o.seed + 2, ton: function (t, u) { return .1 + .7 * Math.pow(Math.max(0, u), 3) + .35 * Math.pow(t, 8) + .25 * Math.pow(Math.max(0, -u), 6); } });
+    ecritureFine(pen, function (f, tt) { var t = .42 + .45 * f; return C.P(t, .7 - 1.4 * tt); }, 6, o.seed + 3);
+    pen.bord(C, { n: 140, w: function (t, s) { return s > 0 ? 1.7 : .9; } });
+    trace(pen, [C.P(0, 1), C.P(0, -1)], { seed: o.seed + 4, passes: [[.9, .95]] });
+    /* l'œillet : un anneau de métal, gravé en tailles rayonnantes */
+    var e = C.P(.1, 0), Re = S * .045;
+    pen.reserve(chemin(function (q) { return [e[0] + Math.cos(q * TAU) * Re, e[1] + Math.sin(q * TAU) * Re]; }, 30));
+    for (var k = 0; k < 44; k++) { var a = k / 44 * TAU, sh = Math.max(0, Math.cos(a + 2.2)); pen.ruban([[e[0] + Math.cos(a) * Re * .5, e[1] + Math.sin(a) * Re * .5], [e[0] + Math.cos(a) * Re * .97, e[1] + Math.sin(a) * Re * .97]], [.25 + .9 * sh, .15 + .5 * sh]); }
+    pen.s(handCircle(e[0], e[1], Re, o.seed + 5, .15, 1.02), 1.2, 1); pen.s(handCircle(e[0], e[1], Re * .48, o.seed + 6, .1, 1.02), 1, 1);
+    pen.gomme(function () { pen.dot(e[0], e[1], Re * .42); });
+    /* la ficelle : deux brins torsadés, une boucle qui passe dans l'œillet et s'en va */
+    var p0 = e, bout = [o.x - S * .3, o.y - S * .34];
+    var fil = function (t, ph) {
+      var a = mixPt(p0, bout, t), n = [-(bout[1] - p0[1]), bout[0] - p0[0]], l = Math.hypot(n[0], n[1]);
+      var b = Math.sin(Math.PI * t) * S * .12 * (1 - t * .3), tw = Math.sin(t * 34 + ph) * S * .006;
+      return [a[0] + n[0] / l * (b + tw), a[1] + n[1] / l * (b + tw)];
+    };
+    [0, Math.PI].forEach(function (ph, i) { var P = chemin(function (t) { return fil(t, ph); }, 90); pen.ruban(P, P.map(function (p, j) { var t = j / 90; return (.55 + .75 * Math.max(0, Math.sin(t * 34 + ph + 1.2))) * (t > .97 ? .3 : 1); })); });
+    var P2 = chemin(function (t) { var a = fil(t, .8); return [a[0] - S * .02 * Math.sin(Math.PI * t), a[1] + S * .03 * Math.sin(Math.PI * t)]; }, 70);
+    pen.ruban(P2, P2.map(function (p, j) { return .5 + .55 * Math.max(0, Math.sin(j / 70 * 30)); }));
+    /* le nœud au bout, et deux brins effilés */
+    pen.dot(bout[0], bout[1], S * .012);
+    [[-1, .4], [-.2, 1]].forEach(function (d2, i) { pen.ruban([bout, [bout[0] + d2[0] * S * .05, bout[1] + d2[1] * S * .03]], [1.4, .2]); });
+  }
+  /* le post-it épinglé : une épingle à tête ronde (une sphère gravée), son ombre, le bas de la feuille qui ondule */
+  function postitEpingle(pen, o) {
+    o = Object.assign({ x: 0, y: 0, S: 220, seed: 1 }, o);
+    var S = o.S, a = S * .64, cs = Math.cos(.05), sn = Math.sin(.05);
+    var F = function (s, t) { var u = (s - .5) * a, v = (t - .5) * a + Math.pow(t, 4) * Math.sin(s * 7) * a * .02; return [o.x + u * cs - v * sn, o.y + S * .04 + u * sn + v * cs]; };
+    feuilleGravee(pen, F, { ecrit: 7, seed: o.seed, ombre: S * .016, colle: false });
+    var h = F(.5, .08), Rp = S * .055;
+    pen.ruban([[h[0] + Rp * .1, h[1] + Rp * .2], [h[0] + Rp * 1.4, h[1] + Rp * 1.9]], [Rp * .16, Rp * .05]);
+    ombre(pen, chemin(function (q) { return [h[0] + Rp * 1.1 + Math.cos(q * TAU) * Rp * .95, h[1] + Rp * 1.2 + Math.sin(q * TAU) * Rp * .6]; }, 24), { gap: 1.3, angle: .9, w: .45, seed: o.seed + 9 });
+    pen.reserve(chemin(function (q) { return [h[0] + Math.cos(q * TAU) * Rp, h[1] + Math.sin(q * TAU) * Rp]; }, 30));
+    sphere(pen, h[0], h[1], Rp, { seed: o.seed + 11, n: 11, w: 1.1 });
+    pen.gomme(function () { pen.dot(h[0] - Rp * .38, h[1] - Rp * .4, Rp * .2); });
+  }
+
   /* ═════════════════════ Les visuels d'étiquettes ═════════════════════
      Les utilisateurs créent leurs étiquettes et choisissent un visuel ; chaque visuel se tire du numéro du post-it.
      filetEtiquettes : le petit trait à la main qui sépare la ligne d'étiquettes du contenu (neutre, en haut ou en bas).
@@ -4129,6 +4241,6 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
-    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, papillon: papillon, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, sismographe: sismographe, phases: phases, eclipse: eclipse, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, filetEtiquettes: filetEtiquettes, etiquetteEpinglee: etiquetteEpinglee, tamponEncreur: tamponEncreur, etiquettesSuspendues: etiquettesSuspendues, noteSuspendue: noteSuspendue, entourePlume: entourePlume, menuPlan: menuPlan, menuDecor: menuDecor, decorTroncon: decorTroncon, cadreBoite: cadreBoite, coteBoite: coteBoite, COTES: COTES, GABARITS: GABARITS, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
+    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, papillon: papillon, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, sismographe: sismographe, phases: phases, eclipse: eclipse, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, filetEtiquettes: filetEtiquettes, etiquetteEpinglee: etiquetteEpinglee, tamponEncreur: tamponEncreur, etiquettesSuspendues: etiquettesSuspendues, noteSuspendue: noteSuspendue, postitGrave: postitGrave, pilePostit: pilePostit, bagageGrave: bagageGrave, postitEpingle: postitEpingle, feuilleGravee: feuilleGravee, entourePlume: entourePlume, menuPlan: menuPlan, menuDecor: menuDecor, decorTroncon: decorTroncon, cadreBoite: cadreBoite, coteBoite: coteBoite, COTES: COTES, GABARITS: GABARITS, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

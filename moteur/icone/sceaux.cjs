@@ -222,4 +222,61 @@ S.r_gradue_petit = (pen, sd) => {
   fuseau(pen, 1, -1, 18, { a0: .6, wMin: 3.4, wMax: 6.5, seed: sd + 4, ecart: .3, p: 2, trem: .2 });
   pen.dot(0, 0, 6);
 };
+/* — icônes post-it et étiquettes, sans sceau — */
+function pR(pen, cx, cy, w, h, ang, sd, o) {
+  o = o || {}; const c = Math.cos(ang), si = Math.sin(ang), T = (u, v) => [cx + u * c - v * si, cy + u * si + v * c], a = w / 2, b = h / 2, k = o.corne || 0;
+  const Q = k ? [T(-a, -b), T(a, -b), T(a, b - k), T(a - k, b), T(-a, b)] : [T(-a, -b), T(a, -b), T(a, b), T(-a, b)];
+  if (o.plein) { pen.f(E.curve(Q, true) && 'M' + Q.map((p) => p.join(' ')).join(' L') + ' Z', 1); }
+  else pen.reserve(Q);
+  if (o.hach) pen.hachures(Q, { angle: o.hach, gap: 2.2, w: .4, op: .5, seed: sd + 3 });
+  if (o.pointille) Q.forEach((p, j) => { const q = Q[(j + 1) % Q.length]; pen.s(E.handLine(p[0], p[1], q[0], q[1], sd + j, { amp: .2, bow: .3, over: 0 }), 1.6, .9, '0.3 3.4'); });
+  else pen.trait(Q, { style: 'fin', closed: true, sharp: true, seed: sd, epaisseur: o.ep || 1.2 });
+  if (k) { const F = [T(a - k, b), T(a, b - k), T(a - k, b - k)]; pen.reserve(F); pen.hachures(F, { angle: -.78 + ang, gap: 1.6, w: .35, op: .55, seed: sd + 5 }); pen.trait(F, { style: 'fin', closed: true, sharp: true, seed: sd + 6, epaisseur: .9 }); }
+  const lignes = (x0, y0, ls, w2, papier) => { const f = () => ls.forEach((l, i) => { const p = T(x0, y0 + i * 7.5), q = T(x0 + l, y0 + i * 7.5 + .3); pen.s(E.handLine(p[0], p[1], q[0], q[1], sd + 20 + i, { amp: .3, bow: .3, over: 0 }), w2 || 1.1, .9); }); papier ? pen.gomme(f) : f(); };
+  return { T, lignes };
+}
+/* P1 · le mur : quatre post-it en mosaïque, chacun son style (trait, plein, pointillé, hachuré) */
+S.p_mur = (pen, sd) => {
+  const A = pR(pen, -25, -26, 56, 52, -.03, sd + 1, { ep: 1.4 }); A.lignes(-20, -16, [36, 42, 28, 38], 1.2);
+  const B = pR(pen, 31, -31, 44, 42, .04, sd + 2, { plein: true }); B.lignes(-15, -8, [28, 22, 30], 1.1, true);
+  const C = pR(pen, -29, 30, 48, 50, .02, sd + 3, { pointille: true }); C.lignes(-16, -10, [30, 24, 32, 18], 1.1);
+  const D = pR(pen, 27, 22, 52, 60, -.04, sd + 4, { hach: .9, ep: 1.3, corne: 10 }); pen.gomme(() => pen.dot(...D.T(-4, -6), 13)); D.lignes(-15, -14, [22, 18, 24], 1.1);
+};
+/* P2 · le post-it épinglé : le petit papier épinglé en travers du coin */
+S.p_epingle = (pen, sd) => {
+  const A = pR(pen, -4, 6, 92, 92, -.04, sd + 1, { ep: 1.5, corne: 12 }); A.lignes(-34, -12, [52, 62, 40, 56, 30], 1.3);
+  pen.at('translate(14 -52) rotate(5)', () => E.etiquetteEpinglee(pen, 48, 40, sd + 3));
+  pen.at('translate(14 -52) rotate(5)', () => { pen.s(E.handLine(8, 18, 38, 18, sd + 7, { amp: .2, bow: .2, over: 0 }), 1.3, .9); pen.s(E.handLine(8, 27, 30, 27, sd + 8, { amp: .2, bow: .2, over: 0 }), 1.3, .9); });
+};
+/* P3 · les étiquettes suspendues : un post-it percé, des étiquettes de bagage pendues à des fils */
+S.p_suspendues = (pen, sd) => {
+  const A = pR(pen, 0, -30, 108, 54, -.02, sd + 1, { ep: 1.5 }); A.lignes(-42, -14, [62, 76, 50], 1.3);
+  const pos = [];
+  pen.at('translate(-54 -57)', () => { pos.push(...E.etiquettesSuspendues(pen, 108, 54, [{ w: 24, h: 32 }, { w: 22, h: 32 }, { w: 24, h: 32 }], sd + 4, { milieu: true })); });
+  pos.forEach((p, i) => pen.at('translate(-54 -57) translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') rotate(' + p.a.toFixed(1) + ')', () => { pen.s(E.handLine(-7, 11, 7, 11, sd + 30 + i, { amp: .2, bow: .2, over: 0 }), 1.2, .9); pen.s(E.handLine(-5, 17, 4, 17, sd + 40 + i, { amp: .2, bow: .2, over: 0 }), 1.2, .9); }));
+};
+/* P4 · l'étiquette de bagage seule : grande, gravée, avec son œillet et sa boucle de fil */
+S.p_bagage = (pen, sd) => {
+  const a = -.32, c = Math.cos(a), si = Math.sin(a), T = (u, v) => [u * c - v * si + 6, u * si + v * c + 8], w = 56, h = 96, k = 18;
+  const Q = [T(-w / 2, -h / 2 + k), T(-w / 2 + k, -h / 2), T(w / 2 - k, -h / 2), T(w / 2, -h / 2 + k), T(w / 2, h / 2), T(-w / 2, h / 2)];
+  pen.reserve(Q); pen.hachures(Q.slice(0), { angle: a + .9, gap: 2.4, w: .35, op: .35, seed: sd + 2 });
+  pen.trait(Q, { style: 'fin', closed: true, sharp: true, seed: sd + 1, epaisseur: 1.6 });
+  const o = T(0, -h / 2 + 14); pen.gomme(() => pen.dot(o[0], o[1], 8)); pen.s(E.handCircle(o[0], o[1], 7.5, sd + 3, .2, 1.02), 1.4, 1); pen.s(E.handCircle(o[0], o[1], 4, sd + 4, .15, 1.02), 1.1, 1);
+  pen.gomme(() => { const p = Q.map((q) => q); });
+  [[-18, 2, 36], [-18, 12, 28], [-18, 22, 32], [-18, 34, 20]].forEach(([x, y, l], i) => { const p = T(x, y), q = T(x + l, y + .3); pen.gomme(() => pen.s(E.handLine(p[0] - 2, p[1], q[0] + 2, q[1], sd + 9 + i, { amp: .3, bow: .3, over: 0 }), 5, 1)); pen.s(E.handLine(p[0], p[1], q[0], q[1], sd + 10 + i, { amp: .3, bow: .3, over: 0 }), 1.4, .95); });
+  const p0 = [o[0] - 1, o[1]], bout = [-38, -60];
+  pen.s(E.curve([p0, [p0[0] - 10, p0[1] - 20], [bout[0] + 8, bout[1] + 6], bout], false), 1, .95);
+  pen.s(E.curve([[p0[0] + 1.5, p0[1]], [p0[0] - 5, p0[1] - 24], [bout[0] + 14, bout[1] + 2], [bout[0] + 2, bout[1] - 1]], false), 1, .95);
+  pen.dot(bout[0] + 1, bout[1], 2);
+};
+/* P5 · les tampons : un post-it, et la grappe de tampons dans le coin */
+S.p_tampons = (pen, sd) => {
+  const A = pR(pen, -2, -2, 100, 100, .02, sd + 1, { ep: 1.5 }); A.lignes(-38, -36, [56, 70, 44, 62], 1.3);
+  const t = [[34, 22, 'r'], [30, 22, 'r'], [24, 24, 'o']], pos = [[30, 34], [28, 10], [-6, 34]];
+  t.forEach(([w, h, f], i) => { const [x, y] = pos[i]; pen.at('translate(' + (x - w / 2) + ' ' + (y - h / 2) + ') rotate(' + [-6, 5, -9][i] + ' ' + w / 2 + ' ' + h / 2 + ')', () => { E.tamponEncreur(pen, w, h, sd + 20 + i * 7, { forme: f === 'o' ? 'rond' : 'rect' }); if (f === 'r') { pen.s(E.handLine(6, h * .62, w - 6, h * .62, sd + 50 + i, { amp: .2, bow: .2, over: 0 }), 1.6, .9); pen.s(E.handLine(9, h * .32, w - 9, h * .32, sd + 60 + i, { amp: .2, bow: .2, over: 0 }), .7, .8); } else pen.dot(w / 2, h / 2, 4); }); });
+};
+S.g_postit = (pen, sd) => E.postitGrave(pen, { S: 150, seed: sd });
+S.g_pile = (pen, sd) => E.pilePostit(pen, { S: 150, seed: sd });
+S.g_bagage = (pen, sd) => E.bagageGrave(pen, { S: 140, seed: sd });
+S.g_epingle = (pen, sd) => E.postitEpingle(pen, { S: 150, seed: sd });
 module.exports = { S, E };
