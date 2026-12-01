@@ -3730,7 +3730,8 @@
      etiquetteEpinglee : un petit post-it de papier, épinglé, posé en travers du coin d'un post-it (le texte est posé par l'app). */
   function filetEtiquettes(pen, w, seed, o) {
     o = o || {}; var r = rng(seed), l = w * (.35 + .4 * r()), x0 = o.aligne === 'droite' ? w - l : (r() < .7 ? 0 : (w - l) * r()), y = 2;
-    pen.s(handLine(x0, y, x0 + l, y + (r() - .5) * 1.2, seed + 1, { amp: .35, bow: .6, over: 1.5 }), .7, .75);
+    pen.s(handLine(x0, y, x0 + l, y + (r() - .5) * 1.2, seed + 1, { amp: .35, bow: .6, over: o.simple ? .4 : 1.5 }), .7, .75);
+    if (o.simple) return { l: l, x0: x0 };
     var fin = r(), bx = r() < .5 ? x0 : x0 + l;
     if (fin < .35) pen.dot(bx, y, 1.3); else if (fin < .6) carreau(pen, bx, y, 3); else if (fin < .75) pen.noeud(bx, y, 2, { w: .55 });
     return { l: l, x0: x0 };
@@ -3739,7 +3740,7 @@
     var r = rng(seed), j = function (k) { return (r() - .5) * k; };
     var P = [[j(2), j(2)], [w + j(2), j(2)], [w + j(2), h + j(2)], [j(2), h + j(2)]];
     pen.reserve(P);
-    pen.trait(P, { style: 'fin', closed: true, sharp: true, seed: seed + 3, epaisseur: 1.1 });
+    pen.trait(P, { style: 'fin', closed: true, sharp: true, seed: seed + 3, epaisseur: .8 });
     /* un coin un peu corné, parfois */
     if (r() < .35) { var c = 7 + 4 * r(); pen.reserve([[w - c, h], [w, h - c], [w + 1, h + 1]]); pen.trait([[w - c, h], [w - c * .3, h - c * .35], [w, h - c]], { style: 'fin', seed: seed + 5, epaisseur: .9 }); }
     /* l'épingle : une tête ronde (une petite sphère), ou une punaise, ou un bout de ruban adhésif */
@@ -3754,6 +3755,63 @@
       pen.reserve(Q); pen.hachures(Q, { angle: a + 1.2, gap: 2, w: .35, op: .45, seed: seed + 9 }); pen.trait(Q, { style: 'fin', closed: true, seed: seed + 10, epaisseur: .6 });
     }
     return this;
+  }
+  /* tampon : le cadre d'un coup de tampon encreur, w × h (le texte est posé par l'app, dessous ce dessin).
+     o.forme : 'rond' (un emoji, un chiffre) ou 'rect' (un texte). Bordure simple, double ou pointillée, et l'usure :
+     de petits manques couleur papier, posés par-dessus le texte, plus nombreux d'un côté (le tampon a penché). */
+  function tampon(pen, w, h, seed, o) {
+    o = o || {}; var r = rng(seed), v = r(), ep = 1.3 + .5 * r();
+    if (o.forme === 'rond') {
+      var cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 1;
+      pen.s(handCircle(cx, cy, R, seed + 1, .3, 1.04), ep, .85);
+      if (v < .45) pen.s(handCircle(cx, cy, R - 3.4, seed + 2, .2, 1.02), .55, .8);
+      else if (v < .75) pen.s(handCircle(cx, cy, R - 3.6, seed + 2, .15, 1), .9, .8, '0.3 3');
+    } else {
+      var q = function (k) { return (r() - .5) * k; }, Rc = function (i) { return [[i + q(.8), i + q(.8)], [w - i + q(.8), i + q(.8)], [w - i + q(.8), h - i + q(.8)], [i + q(.8), h - i + q(.8)]]; };
+      pen.trait(Rc(0), { style: 'fin', closed: true, sharp: true, seed: seed + 3, epaisseur: ep });
+      if (v < .45) pen.trait(Rc(3.2), { style: 'fin', closed: true, sharp: true, seed: seed + 4, epaisseur: .6 });
+      else if (v < .7) [[3, 3], [w - 3, 3], [w - 3, h - 3], [3, h - 3]].forEach(function (c) { pen.dot(c[0], c[1], .9); });
+    }
+    /* l'usure */
+    var cote = r() * Math.PI * 2, n = Math.round(w * h / 90);
+    pen.gomme(function () {
+      for (var k = 0; k < n; k++) {
+        var u = r(), t = r(), x = u * w, y = t * h, d = (Math.cos(cote) * (u - .5) + Math.sin(cote) * (t - .5));
+        if (r() < .35 + d * 1.3) pen.dot(x, y, .35 + .75 * r() * r());
+      }
+      if (r() < .5) { var y0 = h * (.3 + .4 * r()); pen.s(handLine(w * .1, y0, w * (.35 + .4 * r()), y0 + (r() - .5) * 3, seed + 9, { amp: .2, bow: .4, over: 0 }), .5 + .4 * r(), .9); }
+    });
+    return this;
+  }
+  /* etiquettesSuspendues : le post-it (w × h) est percé près du bord bas ; de chaque trou part un petit fil (une boucle)
+     qui tient une étiquette de bagage pendue dessous. tailles : [{ w, h }] la taille du texte de chaque étiquette
+     (mesurée par l'app). Dessine trous, fils et étiquettes ; rend la place de chacune : { x, y, a } — x, y le trou de
+     l'étiquette, a l'angle en degrés ; la boîte de texte va de (x - w/2, y - 7) et tourne autour de (w/2, 7). */
+  function etiquettesSuspendues(pen, w, h, tailles, seed) {
+    var r = rng(seed), n = tailles.length, ecart = 8, tot = tailles.reduce(function (a, t) { return a + t.w; }, 0) + (n - 1) * ecart;
+    var serre = tot > w - 16, xs = [], x = 10 + Math.max(0, w - 20 - tot) * r() * .6, hy = h - 9, out = [];
+    tailles.forEach(function (t, i) { if (serre) xs.push(w * (i + .5) / n); else { xs.push(x + t.w / 2); x += t.w + ecart; } });
+    tailles.forEach(function (t, i) {
+      var hx = Math.max(7, Math.min(w - 7, xs[i] + (r() - .5) * 5)), L = 24 + 16 * r() + (serre && i % 2 ? t.h * .8 + 8 : 0);
+      var tx = hx + (r() - .5) * 7, ty = hy + L, a = (r() - .5) * .26, ca = Math.cos(a), sa = Math.sin(a);
+      var T = function (u, v) { return [tx + u * ca - v * sa, ty + u * sa + v * ca]; }, hw = t.w / 2, c = 5;
+      var Q = [T(-hw, -7 + c), T(-hw + c, -7), T(hw - c, -7), T(hw, -7 + c), T(hw, t.h - 7), T(-hw, t.h - 7)];
+      /* le trou du post-it */
+      pen.s(handCircle(hx, hy, 2.3, seed + 20 + i, .12, 1.02), .6, .9);
+      pen.ruban([[hx - 1.8, hy - .6], [hx, hy - 1.6], [hx + 1.8, hy - .6]], [.1, .7, .1]);
+      /* l'étiquette */
+      pen.reserve(Q);
+      pen.trait(Q, { style: 'fin', closed: true, sharp: true, seed: seed + 30 + i, epaisseur: .75 });
+      pen.s(handCircle(tx, ty, 1.9, seed + 40 + i, .1, 1.02), .6, .9);
+      if (r() < .5) pen.s(handCircle(tx, ty, 3.6, seed + 50 + i, .12, 1.02), .45, .55);
+      /* le fil : une boucle, deux brins qui se croisent un peu */
+      var b = (r() - .5) * 4;
+      pen.s(handLine(hx - .7, hy, tx - .5, ty, seed + 60 + i, { amp: .25, bow: b, over: 0 }), .55, .9);
+      pen.s(handLine(hx + .7, hy, tx + .5, ty, seed + 70 + i, { amp: .25, bow: -b * .6, over: 0 }), .55, .9);
+      if (r() < .45) pen.dot(tx + (r() - .5) * 1.5, ty - 4.5, 1.1);
+      out.push({ x: tx, y: ty, a: a * 180 / Math.PI });
+    });
+    return out;
   }
 
   /* ═════════════════════ Le menu d'un livre (images 17, et un peu 10, 15, 16) ═════════════════════
@@ -4030,6 +4088,6 @@
     VERSION: 2, STYLES: STYLES, Formes: Formes, noise1: noise1, curve: curve,
     wobble: wobble, handPath: handPath, plumePath: plumePath, fillPath: fillPath, hatchSegs: hatchSegs,
     toSVG: toSVG, toCanvas: toCanvas, dessin: dessin, svg: svg, canvas: canvas,
-    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, papillon: papillon, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, sismographe: sismographe, phases: phases, eclipse: eclipse, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, filetEtiquettes: filetEtiquettes, etiquetteEpinglee: etiquetteEpinglee, menuPlan: menuPlan, menuDecor: menuDecor, decorTroncon: decorTroncon, cadreBoite: cadreBoite, coteBoite: coteBoite, COTES: COTES, GABARITS: GABARITS, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
+    contour: contour, handBlob: handBlob, profil: profil, ruban: ruban, Corps: Corps, Gravures: { baleine: baleine, spiralePoints: spiralePoints, cerclesDeformes: cerclesDeformes, papillon: papillon, harmonographe: harmonographe, orbitesMesurees: orbitesMesurees, carteCiel: carteCiel, sismographe: sismographe, phases: phases, eclipse: eclipse, phare: phare, ancre: ancre, nautile: nautile, arbre: arbre, fougere: fougere, champignon: champignon, labyrinthe: labyrinthe, lorenz: lorenz, phyllotaxie: phyllotaxie, courbesNiveau: courbesNiveau, globePoints: globePoints, ondes: ondes, helice: helice, armillaire: armillaire, astrolabe: astrolabe, sablier: sablier, cle: cle, rose: rose, galaxie: galaxie, orbites: orbites, encrier: encrier, pileLivres: pileLivres, manuscrit: manuscrit, etagere: etagere, parchemin: parchemin, grimoire: grimoire, montagne: montagne, fils: fils, meduse: meduse, poulpe: poulpe, nuee: nuee, banc: banc, sphere: sphere, soleil: soleil, trouNoir: trouNoir, planeteAnneaux: planeteAnneaux, geante: geante, lune: lune, constellation: constellation }, filetEtiquettes: filetEtiquettes, etiquetteEpinglee: etiquetteEpinglee, tampon: tampon, etiquettesSuspendues: etiquettesSuspendues, menuPlan: menuPlan, menuDecor: menuDecor, decorTroncon: decorTroncon, cadreBoite: cadreBoite, coteBoite: coteBoite, COTES: COTES, GABARITS: GABARITS, DESSINS_MENU: Object.keys(DESSINS_MENU), ILLUSTRATIONS: ILLUSTRATIONS, FAMILLES_ILLUS: FAMILLES_ILLUS, sceauLivre: sceauLivre, sceauRayon: sceauRayon, livreExemple: livreExemple, reglerDetail: function (k) { DETAIL = k || 1; }, autocollant: autocollant, AUTOCOLLANTS_CATALOGUE: AUTOS, AUTOCOLLANTS_ORDRE: AUTO_ORDRE, FAMILLES: FAMILLES, matiere: matiere, FOND_DESSIN: FOND_DESSIN, AUTOCOLLANTS: { oeil: 'Œil', cle: 'Clé', etoile: 'Étoile', cafe: 'Café', hachures: 'Hachures' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
