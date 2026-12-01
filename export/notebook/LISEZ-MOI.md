@@ -2,9 +2,10 @@
 
 Ce dossier contient tout le dessin à la main de Note Book, **déjà dessiné** : contours de post-it, fonds, autocollants.
 L'app n'embarque aucun moteur graphique. Elle affiche ces fichiers, colorés par le thème, avec quelques lignes de CSS.
-Deux exceptions, livrées en petits fichiers de code sans dépendance : le **sceau d'un livre** (bibliothèque, `sceau/`), calculé
-depuis le contenu, et le **décor du menu d'un livre** (`menu/`), calculé depuis le tirage de chaque chapitre ; les illustrations
-du menu, elles, sont déjà dessinées (`menu/illustrations/`).
+Trois exceptions, livrées en petits fichiers de code sans dépendance : le **sceau d'un livre** (bibliothèque, `sceau/`), calculé
+depuis le contenu, le **décor du menu d'un livre** (`menu/`), calculé depuis le tirage de chaque chapitre (les illustrations
+du menu, elles, sont déjà dessinées : `menu/illustrations/`), et les **visuels d'étiquettes** d'un post-it (`etiquettes/`),
+dessinés autour du texte des étiquettes, à sa taille.
 
 - Les fichiers sont produits par le moteur d'encre du dépôt ClaudeIcones (`moteur/encre.js`), avec la commande
   `node moteur/export-notebook.cjs`. **Ne pas les retoucher à la main** : quand la DA change, on relance l'export.
@@ -293,6 +294,101 @@ cadre.innerHTML = M.cadre(boite.w, hauteurEstimee, chapitre.tirage);   // à ét
 - Le titre, les textes des boîtes, l'atelier, la corbeille et les réglages sont du **texte HTML**, posés par l'app sur le décor.
 
 
+## Les étiquettes d'un post-it — `etiquettes/`
+
+Les utilisateurs **créent leurs étiquettes** (un nom, une valeur : texte, chiffre, emoji, date…) et **donnent à chacune un
+visuel**. Un post-it peut donc mélanger plusieurs visuels. On ne choisit rien par type d'étiquette : ce sont des visuels, au choix.
+
+Ce qu'on livre :
+- `etiquettes/etiquettes.js` (balise `<script>` ou `require`, il crée `NoteBookEtiquettes`) et `etiquettes/etiquettes.mjs`
+  (`import`) : le même code, sans dépendance, généré depuis le moteur. **Ne pas le retoucher** : on relance
+  `node moteur/export-etiquettes.cjs`.
+- `etiquettes/exemple.html` : trois post-it complets et testés (dont un avec les six visuels à la fois), en Papier et en Nuit.
+  Il montre la méthode : **l'app pose le texte, le mesure, puis demande le dessin** autour.
+
+### Le hasard : le tirage du post-it
+
+Oui, c'est aléatoire, avec le même système que tout le reste : **tout vient du numéro de tirage du post-it**. Chaque morceau
+en tire ses propres nombres (le module s'en charge), toujours les mêmes : un post-it retrouve exactement ses étiquettes à
+chaque ouverture, et deux post-it ne les ont jamais tout à fait pareilles. Ce qui est tiré :
+- le trait des neutres (longueur, tremblé ; en bas, le petit bout : point, losange, nœud ou rien) ;
+- le papier épinglé (inclinaison, débordement, épingle à tête ronde, punaise ou ruban adhésif, coin parfois corné) ;
+- chaque tampon (inclinaison, petit décalage, bordure simple, double ou à coins pointés, cercle double ou pointillé, usure
+  plus forte d'un côté) ;
+- ce qui pend (longueur et croisement des fils, inclinaison, un fil ou deux pour la note, œillet renforcé ou non, nœud).
+
+Ce qui **n'est pas** tiré : les places (ci-dessous), qui sont des règles.
+
+### Les règles (décidées ensemble — à respecter)
+
+1. **Six visuels** : neutre en haut, neutre en bas, épinglé, tampons, suspendues une par une, suspendues sur une seule note.
+2. **La hauteur du post-it suit son contenu** : pas de vide entre le texte et ce qui est en bas.
+3. Typographie d'une étiquette : le **nom** en petites capitales espacées (IBM Plex Mono, très petit, un peu pâle), la
+   **valeur** en IM Fell DW Pica.
+
+**Neutre en haut**
+4. La ligne d'étiquettes **au-dessus du titre** (elles reviennent à la ligne si besoin), puis un **trait simple** à la main
+   dessous, **qui part de la droite**, sans rien au bout.
+
+**Neutre en bas**
+5. Sous le contenu, un trait à la main **qui part toujours de la gauche** (un petit bout tiré au hasard), puis la ligne d'étiquettes.
+
+**Épinglé**
+6. Un petit papier **épinglé en travers du coin en haut à droite** : il **dépasse** de la boîte et **passe par-dessus le
+   contour**. Les étiquettes y sont l'une sous l'autre (nom au-dessus, valeur dessous).
+7. Il est **juste aussi large que ses étiquettes** (au moins 54 px) et son contour est fin.
+8. Le contenu **s'écarte** pour ne pas passer dessous (un flotteur à droite, rendu par le module) ; la ligne « neutre en
+   haut » s'arrête avant lui.
+
+**Tampons**
+9. Un **petit** coup de tampon par étiquette, **en grappe dans le coin en bas à droite**, qui mord un peu sur le contour :
+   **le 1er dans le coin, le 2e juste au-dessus, le 3e juste à sa gauche**, puis en diagonale, encore au-dessus, encore à gauche.
+10. **Un emoji seul → un tampon rond** (28 px), sans le nom, l'emoji passé **en gris** (encré). **Sinon → un rectangle** de
+    24 px de haut, aussi large que son texte : le nom en tout petit, la valeur en capitales (IBM Plex Mono). Les chiffres
+    sont des rectangles (« Chapitre 2 » se lit mieux qu'un « 2 » seul).
+11. Le dessin du tampon se pose **par-dessus** son texte : son usure mange un peu les lettres.
+12. **Neutre en bas et tampons partagent la même ligne** : les neutres à gauche, la grappe dans le coin.
+
+**Suspendues** (sous le post-it)
+13. Le post-it est **percé** près du bord bas ; de petits **fils** (une boucle, deux brins) passent par-dessus le contour.
+14. **Une seule note** : toutes ses étiquettes sur une même petite note, **à gauche**, **en ligne**, qui **reviennent à la
+    ligne** quand la place manque (texte au plus 62 % de la largeur du post-it, 50 % s'il y a aussi des étiquettes une par une).
+    Elle pend par un fil (et penche un peu plus) ou par deux.
+15. **Une par une** : une étiquette de bagage par fil (coin coupé, œillet), **au milieu** ; **à droite de la note** s'il y a
+    une note unique. Les fils ne percent jamais la grappe de tampons. Trop serrées, elles se décalent en hauteur une sur deux.
+16. Ce qui pend prend de la place : **laisser `dessous` px sous le post-it** (dans une liste ou un tableau, le suivant ne
+    doit pas passer dessus).
+
+### Le code
+
+```js
+const Et = NoteBookEtiquettes;   // ou : import * as Et from './etiquettes/etiquettes.mjs'
+// Toutes les tailles sont en pixels CSS, mesurées sur le texte réellement posé (après document.fonts.ready).
+
+Et.filet(largeur, postit.tirage, 'haut' | 'bas');          // le SVG du trait (largeur × 6)
+
+const E = Et.epingle(texteL, texteH, postit.tirage);       // texteL, texteH : le bloc de texte épinglé, sans son padding
+//   E.svg (à left/top -16px dans la boîte), E.l × E.h, E.droite et E.haut (right / top, négatifs), E.angle (deg, autour de 50 % 20 %),
+//   E.retrait : { l, h } la taille du flotteur à droite en haut du contenu
+
+const taille = Et.tailleTampon(valeur, largeurDuPlusLongTexte);  // { l, h, rond } — Et.estEmoji(valeur) dit si c'est rond
+const G = Et.tampons(tailles, postit.tirage);
+//   G.l × G.h : la boîte de la grappe, dans le coin (marge droite -9px, bas -7px)
+//   G.tampons[i] : { l, h, droite, bas, angle, svg } — en absolu dans la grappe, le svg à left/top -4px, par-dessus le texte
+
+const S = Et.suspendues(postit.largeur, postit.hauteur, { note: { l, h } | null, une: [{ l, h }], grappe: G ? G.l : 0 }, postit.tirage);
+//   S.svg : à left/top -20px du post-it ; S.dessous : la place à laisser dessous
+//   S.note : { x, y, angle } → la note à left x - l/2, top y, tournée autour de (l/2, 0)
+//   S.une[i] : { x, y, angle } → l'étiquette à left x - l/2, top y - 7, tournée autour de (l/2, 7)
+//   tailles : note = largeur du texte + 26 et 17 + lignes × 17 + 7 ; une par une = max(34, texte + 16) et 43
+//   la largeur maximale du texte de la note : Et.largeurNote(postit.largeur, ilYaDesUneParUne)
+```
+
+- Le dessin utilise `currentColor` (l'encre) et `var(--papier)` (les papiers, et l'usure des tampons).
+- On recalcule quand le post-it change de taille ou que ses étiquettes changent ; le hasard, lui, ne bouge pas (le tirage).
+- `exemple.html` est le meilleur point de départ : il fait tout, dans l'ordre (épingle, haut, contenu, bas, dessous).
+
+
 ## À savoir
 
 - **Même origine** : les masques CSS ne marchent qu'avec des fichiers servis par l'app elle-même (Electron, WebView
@@ -302,4 +398,4 @@ cadre.innerHTML = M.cadre(boite.w, hauteurEstimee, chapitre.tirage);   // à ét
   plutôt qu'en masque (chemins avec `pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset` de 1 à 0).
   À faire seulement si l'utilisateur n'a pas coupé les animations (et respecter `prefers-reduced-motion`).
 - Polices : IM Fell English (titres), IM Fell DW Pica (texte), IBM Plex Mono (petites informations).
-- La DA complète et ses décisions sont dans l'artéfact « Note Book — Design » (pages DA et choix, Post-it, Autocollants, Bibliothèque, Menu).
+- La DA complète et ses décisions sont dans l'artéfact « Note Book — Design » (pages DA et choix, Post-it, Autocollants, Bibliothèque, Menu, Étiquettes).

@@ -6,7 +6,7 @@ const path = require('path');
 
 (async () => {
   const racine = path.join(__dirname, '..', 'export', 'notebook');
-  const garder = new Set(['LISEZ-MOI.md', 'exemple.html', 'sceau', 'menu']);
+  const garder = new Set(['LISEZ-MOI.md', 'exemple.html', 'sceau', 'menu', 'etiquettes']);
   if (fs.existsSync(racine)) for (const f of fs.readdirSync(racine)) if (!garder.has(f)) fs.rmSync(path.join(racine, f), { recursive: true, force: true });
   const navigateur = await chromium.launch();
   const page = await navigateur.newPage();
@@ -28,4 +28,5 @@ const path = require('path');
   console.log(chemins.length + ' fichiers, ' + (octets / 1048576).toFixed(1) + ' Mo, dans ' + racine);
   require('./export-sceau.cjs');
   require('./export-menu.cjs');
+  require('./export-etiquettes.cjs');
 })();

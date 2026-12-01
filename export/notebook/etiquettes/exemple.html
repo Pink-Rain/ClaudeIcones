@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note Book — exemple d'étiquettes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+DW+Pica:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Les deux couleurs du thème : tout le dessin les suit. */
+  :root { --papier: #fbfbf8; --encre: #0e0e0f; }
+  body.nuit { --papier: #0e0e0f; --encre: #fbfbf8; }
+  body { margin: 0; background: var(--papier); color: var(--encre); font-family: 'IM Fell DW Pica', Georgia, serif; }
+  .barre { display: flex; gap: 8px; padding: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  .mur { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 48px; padding: 40px; }
+  /* Le post-it (ici un simple cadre CSS ; dans l'app : son contour et son fond, voir plus haut dans le LISEZ-MOI). */
+  .postit { position: relative; width: 300px; border: 1.3px solid var(--encre); background: var(--papier); }
+  .contenu { position: relative; z-index: 1; display: flow-root; padding: 16px 17px 14px; }
+  .preset { font: 9.5px/13px 'IBM Plex Mono', monospace; letter-spacing: .16em; text-transform: uppercase; opacity: .55; margin-bottom: 4px; }
+  .titre { font: 22px/1.1 'IM Fell English', Georgia, serif; margin-bottom: 7px; }
+  .texte { font-size: 16px; line-height: 1.45; white-space: pre-line; }
+  /* une étiquette : son nom (petit, en capitales) et sa valeur */
+  .k { font-family: 'IBM Plex Mono', monospace; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; opacity: .62; }
+  .ligne { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; line-height: 1.35; opacity: .85; }
+  .ligne .k { font-size: 8.5px; margin-right: 5px; }
+  .ligne span { white-space: nowrap; }
+  .haut { display: flow-root; margin-bottom: 9px; }
+  .haut .filet { display: flex; justify-content: flex-end; margin-top: 5px; }
+  .bas { clear: both; display: flex; align-items: flex-end; gap: 10px; margin-top: 9px; }
+  .bas > .neutres { flex: 1; min-width: 0; }
+  .bas .filet { margin-bottom: 5px; }
+  .grappe { position: relative; flex: none; margin-right: -9px; margin-bottom: -7px; }
+  .tampon { position: absolute; }
+  .tampon .txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; opacity: .86; }
+  .tampon .k { font-size: 5px; line-height: 1; letter-spacing: .14em; opacity: 1; }
+  .tampon .v { font: 8px/1.1 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .tampon.rond .v { font-size: 13px; filter: grayscale(1) contrast(1.15); }
+  .tampon svg, .epingle svg, .dessous svg { position: absolute; pointer-events: none; }
+  .epingle { position: absolute; z-index: 3; transform-origin: 50% 20%; }
+  .epingle .txt { position: relative; display: inline-flex; flex-direction: column; gap: 3px; padding: 13px 10px 8px 11px; }
+  .epingle .txt div { font-size: 13px; line-height: 1.25; white-space: nowrap; }
+  .epingle .k { display: block; font-size: 8px; }
+  .dessous { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 3; }
+  .bagage { position: absolute; box-sizing: border-box; padding-top: 13px; text-align: center; }
+  .bagage .k { display: block; font-size: 7.5px; line-height: 9px; }
+  .bagage .v { display: block; font-size: 12.5px; line-height: 16px; white-space: nowrap; }
+  .note { position: absolute; box-sizing: border-box; padding: 17px 12px 0; }
+  .note .tags { display: flex; flex-wrap: wrap; gap: 0 10px; }
+  .note span { font-size: 12.5px; line-height: 17px; white-space: nowrap; }
+  .note .k { font-size: 7.5px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="barre"><button type="button" onclick="document.body.classList.toggle('nuit')">Papier / Nuit</button></div>
+<div class="mur" id="mur"></div>
+<script src="etiquettes.js"></script>
+<script>
+  /* Chaque étiquette a un visuel : haut, bas, epingle, tampon, une (suspendue une par une), note (suspendue, une seule note).
+     Chaque post-it a son tirage (fixé à sa création) : tout le dessin et toutes les petites variations en viennent. */
+  const postits = [
+    { tirage: 4137, preset: 'Lieu', titre: 'Le port', texte: 'Odeur de gasoil et de goémon. Les bateaux rentrent vers six heures ; personne ne parle avant le café.',
+      etiquettes: [['Fil', 'Principal', 'haut'], ['Statut', 'À creuser', 'epingle'], ['Personnages', 'Paul', 'bas'], ['Chapitre', '2', 'tampon'], ['Humeur', '🌊', 'tampon'], ['Lieu', 'Bretagne', 'note'], ['Saison', 'Hiver', 'note'], ['Pages', '42', 'une'], ['Fait', 'non', 'une']] },
+    { tirage: 4211, titre: 'À trancher', texte: 'Le père était pêcheur.\nJeanne a-t-elle un enfant ?',
+      etiquettes: [['Fil', 'Principal', 'haut'], ['Priorité', '★★★☆☆', 'tampon'], ['Urgent', '🔥', 'tampon'], ['Échéance', '12 déc.', 'tampon']] },
+    { tirage: 4285, texte: 'Arbre de famille à compléter. Penser au cousin de Brest.',
+      etiquettes: [['Personnages', 'Paul, Jeanne', 'note'], ['Lieu', 'Brest', 'note'], ['Fait', 'non', 'une'], ['Urgent', '🔥', 'une']] }
+  ];
+  const Et = window.NoteBookEtiquettes, mur = document.getElementById('mur');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tag = (k, v) => '<span><b class="k">' + esc(k) + '</b>' + esc(v) + '</span>';
+
+  function poser(P) {
+    const par = (vis) => P.etiquettes.filter((t) => t[2] === vis);
+    const g = { haut: par('haut'), bas: par('bas'), epingle: par('epingle'), tampon: par('tampon'), une: par('une'), note: par('note') };
+    const postit = el('div', 'postit'), contenu = el('div', 'contenu');
+    postit.appendChild(contenu); mur.appendChild(postit);
+
+    /* 1. l'épingle : on pose son texte, on le mesure, puis le papier autour ; le contenu s'écarte (un flotteur) */
+    if (g.epingle.length) {
+      const boite = el('div', 'epingle'), txt = el('div', 'txt', g.epingle.map((t) => '<div><b class="k">' + esc(t[0]) + '</b>' + esc(t[1]) + '</div>').join(''));
+      boite.appendChild(txt); postit.appendChild(boite);
+      const E = Et.epingle(txt.offsetWidth - 21, txt.offsetHeight - 21, P.tirage);
+      Object.assign(boite.style, { width: E.l + 'px', height: E.h + 'px', right: E.droite + 'px', top: E.haut + 'px', transform: 'rotate(' + E.angle + 'deg)' });
+      boite.insertAdjacentHTML('afterbegin', E.svg); Object.assign(boite.firstChild.style, { left: '-16px', top: '-16px' });
+      const flotteur = el('div'); Object.assign(flotteur.style, { float: 'right', width: E.retrait.l + 'px', height: E.retrait.h + 'px', marginLeft: '8px' });
+      contenu.appendChild(flotteur);
+    }
+    /* 2. neutre en haut : la ligne, puis le trait simple, à la largeur qu'elle a vraiment */
+    if (g.haut.length) {
+      const h = el('div', 'haut'); h.appendChild(el('div', 'ligne', g.haut.map((t) => tag(t[0], t[1])).join(''))); contenu.appendChild(h);
+      const f = el('div', 'filet'); h.appendChild(f); f.innerHTML = Et.filet(h.clientWidth, P.tirage, 'haut');
+    }
+    /* 3. le contenu */
+    if (P.preset) contenu.appendChild(el('div', 'preset', esc(P.preset)));
+    if (P.titre) contenu.appendChild(el('div', 'titre', esc(P.titre)));
+    contenu.appendChild(el('div', 'texte', esc(P.texte)));
+    /* 4. en bas, sur la même ligne : les neutres à gauche, la grappe de tampons dans le coin */
+    if (g.bas.length || g.tampon.length) {
+      const bas = el('div', 'bas'), neutres = el('div', 'neutres'); bas.appendChild(neutres); contenu.appendChild(bas);
+      if (g.tampon.length) {
+        const grappe = el('div', 'grappe'); bas.appendChild(grappe);
+        const elts = g.tampon.map((t) => {
+          const rond = Et.estEmoji(t[1]), d = el('div', 'tampon' + (rond ? ' rond' : ''));
+          d.innerHTML = '<div class="txt">' + (rond ? '' : '<b class="k">' + esc(t[0]) + '</b>') + '<span class="v">' + esc(t[1]) + '</span></div>';
+          /* mesurer ses deux textes (nom, valeur) avant de le dessiner */
+          const m = el('div', d.className, (rond ? '' : '<b class="k">' + esc(t[0]) + '</b><br>') + '<span class="v">' + esc(t[1]) + '</span>');
+          m.style.visibility = 'hidden'; grappe.appendChild(m); const larg = m.offsetWidth; m.remove();
+          grappe.appendChild(d);
+          return { d, taille: Et.tailleTampon(t[1], larg) };
+        });
+        const G = Et.tampons(elts.map((x) => x.taille), P.tirage);
+        Object.assign(grappe.style, { width: G.l + 'px', height: G.h + 'px' });
+        G.tampons.forEach((s, k) => {
+          const d = elts[k].d;
+          Object.assign(d.style, { width: s.l + 'px', height: s.h + 'px', right: s.droite + 'px', bottom: s.bas + 'px', transform: 'rotate(' + s.angle + 'deg)' });
+          d.insertAdjacentHTML('beforeend', s.svg); Object.assign(d.lastChild.style, { left: '-4px', top: '-4px' }); /* par-dessus le texte */
+        });
+      }
+      if (g.bas.length) {
+        const f = el('div', 'filet'); neutres.appendChild(f); neutres.appendChild(el('div', 'ligne', g.bas.map((t) => tag(t[0], t[1])).join('')));
+        f.innerHTML = Et.filet(neutres.clientWidth, P.tirage, 'bas');
+      }
+    }
+    /* 5. dessous : on connaît maintenant la vraie taille du post-it */
+    if (g.note.length || g.une.length) {
+      const L = postit.offsetWidth, H = postit.offsetHeight, dessous = el('div', 'dessous'); postit.appendChild(dessous);
+      let note = null, noteEl = null;
+      if (g.note.length) {
+        noteEl = el('div', 'note', '<div class="tags">' + g.note.map((t) => tag(t[0], t[1])).join('') + '</div>'); dessous.appendChild(noteEl);
+        const tags = noteEl.firstChild; tags.style.maxWidth = Et.largeurNote(L, g.une.length > 0) + 'px'; tags.style.width = 'max-content';
+        note = { l: Math.ceil(tags.offsetWidth) + 26, h: 17 + tags.offsetHeight + 7 };
+      }
+      const unes = g.une.map((t) => { const d = el('div', 'bagage', '<b class="k">' + esc(t[0]) + '</b><span class="v">' + esc(t[1]) + '</span>'); dessous.appendChild(d);
+        return { d, l: Math.max(34, Math.max(d.firstChild.scrollWidth, d.lastChild.scrollWidth) + 16), h: 43 }; });
+      const grappe = postit.querySelector('.grappe'), S = Et.suspendues(L, H, { note, une: unes.map((u) => ({ l: u.l, h: u.h })), grappe: grappe ? grappe.offsetWidth - 9 : 0 }, P.tirage);
+      dessous.insertAdjacentHTML('afterbegin', S.svg); Object.assign(dessous.firstChild.style, { left: '-20px', top: '-20px' });
+      if (note) Object.assign(noteEl.style, { width: note.l + 'px', height: note.h + 'px', left: (S.note.x - note.l / 2) + 'px', top: S.note.y + 'px', transform: 'rotate(' + S.note.angle + 'deg)', transformOrigin: (note.l / 2) + 'px 0px' });
+      unes.forEach((u, k) => { const p = S.une[k];
+        Object.assign(u.d.style, { width: u.l + 'px', height: u.h + 'px', left: (p.x - u.l / 2) + 'px', top: (p.y - 7) + 'px', transform: 'rotate(' + p.angle + 'deg)', transformOrigin: (u.l / 2) + 'px 7px' }); });
+      postit.style.marginBottom = S.dessous + 'px'; /* la place de ce qui pend */
+    }
+  }
+  /* les polices doivent être chargées avant de mesurer */
+  document.fonts.ready.then(() => postits.forEach(poser));
+</script>
+</body>
+</html>

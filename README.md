@@ -68,7 +68,7 @@ Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des art
     `Encre.filetEtiquettes(pen, largeur, tirage, o)` (le petit trait à la main entre la ligne d'étiquettes et le contenu ;
     `{ aligne: 'droite', simple: true }` pour « en haut » : un trait simple, sans rien au bout, qui part de la droite),
     `Encre.etiquetteEpinglee(pen, w, h, tirage)` (un petit papier épinglé, punaisé ou scotché, en travers du coin, aussi
-    large que ses étiquettes), `Encre.tampon(pen, w, h, tirage, { forme: 'rond' | 'rect' })` (un petit coup de tampon
+    large que ses étiquettes), `Encre.tamponEncreur(pen, w, h, tirage, { forme: 'rond' | 'rect' })` (un petit coup de tampon
     par étiquette, en bas à droite : rond pour un emoji seul, rectangle pour un texte ou un chiffre, bordure et usure tirées ;
     le dessin se pose par-dessus le texte) et `Encre.etiquettesSuspendues(pen, w, h, [{ w, h }], tirage)` (le post-it
     percé, des fils, des étiquettes de bagage pendues dessous ; rend la place et l'angle de chaque étiquette) ou
@@ -97,6 +97,9 @@ Régénérer : `node moteur/export-notebook.cjs` (Chromium + Playwright).
 Le menu d'un livre (`export/notebook/menu/`) : `menu.js` / `menu.mjs` (le décor de l'axe et les cadres des boîtes, calculés
 depuis le tirage de chaque chapitre, sans dépendance), les 52 illustrations déjà dessinées, `illustrations.json`, `exemple.html`.
 Régénérer seulement le menu : `node moteur/export-menu.cjs`. Les règles du menu sont dans `export/notebook/LISEZ-MOI.md`.
+Les étiquettes d'un post-it (`export/notebook/etiquettes/`) : `etiquettes.js` / `etiquettes.mjs` (sans dépendance : l'app
+mesure le texte de ses étiquettes, le module dessine autour et dit où poser chaque chose, tout tiré du tirage du post-it) et
+`exemple.html`. Régénérer seulement les étiquettes : `node moteur/export-etiquettes.cjs`. Les règles sont dans le LISEZ-MOI.
 
 ## Voir et régénérer les planches
 Ouvrir les pages HTML dans Chrome/Chromium (fichier local) :
