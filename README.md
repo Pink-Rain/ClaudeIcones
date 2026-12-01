@@ -68,10 +68,12 @@ Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des art
     `Encre.filetEtiquettes(pen, largeur, tirage, o)` (le petit trait à la main entre la ligne d'étiquettes et le contenu ;
     `{ aligne: 'droite', simple: true }` pour « en haut » : un trait simple, sans rien au bout, qui part de la droite),
     `Encre.etiquetteEpinglee(pen, w, h, tirage)` (un petit papier épinglé, punaisé ou scotché, en travers du coin, aussi
-    large que ses étiquettes), `Encre.tampon(pen, w, h, tirage, { forme: 'rond' | 'rect' })` (un coup de tampon par
-    étiquette, en bas à gauche : rond pour un emoji ou un chiffre, rectangle pour un texte, bordure et usure tirées ;
+    large que ses étiquettes), `Encre.tampon(pen, w, h, tirage, { forme: 'rond' | 'rect' })` (un petit coup de tampon
+    par étiquette, en bas à droite : rond pour un emoji seul, rectangle pour un texte ou un chiffre, bordure et usure tirées ;
     le dessin se pose par-dessus le texte) et `Encre.etiquettesSuspendues(pen, w, h, [{ w, h }], tirage)` (le post-it
-    percé, des fils, des étiquettes de bagage pendues dessous ; rend la place et l'angle de chaque étiquette).
+    percé, des fils, des étiquettes de bagage pendues dessous ; rend la place et l'angle de chaque étiquette) ou
+    `Encre.noteSuspendue(pen, w, h, largeurNote, hauteurNote, tirage)` (toutes les étiquettes sur une seule petite note,
+    pendue par un fil ou deux). Neutre en bas : `{ aligne: 'gauche' }`, le trait part toujours de la gauche.
   - Rendu : `Encre.svg(fn, o)` (texte SVG ; `theme: { ink: 'currentColor', … }` pour une icône qui prend la
     couleur du texte ; `anime: true` pour l'encre qui se trace, coupée si l'appareil réduit les animations),
     `Encre.canvas(fn, o)` (PNG), `Encre.dessin(fn, o)` (les calques).
