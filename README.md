@@ -54,12 +54,16 @@ Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des art
     s'accumulent), `anneaux`, `onde`, `gomme` (réserver du papier), `echo` (fantôme décalé).
   - Gravure (`Encre.Gravures`) : le burin, des tailles parallèles qui suivent la forme et s'épaississent dans l'ombre
     (`profil`, `ruban`, `Corps`, `pen.graver`, `pen.graverTravers`, `pen.bord`, `pen.reserve`, `sphere`).
-    La banque : `Encre.ILLUSTRATIONS` (54 dessins, `dessin(pen, x, y, S, tirage, vertical)` dans un carré de côté S),
+    La banque : `Encre.ILLUSTRATIONS` (52 dessins, `dessin(pen, x, y, S, tirage, vertical)` dans un carré de côté S),
     rangés par `Encre.FAMILLES_ILLUS` : animaux, ciel et espace, la mer, le végétal, livres, instruments, signes,
     encre et ornements, esthétique scientifique avec mesures (dans l'esprit de l'image 3), abstraits.
   - Menu d'un livre (images 17, 10, 15, 16) : `Encre.menuPlan(chapitres, o)` (les positions des boîtes) et
     `Encre.menuDecor(pen, plan)` (l'axe, un dessin par chapitre, cadres, nœuds, cercles en pointillé, poussière d'encre).
-    Le décor vient du tirage de chaque chapitre : fixe, il ne change que quand on ajoute un chapitre.
+    Le décor vient du tirage de chaque chapitre : fixe, il ne change que quand on ajoute un chapitre. Tronçons de hauteur
+    fixe ; six gabarits (`Encre.GABARITS` : orbite, cadre, grille, équerres, repères, constellation) dont le tirage choisit
+    un et fait varier les détails ; dessinés dans un repère local, ils se retournent en miroir quand le chapitre change de
+    côté (`Encre.decorTroncon`). `Encre.cadreBoite(pen, w, h, tirage)` : le cadre d'une boîte, tracé à la main
+    (quatre, trois ou deux côtés, un côté à moitié, parfois doublé). La fin de l'axe mène à l'atelier (ex-étiquettes).
   - Rendu : `Encre.svg(fn, o)` (texte SVG ; `theme: { ink: 'currentColor', … }` pour une icône qui prend la
     couleur du texte ; `anime: true` pour l'encre qui se trace, coupée si l'appareil réduit les animations),
     `Encre.canvas(fn, o)` (PNG), `Encre.dessin(fn, o)` (les calques).
