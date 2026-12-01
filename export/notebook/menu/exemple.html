@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note Book — exemple de menu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+DW+Pica:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Les deux couleurs du thème : tout le dessin les suit. */
+  :root { --papier: #fbfbf8; --encre: #0e0e0f; }
+  body.nuit { --papier: #0e0e0f; --encre: #fbfbf8; }
+  body { margin: 0; background: var(--papier); color: var(--encre); font-family: 'IM Fell DW Pica', Georgia, serif; }
+  .barre { display: flex; gap: 8px; padding: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  .menu { position: relative; margin: 0 auto; color: var(--encre); }
+  .menu > .decor, .menu > .dessin { position: absolute; pointer-events: none; }
+  .menu > .dessin svg, .menu > .decor svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .titre { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); padding: 3px 10px 3px 14px; background: var(--papier);
+    font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: .42em; text-transform: uppercase; white-space: nowrap; }
+  .boite { position: absolute; background: var(--papier); box-sizing: border-box; padding: 10px 11px 10px 12px; }
+  .boite > .cadre { position: absolute; inset: 0; pointer-events: none; }
+  .boite > .cadre svg { width: 100%; height: 100%; display: block; }
+  .mot { font-family: 'IM Fell English', Georgia, serif; font-size: 22px; line-height: 27px; }
+  .pron { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; line-height: 15px; opacity: .78; }
+  .nat { font-style: italic; font-size: 12.5px; line-height: 19px; opacity: .7; }
+  .ligne { display: flex; gap: 6px; align-items: baseline; font-size: 13.5px; line-height: 18px; padding: 2.5px 0; }
+  .ligne .num { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; opacity: .65; }
+  .ligne .txt { flex: 1; overflow-wrap: anywhere; }
+  .ligne.page { font-style: italic; font-size: 12.5px; opacity: .82; }
+  .fin { position: absolute; left: 50%; transform: translateX(-50%); font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .34em; text-transform: uppercase; background: var(--papier); padding: 4px 12px; }
+</style>
+</head>
+<body>
+<div class="barre"><button type="button" onclick="document.body.classList.toggle('nuit')">Papier / Nuit</button></div>
+<div class="menu" id="menu"></div>
+<script src="menu.js"></script>
+<script>
+  /* Un livre d'exemple. Chaque chapitre a son tirage (fixé à sa création) et son dessin (tiré à sa création, changeable). */
+  const livre = { titre: 'La Marée basse', chapitres: [
+    { tirage: 101, dessin: 'fils', mot: 'Personnages', pron: 'per·son·nages  /pɛʁ.sɔ.naʒ/', nat: 'n. m. pl.', sous: ['Famille Aubrac', 'Le gardien du phare', 'Secondaires'], pages: ['Idées de noms'] },
+    { tirage: 202, dessin: 'baleine', mot: 'Lieux', pron: 'lieux  /ljø/', nat: 'n. m. pl.', sous: ['Le port', 'Maisons', 'La côte'], pages: ['Carte'] },
+    { tirage: 303, dessin: 'trou-noir', mot: 'Intrigue', pron: 'in·trigue  /ɛ̃.tʁiɡ/', nat: 'n. f.', sous: ['Fil principal', 'Fausses pistes'], pages: ['Chronologie'] },
+    { tirage: 404, dessin: 'cafe', mot: 'Brouillon', pron: 'brouil·lon  /bʁu.jɔ̃/', nat: 'n. m.', sous: [], pages: ['3 post-it à ranger'] }
+  ] };
+  const M = window.NoteBookMenu, racine = document.getElementById('menu');
+  const plan = M.plan(livre.chapitres.map((c) => ({ tirage: c.tirage, boiteH: 150 })), { largeur: 390 });
+  racine.style.width = plan.largeur + 'px'; racine.style.height = plan.hauteur + 'px';
+  /* 1. le décor de tout l'axe, en une fois */
+  const decor = document.createElement('div'); decor.className = 'decor'; decor.style.cssText = 'left:0;top:0;width:' + plan.largeur + 'px;height:' + plan.hauteur + 'px';
+  decor.innerHTML = M.decor(plan, { tirage: 7 }); racine.appendChild(decor);
+  /* 2. le titre du livre */
+  const titre = document.createElement('div'); titre.className = 'titre'; titre.textContent = livre.titre; racine.appendChild(titre);
+  /* 3. pour chaque chapitre : son dessin (fichier déjà dessiné, centré, 380/300 de sa taille), puis sa boîte */
+  plan.troncons.forEach((T, i) => {
+    const c = livre.chapitres[i], cote = T.tailleDessin * 380 / 300;
+    const d = document.createElement('div'); d.className = 'dessin';
+    d.style.cssText = 'left:' + (T.centre[0] - cote / 2) + 'px;top:' + (T.centre[1] - cote / 2) + 'px;width:' + cote + 'px;height:' + cote + 'px';
+    fetch('illustrations/' + c.dessin + '.svg').then((r) => r.text()).then((svg) => { d.innerHTML = svg; });
+    racine.appendChild(d);
+    const b = document.createElement('div'); b.className = 'boite'; b.style.cssText = 'left:' + T.boite.x + 'px;top:' + T.boite.y + 'px;width:' + T.boite.w + 'px';
+    b.innerHTML = '<div class="cadre">' + M.cadre(T.boite.w, 150, c.tirage) + '</div>' +
+      '<div class="mot">' + c.mot + '</div><div class="pron">' + c.pron + '</div><div class="nat">' + c.nat + '</div>' +
+      c.sous.map((s, k) => '<div class="ligne"><span class="num">' + (k + 1) + '.</span><span class="txt">« ' + s + ' »</span><span>+</span></div>').join('') +
+      c.pages.map((p) => '<div class="ligne page"><span class="num">—</span><span class="txt">' + p + '</span></div>').join('');
+    racine.appendChild(b);
+  });
+  /* 4. la fin de l'axe : l'atelier, puis corbeille et réglages */
+  const fin = document.createElement('div'); fin.className = 'fin'; fin.style.top = (plan.finY + 166) + 'px'; fin.textContent = 'Atelier'; racine.appendChild(fin);
+</script>
+</body>
+</html>

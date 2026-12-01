@@ -2693,30 +2693,15 @@
       pen.ruban(arc, arc.map(function (p, i) { return 1.6 * Math.sin(Math.PI * i / 20) * (rad / 6); }));
     }
   }
-  /* Une constellation : deux figures d'étoiles reliées, des étoiles qui scintillent (quatre branches), un ciel semé autour,
-     un cercle de carte en pointillé et ses graduations. Grande, pour se lire de loin. */
   function constellation(pen, o) {
-    o = Object.assign({ x: 0, y: 0, R: 80, seed: 1 }, o);
-    var r = rng(o.seed), R = o.R;
-    var scintille = function (x, y, l, sd) { var br = [[1, 0], [0, 1], [-1, 0], [0, -1]]; br.forEach(function (b, i) { pen.ruban([[x, y], [x + b[0] * l, y + b[1] * l]], [l * .22, .1]); }); [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(function (b) { pen.ruban([[x, y], [x + b[0] * l * .35, y + b[1] * l * .35]], [l * .12, .05]); }); };
-    /* le cercle de la carte, gradué, et deux arcs */
-    pen.s(curve(Formes.cercle(o.x, o.y, R * 1.12), true), .5, .7, '1.5 3');
-    for (var k = 0; k < 72; k++) { var a = k / 72 * TAU, l = k % 6 === 0 ? 6 : 3; regle(pen, o.x + Math.cos(a) * R * 1.12, o.y + Math.sin(a) * R * 1.12, o.x + Math.cos(a) * (R * 1.12 + l), o.y + Math.sin(a) * (R * 1.12 + l), o.seed + 200 + k, .4, .8); }
-    pen.s(curve(Formes.ellipse(o.x, o.y, R * 1.12, R * .4, .3, 0, 80), true), .4, .5, '1 2.5');
-    regle(pen, o.x - R * 1.2, o.y, o.x + R * 1.2, o.y, o.seed + 300, .35, .5, '1 2.5'); regle(pen, o.x, o.y - R * 1.2, o.x, o.y + R * 1.2, o.seed + 301, .35, .5, '1 2.5');
-    /* le ciel semé */
-    var d = []; for (k = 0; k < 260; k++) { var b = r() * TAU, dd = R * 1.08 * Math.sqrt(r()), s = Math.pow(r(), 3); d.push(circleD(o.x + Math.cos(b) * dd, o.y + Math.sin(b) * dd, .3 + 1.1 * s)); }
-    pen.f(d.join(' '), 1);
-    /* deux figures : des étoiles fortes, reliées d'un trait net, et une boucle qui revient */
-    [[-.35, -.25, 6], [.38, .3, 5]].forEach(function (f, fi) {
-      var P = [], cx = o.x + f[0] * R, cy = o.y + f[1] * R;
-      for (var i = 0; i < f[2]; i++) { var a2 = i / f[2] * TAU * .85 + r() * .6, d2 = R * (.22 + .28 * r()); P.push([cx + Math.cos(a2) * d2, cy + Math.sin(a2) * d2 * .85]); }
-      for (i = 1; i < P.length; i++) regle(pen, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], o.seed + 10 * fi + i, .9, 1);
-      if (fi === 0) regle(pen, P[P.length - 1][0], P[P.length - 1][1], P[1][0], P[1][1], o.seed + 40, .9, 1);
-      P.forEach(function (p, k2) { var forte = k2 % 2 === 0; if (forte) { pen.dot(p[0], p[1], 2.6); scintille(p[0], p[1], 9 + 5 * r(), o.seed + 50 + k2); } else pen.noeud(p[0], p[1], 3.2, { forme: 'double', w: .9 }); });
-    });
-    /* une étoile filante */
-    var e0 = [o.x + R * .2, o.y - R * .75], e1 = [o.x + R * .75, o.y - R * .45]; pen.ruban([e0, e1], [.1, 1.6]); pen.dot(e1[0], e1[1], 2);
+    o = Object.assign({ x: 0, y: 0, R: 80, seed: 1, n: 9 }, o);
+    var r = rng(o.seed), P = [];
+    for (var i = 0; i < o.n; i++) { var a = r() * TAU, d = o.R * (.15 + .85 * Math.sqrt(r())); P.push([o.x + Math.cos(a) * d, o.y + Math.sin(a) * d * .8]); }
+    P.sort(function (a, b) { return a[0] - b[0]; });
+    for (i = 1; i < P.length; i++) { var j = i - 1; regle(pen, P[j][0], P[j][1], P[i][0], P[i][1], o.seed + i, .55, .85); if (r() < .3 && i > 1) regle(pen, P[i - 2][0], P[i - 2][1], P[i][0], P[i][1], o.seed + 40 + i, .45, .6, '1.5 2.5'); }
+    P.forEach(function (p, k) { var s = r(); if (s > .6) { pen.noeud(p[0], p[1], 3.2, { forme: 'double', w: .8 }); var l = 7 + 4 * r(); regle(pen, p[0] - l, p[1], p[0] + l, p[1], o.seed + 70 + k, .4, .7); regle(pen, p[0], p[1] - l, p[0], p[1] + l, o.seed + 80 + k, .4, .7); } else pen.dot(p[0], p[1], 1.4 + 1.6 * s); });
+    pen.s(curve(Formes.arc(o.x, o.y, o.R * 1.12, .4, 4.6, 80)), .5, .7, '1.5 3');
+    etoiles(pen, o.x - o.R * 1.2, o.y - o.R, o.R * 2.4, o.R * 2, 60, o.seed + 9);
   }
 
   /* ——— Les animaux ——— */
@@ -3761,7 +3746,7 @@
   illus('lune', 'Lune', 'espace', function (pen, x, y, S, sd) { lune(pen, { x: x, y: y, R: S * .34, seed: sd }); });
   illus('galaxie', 'Galaxie', 'espace', function (pen, x, y, S, sd) { galaxie(pen, { x: x, y: y, R: S * .4, seed: sd }); });
   illus('orbites', 'Sphère et orbites', 'espace', function (pen, x, y, S, sd) { orbites(pen, { x: x, y: y, R: S * .19, seed: sd }); });
-  illus('constellation', 'Constellation', 'espace', function (pen, x, y, S, sd) { constellation(pen, { x: x, y: y, R: S * .4, seed: sd }); });
+  illus('constellation', 'Constellation', 'espace', function (pen, x, y, S, sd) { constellation(pen, { x: x, y: y, R: S * .34, seed: sd }); });
   illus('rose', 'Rose des vents', 'instruments', function (pen, x, y, S, sd) { rose(pen, { x: x, y: y, R: S * .34, seed: sd }); });
   illus('pile', 'Pile de livres', 'livres', function (pen, x, y, S, sd) { pileLivres(pen, { x: x, y: y, S: S * .9, seed: sd }); });
   illus('manuscrit', 'Manuscrit ouvert', 'livres', function (pen, x, y, S, sd) { manuscrit(pen, { x: x, y: y - S * .04, S: S * .98, seed: sd }); });
@@ -3950,7 +3935,7 @@
       function () { var q = place(), n2 = 3 + Math.floor(r() * 3), dv = r() < .5; for (var e = 0; e < n2; e++) { var p = L(q[0] + (dv ? 0 : e * 9), q[1] + (dv ? e * 9 : 0)); pen.noeud(p[0], p[1], 1.9, { w: .55, forme: e === 0 ? 'double' : 'creux' }); } },
       function () { var q = place(), a0 = r() * TAU, Ra = 26 + 10 * r(), da = 1 + .6 * r(), ne = 14; for (var e = 0; e <= ne; e++) { var aa = a0 + da * e / ne, p0 = L(q[0] + Math.cos(aa) * Ra, q[1] + Math.sin(aa) * Ra), p1 = L(q[0] + Math.cos(aa) * (Ra + (e % 5 ? 3.5 : 7)), q[1] + Math.sin(aa) * (Ra + (e % 5 ? 3.5 : 7))); regle(pen, p0[0], p0[1], p1[0], p1[1], sd + 310 + e, .45); } pen.s(curve(Formes.arc(0, 0, Ra, a0, a0 + da, 24).map(function (z) { return L(q[0] + z[0], q[1] + z[1]); })), .55, .9); var pc = L(q[0], q[1]), pe = L(q[0] + Math.cos(a0 + da * .6) * Ra, q[1] + Math.sin(a0 + da * .6) * Ra); regle(pen, pc[0], pc[1], pe[0], pe[1], sd + 330, .45, .7, '1.5 2'); pen.dot(pc[0], pc[1], 1.4); },
       function () { var q = place(), p = L(q[0], q[1]), l = 3 + 2 * r(); regle(pen, p[0] - l, p[1] - l, p[0] + l, p[1] + l, sd + 320, .55); regle(pen, p[0] - l, p[1] + l, p[0] + l, p[1] - l, sd + 321, .55); },
-      function () { var a = L(u0 + (r() - .5) * S * .2, cy + S * .1), b = L(u0 + S * (.4 + .3 * r()) * (r() < .5 ? 1 : -.4), cy + S * (r() < .5 ? -.5 : .5) * (.6 + .3 * r())); poussiere(pen, a, b, 140, 8, sd + 330); },
+      function () { if (r() < .5) return TOUCHES[0](); var q = place(), p = L(q[0], q[1]), an = r() * TAU; gerbe(pen, p[0], p[1], an, 26 + 22 * r(), .7 + .6 * r(), sd + 330); },
       function () { var q = place(); for (var e = 0; e < 3; e++) { var p0 = L(q[0], q[1] + e * 5), p1 = L(q[0] + 10 + 12 * r(), q[1] + e * 5); pen.s(polyD([p0, p1]), e ? .9 : 1.6, e ? .4 : .6); } },
       function () { var q = place(), p = L(q[0], q[1]); pen.s(handCircle(p[0], p[1], 4 + 2 * r(), sd + 340, .15, 1.02), .5, .9); pen.s(handCircle(p[0], p[1], 7 + 3 * r(), sd + 341, .15, 1.02), .45, .7, '1.2 2'); },
       function () { var q = place(), a = L(q[0], q[1]), lg = 16 + 14 * r(), an = r() * TAU, b = L(q[0] + Math.cos(an) * lg, q[1] + Math.sin(an) * lg); regle(pen, a[0], a[1], b[0], b[1], sd + 350, .55, .9); var d = Math.atan2(b[1] - a[1], b[0] - a[0]); pen.f(polyD([[b[0] + Math.cos(d) * 5, b[1] + Math.sin(d) * 5], [b[0] + Math.cos(d + 2.5) * 4, b[1] + Math.sin(d + 2.5) * 4], [b[0] + Math.cos(d - 2.5) * 4, b[1] + Math.sin(d - 2.5) * 4]], true), 1); },
@@ -3958,15 +3943,24 @@
     ];
     var ordre = TOUCHES.map(function (f, i) { return i; }).sort(function () { return r() - .5; }), nt = 2 + (r() < .4 ? 1 : 0);
     for (k = 0; k < nt; k++) TOUCHES[ordre[k]]();
-    /* commun : de petits carrés et un anneau sur l'axe, une traînée de poussière d'encre (parfois) */
+    /* commun : de petits carrés et un anneau sur l'axe */
     var nq = 1 + Math.floor(r() * 3); for (k = 0; k < nq; k++) carreau(pen, ax, T.y0 + (T.y1 - T.y0) * (.62 + .3 * r()), 3.4 + r() * 1.4);
     pen.noeud(ax, T.y1 - 10, 2.6, { w: .7 });
-    if (r() < .45) { var pa3 = L(u0 + (r() - .5) * S * .3, cy + S * .15), pb3 = L(u0 + S * (.5 + .3 * r()), cy + S * (.45 + .2 * r())); poussiere(pen, pa3, pb3, 200, 10, sd + 50); }
+
   }
 
   function carreau(pen, x, y, s) { pen.f(polyD([[x - s / 2, y - s / 2], [x + s / 2, y - s / 2], [x + s / 2, y + s / 2], [x - s / 2, y + s / 2]], true), 1); }
   function regle(pen, x0, y0, x1, y1, sd, w, op, dash) { pen.s(handLine(x0, y0, x1, y1, sd, { amp: .12, bow: .25, over: 1.2 }), w || .55, op == null ? .85 : op, dash); }
   function mire(pen, x, y, s, sd) { pen.s(handCircle(x, y, s * .55, sd, .1, 1.02), .55, .9); regle(pen, x - s, y, x + s, y, sd + 1, .5); regle(pen, x, y - s, x, y + s, sd + 2, .5); }
+  /* Une gerbe d'encre : une projection en éventail, d'un point vers une direction (angle), sur une longueur L, ouverte de
+     « ouverture » radians ; dense et fine au départ, elle s'ouvre, s'éclaircit, et finit en quelques gouttes. */
+  function gerbe(pen, x, y, angle, L, ouverture, sd) {
+    var r = rng(sd), d = [];
+    for (var i = 0; i < 170; i++) { var t = Math.pow(r(), .75), a = angle + (r() - .5) * ouverture * (.3 + .7 * t), dd = L * t; d.push(circleD(x + Math.cos(a) * dd, y + Math.sin(a) * dd, .3 + .9 * Math.pow(r(), 3) * (.4 + t))); }
+    for (i = 0; i < 6; i++) { var b = angle + (r() - .5) * ouverture, l0 = L * (.5 + .4 * r()), l1 = l0 + L * (.15 + .2 * r()); pen.ruban([[x + Math.cos(b) * l0, y + Math.sin(b) * l0], [x + Math.cos(b) * l1, y + Math.sin(b) * l1]], [.1, .9 + r()]); pen.dot(x + Math.cos(b) * (l1 + 2.5), y + Math.sin(b) * (l1 + 2.5), 1.2 + r() * 1.2); }
+    pen.f(d.join(' '), 1);
+    pen.tache(x, y, 2.2 + r() * 1.5, { gouttes: 0, agitation: .2, seed: sd + 1 });
+  }
   function poussiere(pen, a, b, n, larg, sd) {
     var r = rng(sd), d = [];
     for (var i = 0; i < n; i++) { var t = Math.pow(r(), .7), p = mixPt(a, b, t), s = (r() - .5) * larg * (1 - t * .6) * 2; d.push(circleD(p[0] + s * .6 + Math.sin(t * 7) * larg * .4, p[1] + s, .25 + 1 * Math.pow(r(), 4) * (1 - t))); }
@@ -3992,20 +3986,23 @@
       if (!o.sansDessins) { var Dn = DESSINS_MENU[T.dessin] || DESSINS_MENU.rose; Dn(pen, cx, cy, S * .92, sd); }
     });
     /* la fin : la flèche vers l'atelier */
-    var fy = P.finY + 150, ya = P.finY + 178, rf = rng(sd0 + 77);
+    var fy = P.finY + 150, ya = P.finY + 178, rf = rng(sd0 + 77), k;
     pen.f(polyD([[ax, fy + 12], [ax - 4.5, fy], [ax + 4.5, fy]], true), 1);
-    /* une règle graduée sur l'axe, du dernier chapitre à la flèche */
-    for (var k = 0; k <= 24; k++) { var yk = P.finY + 12 + k * 5.5; regle(pen, ax, yk, ax + (k % 5 ? 4 : 9), yk, sd0 + 400 + k, .45, .8); }
-    carreau(pen, ax, P.finY + 24, 4); pen.noeud(ax, P.finY + 70, 3.2, { w: .8, forme: 'double' });
-    /* l'atelier dans son cercle en pointillé (comme le titre en haut), une ligne et deux carrés, deux arcs gradués */
-    pen.s(curve(Formes.arc(ax, ya, 70, -Math.PI * .38, Math.PI * 1.38, 80)), .6, .8, '2 3.2');
-    regle(pen, ax - 112, ya, ax + 112, ya, sd0 + 9, .5, .5);
-    carreau(pen, ax - 70, ya, 4); carreau(pen, ax + 70, ya, 4);
-    [[-1, .8], [1, -.6]].forEach(function (c2, i) { var a0 = Math.PI * (c2[0] > 0 ? -.15 : .85) + c2[1] * .1, R2 = 86 + 6 * i; pen.s(curve(Formes.arc(ax, ya, R2, a0, a0 + .9, 24)), .5, .8); for (var e = 0; e <= 12; e++) { var aa = a0 + .9 * e / 12; regle(pen, ax + Math.cos(aa) * R2, ya + Math.sin(aa) * R2, ax + Math.cos(aa) * (R2 + (e % 4 ? 3 : 6)), ya + Math.sin(aa) * (R2 + (e % 4 ? 3 : 6)), sd0 + 500 + 20 * i + e, .45); } });
-    /* sous l'atelier : trois nœuds et une petite mire, vers la corbeille et les réglages */
-    for (k = 0; k < 3; k++) pen.noeud(ax - 18 + k * 18, ya + 82, 2, { w: .6, forme: k === 1 ? 'double' : 'creux' });
-    mire(pen, ax + 128, ya - 46, 6, sd0 + 600); pen.s(polyD([[ax - 132, ya + 36], [ax - 129, ya + 40], [ax - 132, ya + 44], [ax - 135, ya + 40]], true), .6, .9);
-    poussiere(pen, [ax + 40, ya + 30], [ax + 150, ya + 70], 120, 7, sd0 + 610);
+    /* la fin a toujours la même structure (l'atelier dans son cercle, comme le titre en haut), mais ses détails viennent du
+       tirage du livre : deux livres ne finissent pas pareil */
+    var reg0 = P.finY + 10 + 40 * rf(), nreg = 10 + Math.floor(rf() * 16), pasR = 4.5 + 2 * rf();
+    if (rf() < .75) for (k = 0; k <= nreg; k++) { var yk = reg0 + k * pasR; if (yk > fy - 6) break; regle(pen, ax, yk, ax + (k % 5 ? 4 : 9), yk, sd0 + 400 + k, .45, .8); }
+    carreau(pen, ax, P.finY + 18 + 20 * rf(), 3.6 + rf() * 1.4); pen.noeud(ax, P.finY + 60 + 30 * rf(), 3, { w: .8, forme: rf() < .5 ? 'double' : 'creux' });
+    var Rc = 62 + 14 * rf(), ac = -Math.PI * (.3 + .15 * rf());
+    pen.s(curve(Formes.arc(ax, ya, Rc, ac, ac + Math.PI * (1.55 + .3 * rf()), 80)), .6, .8, rf() < .5 ? '2 3.2' : '5 3.5');
+    regle(pen, ax - Rc - 30 - 20 * rf(), ya, ax + Rc + 30 + 20 * rf(), ya, sd0 + 9, .5, .5);
+    carreau(pen, ax - Rc, ya, 4); carreau(pen, ax + Rc, ya, 4);
+    var nArcs = 1 + Math.floor(rf() * 3);
+    for (var i2 = 0; i2 < nArcs; i2++) { var a0 = rf() * TAU, R2 = Rc + 14 + 10 * i2 + 8 * rf(), da = .5 + .7 * rf(); pen.s(curve(Formes.arc(ax, ya, R2, a0, a0 + da, 24)), .5, .8, rf() < .3 ? '1.5 2.5' : 'none'); if (rf() < .7) for (var e = 0; e <= 12; e++) { var aa = a0 + da * e / 12; regle(pen, ax + Math.cos(aa) * R2, ya + Math.sin(aa) * R2, ax + Math.cos(aa) * (R2 + (e % 4 ? 3 : 6)), ya + Math.sin(aa) * (R2 + (e % 4 ? 3 : 6)), sd0 + 500 + 20 * i2 + e, .45); } }
+    var nN = 2 + Math.floor(rf() * 3); for (k = 0; k < nN; k++) pen.noeud(ax - (nN - 1) * 9 + k * 18, ya + 82, 2, { w: .6, forme: k === Math.floor(nN / 2) ? 'double' : 'creux' });
+    var cotes = rf() < .5 ? 1 : -1; mire(pen, ax + cotes * (110 + 30 * rf()), ya - 30 - 30 * rf(), 6, sd0 + 600);
+    if (rf() < .6) { var lx = ax - cotes * (115 + 25 * rf()), ly = ya + 20 + 30 * rf(); pen.s(polyD([[lx, ly - 4], [lx + 3, ly], [lx, ly + 4], [lx - 3, ly]], true), .6, .9); }
+    if (rf() < .5) { var gx = ax - cotes * (120 + 20 * rf()), gy = ya - 60 - 20 * rf(); for (k = 0; k < 3; k++) pen.noeud(gx, gy + k * 9, 1.9, { w: .55, forme: k ? 'creux' : 'double' }); }
   }
 
   g.Encre = {

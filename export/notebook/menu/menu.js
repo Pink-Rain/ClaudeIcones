@@ -435,7 +435,7 @@
       function () { var q = place(), n2 = 3 + Math.floor(r() * 3), dv = r() < .5; for (var e = 0; e < n2; e++) { var p = L(q[0] + (dv ? 0 : e * 9), q[1] + (dv ? e * 9 : 0)); pen.noeud(p[0], p[1], 1.9, { w: .55, forme: e === 0 ? 'double' : 'creux' }); } },
       function () { var q = place(), a0 = r() * TAU, Ra = 26 + 10 * r(), da = 1 + .6 * r(), ne = 14; for (var e = 0; e <= ne; e++) { var aa = a0 + da * e / ne, p0 = L(q[0] + Math.cos(aa) * Ra, q[1] + Math.sin(aa) * Ra), p1 = L(q[0] + Math.cos(aa) * (Ra + (e % 5 ? 3.5 : 7)), q[1] + Math.sin(aa) * (Ra + (e % 5 ? 3.5 : 7))); regle(pen, p0[0], p0[1], p1[0], p1[1], sd + 310 + e, .45); } pen.s(curve(Formes.arc(0, 0, Ra, a0, a0 + da, 24).map(function (z) { return L(q[0] + z[0], q[1] + z[1]); })), .55, .9); var pc = L(q[0], q[1]), pe = L(q[0] + Math.cos(a0 + da * .6) * Ra, q[1] + Math.sin(a0 + da * .6) * Ra); regle(pen, pc[0], pc[1], pe[0], pe[1], sd + 330, .45, .7, '1.5 2'); pen.dot(pc[0], pc[1], 1.4); },
       function () { var q = place(), p = L(q[0], q[1]), l = 3 + 2 * r(); regle(pen, p[0] - l, p[1] - l, p[0] + l, p[1] + l, sd + 320, .55); regle(pen, p[0] - l, p[1] + l, p[0] + l, p[1] - l, sd + 321, .55); },
-      function () { var a = L(u0 + (r() - .5) * S * .2, cy + S * .1), b = L(u0 + S * (.4 + .3 * r()) * (r() < .5 ? 1 : -.4), cy + S * (r() < .5 ? -.5 : .5) * (.6 + .3 * r())); poussiere(pen, a, b, 140, 8, sd + 330); },
+      function () { if (r() < .5) return TOUCHES[0](); var q = place(), p = L(q[0], q[1]), an = r() * TAU; gerbe(pen, p[0], p[1], an, 26 + 22 * r(), .7 + .6 * r(), sd + 330); },
       function () { var q = place(); for (var e = 0; e < 3; e++) { var p0 = L(q[0], q[1] + e * 5), p1 = L(q[0] + 10 + 12 * r(), q[1] + e * 5); pen.s(polyD([p0, p1]), e ? .9 : 1.6, e ? .4 : .6); } },
       function () { var q = place(), p = L(q[0], q[1]); pen.s(handCircle(p[0], p[1], 4 + 2 * r(), sd + 340, .15, 1.02), .5, .9); pen.s(handCircle(p[0], p[1], 7 + 3 * r(), sd + 341, .15, 1.02), .45, .7, '1.2 2'); },
       function () { var q = place(), a = L(q[0], q[1]), lg = 16 + 14 * r(), an = r() * TAU, b = L(q[0] + Math.cos(an) * lg, q[1] + Math.sin(an) * lg); regle(pen, a[0], a[1], b[0], b[1], sd + 350, .55, .9); var d = Math.atan2(b[1] - a[1], b[0] - a[0]); pen.f(polyD([[b[0] + Math.cos(d) * 5, b[1] + Math.sin(d) * 5], [b[0] + Math.cos(d + 2.5) * 4, b[1] + Math.sin(d + 2.5) * 4], [b[0] + Math.cos(d - 2.5) * 4, b[1] + Math.sin(d - 2.5) * 4]], true), 1); },
@@ -443,10 +443,10 @@
     ];
     var ordre = TOUCHES.map(function (f, i) { return i; }).sort(function () { return r() - .5; }), nt = 2 + (r() < .4 ? 1 : 0);
     for (k = 0; k < nt; k++) TOUCHES[ordre[k]]();
-    /* commun : de petits carrés et un anneau sur l'axe, une traînée de poussière d'encre (parfois) */
+    /* commun : de petits carrés et un anneau sur l'axe */
     var nq = 1 + Math.floor(r() * 3); for (k = 0; k < nq; k++) carreau(pen, ax, T.y0 + (T.y1 - T.y0) * (.62 + .3 * r()), 3.4 + r() * 1.4);
     pen.noeud(ax, T.y1 - 10, 2.6, { w: .7 });
-    if (r() < .45) { var pa3 = L(u0 + (r() - .5) * S * .3, cy + S * .15), pb3 = L(u0 + S * (.5 + .3 * r()), cy + S * (.45 + .2 * r())); poussiere(pen, pa3, pb3, 200, 10, sd + 50); }
+
   }
     function menuDecor(pen, P, o) {
     o = o || {};
@@ -468,20 +468,23 @@
       if (!o.sansDessins) { var Dn = DESSINS_MENU[T.dessin] || DESSINS_MENU.rose; Dn(pen, cx, cy, S * .92, sd); }
     });
     /* la fin : la flèche vers l'atelier */
-    var fy = P.finY + 150, ya = P.finY + 178, rf = rng(sd0 + 77);
+    var fy = P.finY + 150, ya = P.finY + 178, rf = rng(sd0 + 77), k;
     pen.f(polyD([[ax, fy + 12], [ax - 4.5, fy], [ax + 4.5, fy]], true), 1);
-    /* une règle graduée sur l'axe, du dernier chapitre à la flèche */
-    for (var k = 0; k <= 24; k++) { var yk = P.finY + 12 + k * 5.5; regle(pen, ax, yk, ax + (k % 5 ? 4 : 9), yk, sd0 + 400 + k, .45, .8); }
-    carreau(pen, ax, P.finY + 24, 4); pen.noeud(ax, P.finY + 70, 3.2, { w: .8, forme: 'double' });
-    /* l'atelier dans son cercle en pointillé (comme le titre en haut), une ligne et deux carrés, deux arcs gradués */
-    pen.s(curve(Formes.arc(ax, ya, 70, -Math.PI * .38, Math.PI * 1.38, 80)), .6, .8, '2 3.2');
-    regle(pen, ax - 112, ya, ax + 112, ya, sd0 + 9, .5, .5);
-    carreau(pen, ax - 70, ya, 4); carreau(pen, ax + 70, ya, 4);
-    [[-1, .8], [1, -.6]].forEach(function (c2, i) { var a0 = Math.PI * (c2[0] > 0 ? -.15 : .85) + c2[1] * .1, R2 = 86 + 6 * i; pen.s(curve(Formes.arc(ax, ya, R2, a0, a0 + .9, 24)), .5, .8); for (var e = 0; e <= 12; e++) { var aa = a0 + .9 * e / 12; regle(pen, ax + Math.cos(aa) * R2, ya + Math.sin(aa) * R2, ax + Math.cos(aa) * (R2 + (e % 4 ? 3 : 6)), ya + Math.sin(aa) * (R2 + (e % 4 ? 3 : 6)), sd0 + 500 + 20 * i + e, .45); } });
-    /* sous l'atelier : trois nœuds et une petite mire, vers la corbeille et les réglages */
-    for (k = 0; k < 3; k++) pen.noeud(ax - 18 + k * 18, ya + 82, 2, { w: .6, forme: k === 1 ? 'double' : 'creux' });
-    mire(pen, ax + 128, ya - 46, 6, sd0 + 600); pen.s(polyD([[ax - 132, ya + 36], [ax - 129, ya + 40], [ax - 132, ya + 44], [ax - 135, ya + 40]], true), .6, .9);
-    poussiere(pen, [ax + 40, ya + 30], [ax + 150, ya + 70], 120, 7, sd0 + 610);
+    /* la fin a toujours la même structure (l'atelier dans son cercle, comme le titre en haut), mais ses détails viennent du
+       tirage du livre : deux livres ne finissent pas pareil */
+    var reg0 = P.finY + 10 + 40 * rf(), nreg = 10 + Math.floor(rf() * 16), pasR = 4.5 + 2 * rf();
+    if (rf() < .75) for (k = 0; k <= nreg; k++) { var yk = reg0 + k * pasR; if (yk > fy - 6) break; regle(pen, ax, yk, ax + (k % 5 ? 4 : 9), yk, sd0 + 400 + k, .45, .8); }
+    carreau(pen, ax, P.finY + 18 + 20 * rf(), 3.6 + rf() * 1.4); pen.noeud(ax, P.finY + 60 + 30 * rf(), 3, { w: .8, forme: rf() < .5 ? 'double' : 'creux' });
+    var Rc = 62 + 14 * rf(), ac = -Math.PI * (.3 + .15 * rf());
+    pen.s(curve(Formes.arc(ax, ya, Rc, ac, ac + Math.PI * (1.55 + .3 * rf()), 80)), .6, .8, rf() < .5 ? '2 3.2' : '5 3.5');
+    regle(pen, ax - Rc - 30 - 20 * rf(), ya, ax + Rc + 30 + 20 * rf(), ya, sd0 + 9, .5, .5);
+    carreau(pen, ax - Rc, ya, 4); carreau(pen, ax + Rc, ya, 4);
+    var nArcs = 1 + Math.floor(rf() * 3);
+    for (var i2 = 0; i2 < nArcs; i2++) { var a0 = rf() * TAU, R2 = Rc + 14 + 10 * i2 + 8 * rf(), da = .5 + .7 * rf(); pen.s(curve(Formes.arc(ax, ya, R2, a0, a0 + da, 24)), .5, .8, rf() < .3 ? '1.5 2.5' : 'none'); if (rf() < .7) for (var e = 0; e <= 12; e++) { var aa = a0 + da * e / 12; regle(pen, ax + Math.cos(aa) * R2, ya + Math.sin(aa) * R2, ax + Math.cos(aa) * (R2 + (e % 4 ? 3 : 6)), ya + Math.sin(aa) * (R2 + (e % 4 ? 3 : 6)), sd0 + 500 + 20 * i2 + e, .45); } }
+    var nN = 2 + Math.floor(rf() * 3); for (k = 0; k < nN; k++) pen.noeud(ax - (nN - 1) * 9 + k * 18, ya + 82, 2, { w: .6, forme: k === Math.floor(nN / 2) ? 'double' : 'creux' });
+    var cotes = rf() < .5 ? 1 : -1; mire(pen, ax + cotes * (110 + 30 * rf()), ya - 30 - 30 * rf(), 6, sd0 + 600);
+    if (rf() < .6) { var lx = ax - cotes * (115 + 25 * rf()), ly = ya + 20 + 30 * rf(); pen.s(polyD([[lx, ly - 4], [lx + 3, ly], [lx, ly + 4], [lx - 3, ly]], true), .6, .9); }
+    if (rf() < .5) { var gx = ax - cotes * (120 + 20 * rf()), gy = ya - 60 - 20 * rf(); for (k = 0; k < 3; k++) pen.noeud(gx, gy + k * 9, 1.9, { w: .55, forme: k ? 'creux' : 'double' }); }
   }
 
   var COULEURS = { ink: 'currentColor', paper: 'var(--papier, #fbfbf8)' };
@@ -498,9 +501,9 @@
     return { largeur: P.w, hauteur: P.h, axe: P.axe, finY: P.finY, interne: P,
       troncons: P.troncons.map(function (T) { return { y0: T.y0, y1: T.y1, cote: T.cote, centre: T.centre, S: T.S, tailleDessin: T.S * .92, boite: { x: T.boite.x, y: T.boite.y, w: T.boite.w }, noeud: T.noeud }; }) };
   }
-  /* decor(plan) → le SVG du décor de tout le menu (l'axe, la tête, les gabarits de chaque chapitre, la fin), sans les dessins.
+  /* decor(plan, { tirage }) → le SVG du décor de tout le menu (tirage : celui du livre, il décide des détails de la fin de l'axe) (l'axe, la tête, les gabarits de chaque chapitre, la fin), sans les dessins.
      Il prend la couleur du texte : le poser avec « color: var(--encre) ». Taille : plan.largeur × plan.hauteur. */
-  function decor(p) { return enSVG(function (pen) { menuDecor(pen, p.interne, { seed: 7, sansDessins: true }); }, p.largeur, p.hauteur); }
+  function decor(p, o) { o = o || {}; return enSVG(function (pen) { menuDecor(pen, p.interne, { seed: o.tirage == null ? 7 : o.tirage, sansDessins: true }); }, p.largeur, p.hauteur); }
   /* gabarits(plan) → le nom du gabarit tiré pour chaque chapitre (après decor) */
   function gabarits(p) { return p.interne.troncons.map(function (T) { return T.gabarit; }); }
   /* cadre(w, h, tirage) → le SVG du cadre d'une boîte, tracé à la main. À étirer sur la boîte (preserveAspectRatio="none",

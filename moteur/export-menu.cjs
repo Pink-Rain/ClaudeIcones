@@ -50,9 +50,9 @@ const api = `
     return { largeur: P.w, hauteur: P.h, axe: P.axe, finY: P.finY, interne: P,
       troncons: P.troncons.map(function (T) { return { y0: T.y0, y1: T.y1, cote: T.cote, centre: T.centre, S: T.S, tailleDessin: T.S * .92, boite: { x: T.boite.x, y: T.boite.y, w: T.boite.w }, noeud: T.noeud }; }) };
   }
-  /* decor(plan) → le SVG du décor de tout le menu (l'axe, la tête, les gabarits de chaque chapitre, la fin), sans les dessins.
+  /* decor(plan, { tirage }) → le SVG du décor de tout le menu (tirage : celui du livre, il décide des détails de la fin de l'axe) (l'axe, la tête, les gabarits de chaque chapitre, la fin), sans les dessins.
      Il prend la couleur du texte : le poser avec « color: var(--encre) ». Taille : plan.largeur × plan.hauteur. */
-  function decor(p) { return enSVG(function (pen) { menuDecor(pen, p.interne, { seed: 7, sansDessins: true }); }, p.largeur, p.hauteur); }
+  function decor(p, o) { o = o || {}; return enSVG(function (pen) { menuDecor(pen, p.interne, { seed: o.tirage == null ? 7 : o.tirage, sansDessins: true }); }, p.largeur, p.hauteur); }
   /* gabarits(plan) → le nom du gabarit tiré pour chaque chapitre (après decor) */
   function gabarits(p) { return p.interne.troncons.map(function (T) { return T.gabarit; }); }
   /* cadre(w, h, tirage) → le SVG du cadre d'une boîte, tracé à la main. À étirer sur la boîte (preserveAspectRatio="none",
@@ -65,7 +65,7 @@ const entete = `/* Note Book — le menu d'un livre : le décor de l'axe et les 
    Aucune dépendance. Mode d'emploi : export/notebook/LISEZ-MOI.md, section « Le menu d'un livre ». */
 `;
 const dossier = path.join(__dirname, '..', 'export', 'notebook', 'menu');
-fs.rmSync(dossier, { recursive: true, force: true });
+fs.rmSync(path.join(dossier, 'illustrations'), { recursive: true, force: true }); /* exemple.html est écrit à la main : on le garde */
 fs.mkdirSync(path.join(dossier, 'illustrations'), { recursive: true });
 const exportes = '{ plan: plan, decor: decor, gabarits: gabarits, cadre: cadre, GABARITS: GABARITS, COTES: COTES }';
 fs.writeFileSync(path.join(dossier, 'menu.js'), entete + "(function (racine) {\n  'use strict';\n" + corps + '\n' + api +
