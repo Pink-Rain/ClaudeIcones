@@ -97,6 +97,8 @@ Régénérer : `node moteur/export-notebook.cjs` (Chromium + Playwright).
 Le menu d'un livre (`export/notebook/menu/`) : `menu.js` / `menu.mjs` (le décor de l'axe et les cadres des boîtes, calculés
 depuis le tirage de chaque chapitre, sans dépendance), les 52 illustrations déjà dessinées, `illustrations.json`, `exemple.html`.
 Régénérer seulement le menu : `node moteur/export-menu.cjs`. Les règles du menu sont dans `export/notebook/LISEZ-MOI.md`.
+« Où l'on est » dans le menu : **entouré à la plume** (`Encre.entourePlume(pen, tirage)`, exporté en `M.ici(tirage)`) —
+la ligne de la page ouverte entourée d'un ovale d'un geste ; repliée, la marque remonte sur la ligne visible qui la contient.
 Les étiquettes d'un post-it (`export/notebook/etiquettes/`) : `etiquettes.js` / `etiquettes.mjs` (sans dépendance : l'app
 mesure le texte de ses étiquettes, le module dessine autour et dit où poser chaque chose, tout tiré du tirage du post-it) et
 `exemple.html`. Régénérer seulement les étiquettes : `node moteur/export-etiquettes.cjs`. Les règles sont dans le LISEZ-MOI.

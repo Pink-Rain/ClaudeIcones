@@ -264,7 +264,10 @@ Ce qu'on livre :
 25. Le **cadre** de la boîte est tracé à la main et vient du tirage : **six façons de tracer un côté** (plein, à mi-course,
     absent avec juste une amorce, doublé, interrompu, gradué), tirées **pour chacun des quatre côtés** (1 296 cadres), avec
     **au moins deux côtés bien présents** ; parfois un petit carré plein à un coin.
-26. **Où l'on est** (la page ouverte) : pas encore décidé. Ne pas mettre de nœud plein sur l'axe.
+26. **Où l'on est** : décidé, **« entouré à la plume »**. La ligne de la page ouverte est entourée d'un ovale tracé d'un
+    geste, qui ne se referme pas tout à fait, comme on entoure un mot dans un dictionnaire (`M.ici(tirage)`, le tirage de
+    la page). Si le sous-chapitre qui la contient est replié, l'ovale **remonte** sur la ligne visible qui la contient
+    (le sous-chapitre, sinon le mot du chapitre). Une seule marque à la fois. Pas de nœud plein sur l'axe, rien d'autre ne pâlit.
 
 ### Le code
 
@@ -285,6 +288,11 @@ M.gabarits(plan);                         // le gabarit tiré pour chaque chapit
 //    dans un carré de côté tailleDessin × 380 / 300, centré sur centre
 // 4. la boîte : position (boite.x, boite.y), largeur boite.w, hauteur libre ; son cadre :
 cadre.innerHTML = M.cadre(boite.w, hauteurEstimee, chapitre.tirage);   // à étirer sur toute la boîte (il garde l'épaisseur de ses traits)
+
+// 5. où l'on est : l'ovale à la plume sur la ligne de la page ouverte (ou sur la ligne visible qui la contient)
+ligne.style.position = 'relative';
+ligne.insertAdjacentHTML('beforeend', M.ici(page.tirage));
+Object.assign(ligne.lastChild.style, { position: 'absolute', left: '-7px', top: '-2px', width: 'calc(100% + 12px)', height: 'calc(100% + 4px)', pointerEvents: 'none' });
 ```
 
 - Les illustrations et le décor utilisent deux couleurs : `currentColor` (l'encre) et `var(--papier)` (pour les réserves de

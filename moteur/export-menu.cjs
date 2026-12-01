@@ -32,7 +32,7 @@ const corps = [
   ...['hash', 'rng', 'noise1', 'f1', 'curve', 'polyD', 'handLine', 'handCircle', 'circleD', 'dist', 'polyLen', 'orient', 'mixPt', 'sstep',
     'wobble', 'handPath', 'hatchSegs', 'style', 'ruban', 'attr', 'toSVG', 'Pen'].map(fonction),
   ...['_op', 's', 'f', 'fs', 'dot', 'at', 'layers', 'graine', '_sd', 'gomme', 'trait', 'noeud', 'hachures', 'ruban', 'reserve'].map(methode),
-  ...['regle', 'carreau', 'mire', 'coteMesure', 'coteBoite', 'cadreBoite', 'menuPlan', 'decorTroncon', 'menuDecor'].map(fonction)
+  ...['regle', 'carreau', 'mire', 'coteMesure', 'coteBoite', 'cadreBoite', 'entourePlume', 'menuPlan', 'decorTroncon', 'menuDecor'].map(fonction)
 ].join('\n');
 
 const api = `
@@ -57,6 +57,10 @@ const api = `
   function gabarits(p) { return p.interne.troncons.map(function (T) { return T.gabarit; }); }
   /* cadre(w, h, tirage) → le SVG du cadre d'une boîte, tracé à la main. À étirer sur la boîte (preserveAspectRatio="none",
      les traits gardent leur épaisseur avec vector-effect: non-scaling-stroke, déjà posé). */
+  /* ici(tirage) → le SVG de « où l'on est » : l'ovale tracé à la plume autour de la ligne de la page ouverte.
+     À poser en absolu sur la ligne : left -7px, top -2px, largeur 100 % + 12px, hauteur 100 % + 4px (il s'étire,
+     les traits gardent leur épaisseur). tirage : celui de la page ouverte. */
+  function ici(tirage) { return enSVG(function (pen) { entourePlume(pen, tirage); }, 100, 100).replace('<svg ', '<svg preserveAspectRatio="none" style="overflow:visible" ').replace(/<path /g, '<path vector-effect="non-scaling-stroke" '); }
   function cadre(w, h, tirage) { return enSVG(function (pen) { cadreBoite(pen, w, h, tirage); }, w, h).replace('<svg ', '<svg preserveAspectRatio="none" style="overflow:visible" ').replace(/<path /g, '<path vector-effect="non-scaling-stroke" '); }
 `;
 
@@ -67,10 +71,10 @@ const entete = `/* Note Book — le menu d'un livre : le décor de l'axe et les 
 const dossier = path.join(__dirname, '..', 'export', 'notebook', 'menu');
 fs.rmSync(path.join(dossier, 'illustrations'), { recursive: true, force: true }); /* exemple.html est écrit à la main : on le garde */
 fs.mkdirSync(path.join(dossier, 'illustrations'), { recursive: true });
-const exportes = '{ plan: plan, decor: decor, gabarits: gabarits, cadre: cadre, GABARITS: GABARITS, COTES: COTES }';
+const exportes = '{ plan: plan, decor: decor, gabarits: gabarits, cadre: cadre, ici: ici, GABARITS: GABARITS, COTES: COTES }';
 fs.writeFileSync(path.join(dossier, 'menu.js'), entete + "(function (racine) {\n  'use strict';\n" + corps + '\n' + api +
   '  var NoteBookMenu = ' + exportes + ";\n  if (typeof module === 'object' && module.exports) module.exports = NoteBookMenu; else racine.NoteBookMenu = NoteBookMenu;\n})(typeof globalThis !== 'undefined' ? globalThis : this);\n");
-fs.writeFileSync(path.join(dossier, 'menu.mjs'), entete + corps + '\n' + api + '\nexport { plan, decor, gabarits, cadre, GABARITS, COTES };\n');
+fs.writeFileSync(path.join(dossier, 'menu.mjs'), entete + corps + '\n' + api + '\nexport { plan, decor, gabarits, cadre, ici, GABARITS, COTES };\n');
 
 /* la banque d'illustrations, déjà dessinée : un carré de 380 dont le dessin occupe les 300 du milieu */
 require('./encre.js');

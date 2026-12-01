@@ -311,6 +311,12 @@
     if (r() < .3) { var q = C[Math.floor(r() * 4)]; carreau(pen, q[0], q[1], 3.8); }
     return sortes;
   }
+    function entourePlume(pen, seed) {
+    var r = rng(seed);
+    pen.s(handCircle(50, 50, 47, seed + 3, .9, 1.12 + .08 * r()), 1.1, .95);
+    pen.s(handCircle(50, 51, 45, seed + 4, 1.2, 1.02), .5, .45);
+    return this;
+  }
     function menuPlan(chapitres, o) {
     o = Object.assign({ w: 390, axe: 195, tete: 200, boiteW: 160, S: 236, decal: 34, min: 300, marge: 16, fin: 270 }, o);
     /* la hauteur d'un tronçon est fixe : le menu ne grandit pas quand un chapitre se remplit ; une boîte longue
@@ -502,7 +508,11 @@
   function gabarits(p) { return p.interne.troncons.map(function (T) { return T.gabarit; }); }
   /* cadre(w, h, tirage) → le SVG du cadre d'une boîte, tracé à la main. À étirer sur la boîte (preserveAspectRatio="none",
      les traits gardent leur épaisseur avec vector-effect: non-scaling-stroke, déjà posé). */
+  /* ici(tirage) → le SVG de « où l'on est » : l'ovale tracé à la plume autour de la ligne de la page ouverte.
+     À poser en absolu sur la ligne : left -7px, top -2px, largeur 100 % + 12px, hauteur 100 % + 4px (il s'étire,
+     les traits gardent leur épaisseur). tirage : celui de la page ouverte. */
+  function ici(tirage) { return enSVG(function (pen) { entourePlume(pen, tirage); }, 100, 100).replace('<svg ', '<svg preserveAspectRatio="none" style="overflow:visible" ').replace(/<path /g, '<path vector-effect="non-scaling-stroke" '); }
   function cadre(w, h, tirage) { return enSVG(function (pen) { cadreBoite(pen, w, h, tirage); }, w, h).replace('<svg ', '<svg preserveAspectRatio="none" style="overflow:visible" ').replace(/<path /g, '<path vector-effect="non-scaling-stroke" '); }
-  var NoteBookMenu = { plan: plan, decor: decor, gabarits: gabarits, cadre: cadre, GABARITS: GABARITS, COTES: COTES };
+  var NoteBookMenu = { plan: plan, decor: decor, gabarits: gabarits, cadre: cadre, ici: ici, GABARITS: GABARITS, COTES: COTES };
   if (typeof module === 'object' && module.exports) module.exports = NoteBookMenu; else racine.NoteBookMenu = NoteBookMenu;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
