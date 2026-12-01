@@ -3786,11 +3786,14 @@
   /* etiquettesSuspendues : le post-it (w × h) est percé près du bord bas ; de chaque trou part un petit fil (une boucle)
      qui tient une étiquette de bagage pendue dessous. tailles : [{ w, h }] la taille du texte de chaque étiquette
      (mesurée par l'app). Dessine trous, fils et étiquettes ; rend la place de chacune : { x, y, a } — x, y le trou de
-     l'étiquette, a l'angle en degrés ; la boîte de texte va de (x - w/2, y - 7) et tourne autour de (w/2, 7). */
-  function etiquettesSuspendues(pen, w, h, tailles, seed) {
+     l'étiquette, a l'angle en degrés ; la boîte de texte va de (x - w/2, y - 7) et tourne autour de (w/2, 7).
+     o.de, o.a : la bande horizontale où les poser ; o.milieu : au milieu de la bande ; o.droite : vers la droite. */
+  function etiquettesSuspendues(pen, w, h, tailles, seed, o) {
+    o = o || {}; var de = o.de || 0, a0 = o.a == null ? w : o.a, place = a0 - de;
     var r = rng(seed), n = tailles.length, ecart = 8, tot = tailles.reduce(function (a, t) { return a + t.w; }, 0) + (n - 1) * ecart;
-    var serre = tot > w - 16, xs = [], x = 10 + Math.max(0, w - 20 - tot) * r() * .6, hy = h - 9, out = [];
-    tailles.forEach(function (t, i) { if (serre) xs.push(w * (i + .5) / n); else { xs.push(x + t.w / 2); x += t.w + ecart; } });
+    var libre = Math.max(0, place - 20 - tot), serre = tot > place - 16, xs = [], hy = h - 9, out = [];
+    var x = de + 10 + (o.milieu ? libre * (.5 + (r() - .5) * .3) : o.droite ? libre * (.85 + .15 * r()) : libre * r() * .6);
+    tailles.forEach(function (t, i) { if (serre) xs.push(de + place * (i + .5) / n); else { xs.push(x + t.w / 2); x += t.w + ecart; } });
     tailles.forEach(function (t, i) {
       var hx = Math.max(7, Math.min(w - 7, xs[i] + (r() - .5) * 5)), L = 24 + 16 * r() + (serre && i % 2 ? t.h * .8 + 8 : 0);
       var tx = hx + (r() - .5) * 7, ty = hy + L, a = (r() - .5) * .26, ca = Math.cos(a), sa = Math.sin(a);
@@ -3814,11 +3817,11 @@
     return out;
   }
   /* noteSuspendue : toutes les étiquettes sur une seule petite note (cw × ch, la taille de son texte), pendue sous le
-     post-it (w × h) par un fil (elle penche davantage) ou deux (aux deux œillets du haut). Rend { x, y, a } : le milieu
+     post-it (w × h) par un fil (elle penche davantage) ou deux (aux deux œillets du haut). o.gauche : collée à gauche. Rend { x, y, a } : le milieu
      du bord haut de la note, et son angle en degrés ; la boîte de texte va de (x - cw/2, y) et tourne autour de (cw/2, 0). */
-  function noteSuspendue(pen, w, h, cw, ch, seed) {
-    var r = rng(seed), deux = r() < .6, hy = h - 9;
-    var x = Math.max(cw / 2 + 6, Math.min(w - cw / 2 - 6, cw / 2 + 8 + (w - cw - 16) * (.1 + .8 * r())));
+  function noteSuspendue(pen, w, h, cw, ch, seed, o) {
+    o = o || {}; var r = rng(seed), deux = r() < .6, hy = h - 9;
+    var x = Math.max(cw / 2 + 6, Math.min(w - cw / 2 - 6, o.gauche ? cw / 2 + 10 + 8 * r() : cw / 2 + 8 + (w - cw - 16) * (.1 + .8 * r())));
     var y = hy + 22 + 12 * r(), a = (r() - .5) * (deux ? .08 : .2), ca = Math.cos(a), sa = Math.sin(a);
     var T = function (u, v) { return [x + u * ca - v * sa, y + u * sa + v * ca]; }, hw = cw / 2;
     var Q = [T(-hw, 0), T(hw, 0), T(hw, ch), T(-hw, ch)];

@@ -74,6 +74,11 @@ Sortie en calques SVG `{ d, fill, stroke, sw, op, dash, tf }`, le format des art
     percé, des fils, des étiquettes de bagage pendues dessous ; rend la place et l'angle de chaque étiquette) ou
     `Encre.noteSuspendue(pen, w, h, largeurNote, hauteurNote, tirage)` (toutes les étiquettes sur une seule petite note,
     pendue par un fil ou deux). Neutre en bas : `{ aligne: 'gauche' }`, le trait part toujours de la gauche.
+    Un post-it peut mélanger les visuels (chaque étiquette a le sien). En bas, la ligne neutre (à gauche) et la grappe
+    de tampons (dans le coin : le 1er dans le coin, le 2e au-dessus, le 3e à sa gauche, puis la grappe continue)
+    partagent la même ligne ; dessous, la note unique pend à gauche (`{ gauche: true }`, étiquettes en ligne, retour à
+    la ligne si la place manque) et les étiquettes une par une au milieu (`{ milieu: true }`), ou à droite de la note
+    (`{ de, a, droite: true }`). Le post-it garde la hauteur de son contenu : pas de vide avant le bas.
   - Rendu : `Encre.svg(fn, o)` (texte SVG ; `theme: { ink: 'currentColor', … }` pour une icône qui prend la
     couleur du texte ; `anime: true` pour l'encre qui se trace, coupée si l'appareil réduit les animations),
     `Encre.canvas(fn, o)` (PNG), `Encre.dessin(fn, o)` (les calques).
