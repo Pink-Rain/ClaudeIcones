@@ -99,6 +99,9 @@ depuis le tirage de chaque chapitre, sans dépendance), les 52 illustrations dé
 Régénérer seulement le menu : `node moteur/export-menu.cjs`. Les règles du menu sont dans `export/notebook/LISEZ-MOI.md`.
 « Où l'on est » dans le menu : **entouré à la plume** (`Encre.entourePlume(pen, tirage)`, exporté en `M.ici(tirage)`) —
 la ligne de la page ouverte entourée d'un ovale d'un geste ; repliée, la marque remonte sur la ligne visible qui la contient.
+L'icône de l'app (`export/notebook/icone/`) : le sceau gradué, en Nuit (et en Papier dans `variante-papier/`) ; PC rond
+(`icone.ico` 16 à 256 px + PNG jusqu'à 1024), Android complet (adaptative, monochrome, anciennes icônes, Play Store), sources
+SVG. Version simplifiée à 32 px et moins. Régénérer : `node moteur/icone/paquet.cjs export/notebook/icone`.
 Les étiquettes d'un post-it (`export/notebook/etiquettes/`) : `etiquettes.js` / `etiquettes.mjs` (sans dépendance : l'app
 mesure le texte de ses étiquettes, le module dessine autour et dit où poser chaque chose, tout tiré du tirage du post-it) et
 `exemple.html`. Régénérer seulement les étiquettes : `node moteur/export-etiquettes.cjs`. Les règles sont dans le LISEZ-MOI.
